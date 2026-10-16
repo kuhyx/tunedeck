@@ -47,7 +47,8 @@ android {
 
     defaultConfig {
         applicationId = "com.kuhy.tunedeck"
-        minSdk = flutter.minSdkVersion
+        // webview_flutter_android needs 24; audio_service and Chaquopy less.
+        minSdk = maxOf(24, flutter.minSdkVersion)
         targetSdk = flutter.targetSdkVersion
         // CI overrides both with the commit count / pubspec version.
         versionCode = flutter.versionCode
@@ -81,13 +82,32 @@ android {
     }
 }
 
+// core/requirements.txt is the one list of the core's runtime pins (desktop
+// installs it as-is). Android takes all of it except brotli: no Android wheel
+// exists for Python 3.15 (PyPI 1.2.0 ships none, Chaquopy's index stops at
+// cp313) and Chaquopy 17 installs binaries only; yt-dlp treats it as optional.
+// yt-dlp itself is in no manifest: the core downloads the master zipapp.
+val coreRequirements: List<String> =
+    rootProject.file("../core/requirements.txt").readLines()
+        .map { it.substringBefore("#").trim() }
+        .filter { it.isNotEmpty() && !it.lowercase().startsWith("brotli") }
+
 chaquopy {
     defaultConfig {
         // Newest Python Chaquopy 17.1 supports; buildPython must match it.
         version = "3.15"
         localProperties.getProperty("chaquopy.buildPython")?.let { buildPython(it) }
         pip {
-            install("-r", "requirements-android.txt")
+            coreRequirements.forEach { install(it) }
+        }
+    }
+    sourceSets {
+        getByName("main") {
+            // The shared core is bundled from its one source tree, never
+            // copied: only the package itself, none of core/'s venv, caches,
+            // tests or egg-info.
+            srcDir("../../core")
+            include("tunedeck_host.py", "tunedeck_core/**/*.py")
         }
     }
 }

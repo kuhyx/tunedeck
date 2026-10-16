@@ -17,6 +17,9 @@ import java.net.URL
  * With `--ez probe true` it also fetches the first KiB of the returned stream
  * URL with the returned headers: `adb shell` has no TLS client, so this is
  * how the check proves googlevideo actually serves the URL.
+ *
+ * With `--ez ui true` the command goes to the running Flutter UI instead
+ * (SelfTestUi -> Dart `SelfTestChannel` -> the real PlayerController).
  */
 class SelfTestReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -26,6 +29,13 @@ class SelfTestReceiver : BroadcastReceiver() {
         val out = intent.getStringExtra("out") ?: method
         val probe = intent.getBooleanExtra("probe", false)
         val pending = goAsync()
+        if (intent.getBooleanExtra("ui", false)) {
+            SelfTestUi.invoke(app, method, params) { json ->
+                write(app, out, json)
+                pending.finish()
+            }
+            return
+        }
         CoreHost.executor.execute {
             try {
                 val result = JSONObject(CoreHost.call(app, method, params))
@@ -63,7 +73,7 @@ class SelfTestReceiver : BroadcastReceiver() {
         return report
     }
 
-    private fun write(context: Context, name: String, json: String) {
+    fun write(context: Context, name: String, json: String) {
         val dir = File(context.filesDir, "selftest").apply { mkdirs() }
         val part = File(dir, "$name.json.part")
         part.writeText(json)

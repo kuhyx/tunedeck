@@ -10,74 +10,25 @@
 #   extract  extract_audio returns a googlevideo URL whose first bytes the
 #            app fetches with the returned headers (HTTP 200/206), and yt-dlp
 #            logged no "JS runtime missing / formats may be missing" warning
+#   core     the shared core answers: capabilities says youtube_available
+#            with a yt-dlp version, and search_youtube finds VIDEO_ID
 #
 # The emulator has no curl or TLS client in `adb shell`, so the byte fetch
 # runs in-app (debug receiver, HttpURLConnection) with the returned headers.
 #
-# Usage: scripts/check_android_host.sh [update|version|extract|all]
+# Usage: scripts/check_android_host.sh [update|version|extract|core|all]
 #   Phases exist so each one fits a 60 s action cap; `all` runs them in order.
 # Needs: adb, jq, gh. Exit: 0 pass | 1 check failed | 2 usage/setup error.
 # ============================================================================
 
 set -euo pipefail
 
-readonly SERIAL="${ANDROID_SERIAL:-emulator-5584}"
-readonly PKG="com.kuhy.tunedeck"
-readonly RECEIVER="$PKG/.SelfTestReceiver"
 readonly VIDEO_ID="jNQXAC9IVRw"
-readonly POLL_S="${POLL_S:-50}"
 # yt-dlp's wording when no usable JS runtime solved the YouTube challenges.
 readonly BAD_WARNING='javascript runtime|js runtime|formats may be missing|challenge solving failed|signature solving failed|n challenge'
 
-adb_() { adb -s "$SERIAL" "$@"; }
-
-fail() {
-    echo "FAIL: $*" >&2
-    exit 1
-}
-
-require_tools() {
-    local tool
-    for tool in adb jq gh; do
-        command -v "$tool" >/dev/null 2>&1 || {
-            echo "error: $tool not installed" >&2
-            exit 2
-        }
-    done
-    adb_ get-state >/dev/null 2>&1 || {
-        echo "error: $SERIAL not attached" >&2
-        exit 2
-    }
-    adb_ shell pm path "$PKG" >/dev/null 2>&1 || fail "$PKG not installed on $SERIAL"
-}
-
-# selftest <method> <params-json> <name> [probe]: run one API call in-app and
-# print the receiver's JSON report {result, warnings, probe?}.
-selftest() {
-    local method="$1" params="$2" name="$3" probe="${4:-false}"
-    local file="files/selftest/$name.json" waited=0 out
-    adb_ shell run-as "$PKG" rm -f "$file" >/dev/null 2>&1 || true
-    adb_ shell am broadcast --include-stopped-packages -n "$RECEIVER" \
-        --es method "$method" --es params "'$params'" --es out "$name" \
-        --ez probe "$probe" >/dev/null
-    while ((waited < POLL_S)); do
-        if out="$(adb_ shell run-as "$PKG" cat "$file" 2>/dev/null)" \
-            && jq -e . >/dev/null 2>&1 <<<"$out"; then
-            printf '%s\n' "$out"
-            return 0
-        fi
-        sleep 1
-        waited=$((waited + 1))
-    done
-    fail "$method: no report after ${POLL_S}s"
-}
-
-no_error() {
-    local report="$1" what="$2"
-    if jq -e '.result.error' >/dev/null <<<"$report"; then
-        fail "$what returned $(jq -c '.result.error' <<<"$report")"
-    fi
-}
+# shellcheck source=scripts/lib_selftest.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib_selftest.sh"
 
 phase_update() {
     local report
@@ -117,6 +68,20 @@ phase_extract() {
         "warnings=$(jq -c '.warnings' <<<"$report")"
 }
 
+phase_core() {
+    local report
+    report="$(selftest capabilities '{}' caps)"
+    no_error "$report" capabilities
+    jq -e '.result.youtube_available == true and (.result.ytdlp_version | type == "string")' \
+        >/dev/null <<<"$report" || fail "capabilities: $(jq -c '.result' <<<"$report")"
+    report="$(selftest search_youtube '{"query":"me at the zoo"}' search)"
+    no_error "$report" search_youtube
+    jq -e --arg id "$VIDEO_ID" '[.result.items[].video_id] | index($id)' >/dev/null \
+        <<<"$report" || fail "search_youtube did not find $VIDEO_ID"
+    echo "core: $(jq -c '.result.items | length' <<<"$report") results," \
+        "caps=$(jq -c '.result' <<<"$(selftest capabilities '{}' caps)")"
+}
+
 main() {
     local phase="${1:-all}"
     require_tools
@@ -124,9 +89,10 @@ main() {
         update) phase_update ;;
         version) phase_version ;;
         extract) phase_extract ;;
-        all) phase_update && phase_version && phase_extract ;;
+        core) phase_core ;;
+        all) phase_update && phase_version && phase_extract && phase_core ;;
         *)
-            echo "Usage: $(basename "$0") [update|version|extract|all]" >&2
+            echo "Usage: $(basename "$0") [update|version|extract|core|all]" >&2
             exit 2
             ;;
     esac
