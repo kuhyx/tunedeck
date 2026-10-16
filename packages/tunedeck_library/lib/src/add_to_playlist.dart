@@ -1,0 +1,160 @@
+/// "Add to playlist" picker, including "New playlist".
+library;
+
+import 'package:design_system/design_system.dart';
+import 'package:flutter/material.dart';
+import 'package:tunedeck_backend/tunedeck_backend.dart';
+import 'package:tunedeck_library/src/async_loader.dart';
+import 'package:tunedeck_library/src/feedback_text.dart';
+
+/// Shows the picker for [track]; adds it to the chosen (or new) playlist.
+Future<void> showAddToPlaylist(
+  BuildContext context, {
+  required Backend backend,
+  required Track track,
+  VoidCallback? onLogin,
+}) {
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    builder: (sheet) => _AddToPlaylistSheet(
+      backend: backend,
+      track: track,
+      onLogin: onLogin,
+      anchor: context,
+    ),
+  );
+}
+
+class _AddToPlaylistSheet extends StatelessWidget {
+  const new({
+    required this.backend,
+    required this.track,
+    required this.onLogin,
+    required this.anchor,
+  });
+
+  final Backend backend;
+  final Track track;
+  final VoidCallback? onLogin;
+
+  /// Context of the screen that opened the sheet; outlives the sheet.
+  final BuildContext anchor;
+
+  void _say(String message, {bool error = false}) {
+    if (!anchor.mounted) {
+      return;
+    }
+    error ? showError(anchor, message) : showToast(anchor, message);
+  }
+
+  Future<void> _add(BuildContext context, String id, String name) async {
+    Navigator.of(context).pop();
+    try {
+      await backend.addPlaylistItems(id, [track.videoId]);
+      _say('Added to $name');
+    } on BackendException catch (e) {
+      _say(errorText(e), error: true);
+    }
+  }
+
+  Future<void> _createAndAdd(BuildContext context) async {
+    final navigator = Navigator.of(context);
+    final title = await showDialog<String>(
+      context: context,
+      builder: (_) => const _NewPlaylistDialog(),
+    );
+    if (title == null || title.trim().isEmpty) {
+      return;
+    }
+    navigator.pop();
+    try {
+      final id = await backend.createPlaylist(title.trim());
+      await backend.addPlaylistItems(id, [track.videoId]);
+      _say('Added to ${title.trim()}');
+    } on BackendException catch (e) {
+      _say(errorText(e), error: true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    child: ConstrainedBox(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * 0.6,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SectionHeader('Add to playlist'),
+          ListTile(
+            leading: const Icon(Icons.add),
+            title: const Text('New playlist'),
+            onTap: () => _createAndAdd(context),
+          ),
+          Flexible(
+            child: AsyncLoader<List<Playlist>>(
+              load: backend.libraryPlaylists,
+              onLogin: onLogin,
+              isEmpty: (l) => l.isEmpty,
+              emptyIcon: Icons.queue_music,
+              emptyTitle: 'No playlists yet',
+              emptyMessage: 'Create one with "New playlist".',
+              builder: (ctx, playlists, _, _) => ListView(
+                shrinkWrap: true,
+                children: [
+                  for (final p in playlists)
+                    ListTile(
+                      leading: const Icon(Icons.queue_music),
+                      title: Text(p.title),
+                      subtitle: p.count == null ? null : Text('${p.count}'),
+                      onTap: () => _add(ctx, p.id, p.title),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _NewPlaylistDialog extends StatefulWidget {
+  const new();
+
+  @override
+  State<_NewPlaylistDialog> createState() => _NewPlaylistDialogState();
+}
+
+class _NewPlaylistDialogState extends State<_NewPlaylistDialog> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('New playlist'),
+    content: TextField(
+      controller: _controller,
+      autofocus: true,
+      decoration: const InputDecoration(labelText: 'Title'),
+      onSubmitted: (v) => Navigator.of(context).pop(v),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.of(context).pop(),
+        child: const Text('Cancel'),
+      ),
+      FilledButton(
+        onPressed: () => Navigator.of(context).pop(_controller.text),
+        child: const Text('Create'),
+      ),
+    ],
+  );
+}

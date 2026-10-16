@@ -1,6 +1,6 @@
 # Pip packages Chaquopy bundles into the APK, exact-pinned to newest stable.
 # yt-dlp is deliberately absent: the host downloads the master zipapp at
-# runtime (SPEC.md). Brotli is absent too: no Android wheel exists for
+# runtime (DOCS-spec.md). Brotli is absent too: no Android wheel exists for
 # Python 3.15 (PyPI 1.2.0 ships none; Chaquopy's index stops at cp313), and
 # Chaquopy 17 installs binaries only. yt-dlp treats it as optional.
 certifi==2026.7.22

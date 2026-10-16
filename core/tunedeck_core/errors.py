@@ -1,0 +1,53 @@
+"""Typed errors; each carries one of the DOCS-api.md error codes."""
+
+from __future__ import annotations
+
+from typing import ClassVar
+
+
+class CoreError(Exception):
+    """Base class: `code` is what the host sees in {"error": {"code", "message"}}."""
+
+    code: ClassVar[str] = "internal"
+
+
+class YoutubeUnavailable(CoreError):
+    """The host said YouTube is unreachable (desktop by design, Q16)."""
+
+    code = "youtube_unavailable"
+
+
+class NotLoggedIn(CoreError):
+    """The method needs YouTube Music cookies that are absent or incomplete."""
+
+    code = "not_logged_in"
+
+
+class NetworkError(CoreError):
+    """Transport failure or an unusable upstream HTTP answer."""
+
+    code = "network"
+
+
+class ExtractFailed(CoreError):
+    """yt-dlp/ytmusicapi could not produce what was asked (incl. no yt-dlp)."""
+
+    code = "extract_failed"
+
+
+class BadParams(CoreError):
+    """Unknown method, missing/invalid parameter or configuration."""
+
+    code = "bad_params"
+
+
+class NotFound(CoreError):
+    """The referenced job/item does not exist."""
+
+    code = "not_found"
+
+
+class Internal(CoreError):
+    """Corrupt local state or another bug-shaped failure."""
+
+    code = "internal"

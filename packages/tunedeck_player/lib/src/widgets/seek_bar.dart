@@ -1,0 +1,58 @@
+/// Position slider plus elapsed / total labels.
+library;
+
+import 'package:flutter/material.dart';
+import 'package:tunedeck_player/src/player_controller.dart';
+
+/// `m:ss` / `h:mm:ss`.
+String formatDuration(Duration d) {
+  String two(int n) => n.toString().padLeft(2, '0');
+  final h = d.inHours;
+  final m = d.inMinutes.remainder(60);
+  final s = two(d.inSeconds.remainder(60));
+  return h > 0 ? '$h:${two(m)}:$s' : '$m:$s';
+}
+
+/// Seek bar bound to [PlayerController.position]; arrow keys move it.
+class SeekBar extends StatelessWidget {
+  /// Creates a seek bar.
+  const new({required this.controller, super.key});
+
+  /// The player.
+  final PlayerController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final muted = Theme.of(context).textTheme.labelMedium
+        ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
+    return ValueListenableBuilder<Duration>(
+      valueListenable: controller.position,
+      builder: (context, pos, _) {
+        final total = controller.duration ?? Duration.zero;
+        final max = total.inMilliseconds.toDouble();
+        final value = pos.inMilliseconds.clamp(0, max).toDouble();
+        return Column(
+          children: [
+            Slider(
+              value: max == 0 ? 0 : value,
+              max: max == 0 ? 1 : max,
+              label: formatDuration(pos),
+              semanticFormatterCallback: (v) =>
+                  formatDuration(Duration(milliseconds: v.round())),
+              onChanged: max == 0
+                  ? null
+                  : (v) => controller.seek(Duration(milliseconds: v.round())),
+            ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(formatDuration(pos), style: muted),
+                Text(formatDuration(total), style: muted),
+              ],
+            ),
+          ],
+        );
+      },
+    );
+  }
+}

@@ -1,0 +1,47 @@
+[project]
+name = "tunedeck-core"
+version = "0.1.0"
+description = "Shared Python core of tunedeck (Chaquopy on Android, HTTP wrapper on desktop)."
+requires-python = ">=3.14"
+
+[tool.ruff]
+target-version = "py314"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["ALL"]
+ignore = [
+  "D203", "D213", "COM812", "ISC001",
+  "ANN401",  # JSON payloads from ytmusicapi/yt-dlp are genuinely Any
+  "CPY001",  # private repo, no per-file notices
+  "N818",    # error class names mirror the contract codes
+  "TC001", "TC002", "TC003",  # runtime imports kept simple; no TYPE_CHECKING blocks
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["TRY003", "EM101", "PTH116", "DTZ001", "FURB162", "PYI034", "S101", "D", "PLR2004", "ANN", "SLF001", "ARG", "FBT", "INP001", "S105", "S106"]
+
+[tool.mypy]
+strict = true
+python_version = "3.14"
+files = ["tunedeck_core", "tests"]
+# mutagen ships no annotations; its calls are wrapped in tagging.py only.
+untyped_calls_exclude = ["mutagen"]
+
+[[tool.mypy.overrides]]
+module = ["feedparser", "feedparser.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-m 'not live' --strict-markers"
+markers = ["live: needs real YouTube/iTunes network access (skipped by default)"]
+
+[tool.coverage.run]
+source = ["tunedeck_core"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true

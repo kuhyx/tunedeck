@@ -1,0 +1,119 @@
+"""Map ytmusicapi/yt-dlp JSON onto the DOCS-api.md Track / Playlist / Section shapes."""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Iterable, Mapping
+from typing import Any
+
+from tunedeck_core.timefmt import parse_duration, parse_spoken
+
+JsonDict = dict[str, Any]
+_DIGITS = re.compile(r"[\d,]+")
+
+
+def last_thumbnail(item: Mapping[str, Any]) -> str | None:
+    """ytmusicapi/yt-dlp list thumbnails small to large; take the largest."""
+    thumbs = item.get("thumbnails") or []
+    for thumb in reversed(thumbs):
+        if isinstance(thumb, Mapping) and isinstance(thumb.get("url"), str):
+            return str(thumb["url"])
+    return None
+
+
+def _artists(item: Mapping[str, Any]) -> list[str]:
+    names = [
+        a["name"] for a in item.get("artists") or [] if isinstance(a, Mapping) and a.get("name")
+    ]
+    if not names and isinstance(item.get("artist"), str):
+        names = [item["artist"]]
+    return names
+
+
+def _album(item: Mapping[str, Any]) -> str | None:
+    album = item.get("album")
+    if isinstance(album, Mapping) and isinstance(album.get("name"), str):
+        return str(album["name"])
+    return None
+
+
+def _liked(item: Mapping[str, Any]) -> bool | None:
+    status = item.get("likeStatus")
+    return None if status is None else status == "LIKE"
+
+
+def _duration(item: Mapping[str, Any]) -> int | None:
+    seconds = parse_duration(item.get("duration_seconds") or item.get("duration"))
+    return parse_spoken(item.get("duration")) if seconds is None else seconds
+
+
+def track(item: Mapping[str, Any]) -> JsonDict:
+    """One Track (callers make sure `videoId` is present)."""
+    out: JsonDict = {
+        "video_id": item.get("videoId"),
+        "title": item.get("title") or "",
+        "artists": _artists(item),
+        "album": _album(item),
+        "duration_s": _duration(item),
+        "thumbnail": last_thumbnail(item),
+        "liked": _liked(item),
+        "set_video_id": item.get("setVideoId"),
+    }
+    return out
+
+
+def tracks(items: Iterable[Mapping[str, Any]]) -> list[JsonDict]:
+    """Map a list, dropping entries without a videoId (Track.video_id is required)."""
+    return [track(i) for i in items if i.get("videoId")]
+
+
+def _subtitle(item: Mapping[str, Any]) -> str | None:
+    names = _artists(item) if item.get("artists") else []
+    author = item.get("author")
+    if isinstance(author, list):
+        names = names or [a["name"] for a in author if isinstance(a, Mapping) and a.get("name")]
+    elif isinstance(author, str) and author:
+        names = names or [author]
+    return ", ".join(names) or None
+
+
+def collection(item: Mapping[str, Any], kind: str) -> JsonDict:
+    """One Collection (album/artist/playlist/podcast search hit, opened via browse)."""
+    return {
+        "browse_id": item.get("browseId") or item.get("playlistId"),
+        "kind": kind,
+        "title": item.get("title") or item.get("artist") or "",
+        "subtitle": _subtitle(item),
+        "thumbnail": last_thumbnail(item),
+    }
+
+
+def collections(items: Iterable[Mapping[str, Any]], kind: str) -> list[JsonDict]:
+    """Map search hits of one kind; hits without any id are dropped."""
+    found = (collection(i, kind) for i in items)
+    return [c for c in found if c["browse_id"]]
+
+
+def _count(value: object) -> int | None:
+    if isinstance(value, int):
+        return value
+    match = _DIGITS.search(value) if isinstance(value, str) else None
+    return int(match.group().replace(",", "")) if match else None
+
+
+def playlist(item: Mapping[str, Any]) -> JsonDict:
+    """One Playlist from a library entry or a get_playlist() answer."""
+    return {
+        "id": item.get("playlistId") or item.get("id"),
+        "title": item.get("title") or "",
+        "count": _count(item.get("count", item.get("trackCount"))),
+        "thumbnail": last_thumbnail(item),
+    }
+
+
+def section(row: Mapping[str, Any]) -> JsonDict:
+    """One home Section; only directly playable items are kept."""
+    return {
+        "title": row.get("title") or "",
+        "items": tracks(row.get("contents") or []),
+    }

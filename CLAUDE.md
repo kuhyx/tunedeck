@@ -3,7 +3,7 @@
 Flutter app (3.47.7, pinned in `.fvmrc`; Android + web) replacing Metrolist:
 YouTube Music + audio-only YouTube + RSS podcasts, extraction always on the
 newest yt-dlp `master` build. Remote: `github.com/kuhyx/tunedeck` (private).
-`SPEC.md` is the agreed spec, `DOCS-api.md` the core API contract.
+`DOCS-spec.md` is the agreed spec, `DOCS-api.md` the core API contract.
 
 - `lib/` Flutter app, tests mirror it under `test/`.
 - `android/app/src/main/python/` the Chaquopy host (`tunedeck_host.py`);

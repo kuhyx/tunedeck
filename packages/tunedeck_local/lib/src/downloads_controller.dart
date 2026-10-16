@@ -1,0 +1,153 @@
+/// Tracks the downloads this session started by polling the backend.
+library;
+
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:tunedeck_backend/tunedeck_backend.dart';
+
+/// Schedules one poll; injectable so tests can drive the clock.
+typedef PollTimer = Timer Function(Duration delay, void Function() callback);
+
+/// One download the user started, with what is needed to retry it.
+class DownloadEntry {
+  new _(this.title, this._start, this.job);
+
+  /// Display title (episode title, or the track title / video id).
+  final String title;
+
+  final Future<DownloadJob> Function() _start;
+
+  /// Latest snapshot from the backend.
+  DownloadJob job;
+
+  /// True while the job is queued or running.
+  bool get isActive =>
+      job.state == JobState.queued || job.state == JobState.running;
+}
+
+/// Starts downloads and polls `download_status` every [interval] until each
+/// job is done or failed.
+///
+/// One timer at a time: the next poll is scheduled only after the previous
+/// round returned, so a slow host never gets overlapping status calls.
+class DownloadsController extends ChangeNotifier {
+  /// Creates a controller over [backend].
+  new(
+    this.backend, {
+    this.interval = const Duration(seconds: 1),
+    PollTimer? timer,
+  }) : _timer = timer ?? Timer.new;
+
+  /// The host core.
+  final Backend backend;
+
+  /// Delay between polls.
+  final Duration interval;
+
+  final PollTimer _timer;
+  final List<DownloadEntry> _jobs = [];
+  Timer? _pending;
+  bool _disposed = false;
+
+  /// Number of jobs that reached `done`; listeners reload the file list
+  /// when it changes.
+  int finished = 0;
+
+  /// Every tracked job, oldest first.
+  List<DownloadEntry> get jobs => List.unmodifiable(_jobs);
+
+  /// Jobs still queued or running.
+  List<DownloadEntry> get active => [
+    for (final e in _jobs)
+      if (e.isActive) e,
+  ];
+
+  /// Downloads an RSS episode; completes with its entry once started (or
+  /// failed to start).
+  Future<DownloadEntry> startEpisode(Episode episode) =>
+      _add(episode.title, () => backend.downloadEpisode(episode));
+
+  /// Downloads a YouTube track; [title] defaults to the video id. Completes
+  /// with its entry once started (or failed to start).
+  Future<DownloadEntry> startTrack(String videoId, {String? title}) =>
+      _add(title ?? videoId, () => backend.downloadTrack(videoId));
+
+  /// Starts a failed entry again, in place.
+  Future<void> retry(DownloadEntry entry) => _run(entry);
+
+  /// Forgets an entry (typically a failed one).
+  void dismiss(DownloadEntry entry) {
+    _jobs.remove(entry);
+    notifyListeners();
+  }
+
+  Future<DownloadEntry> _add(
+    String title,
+    Future<DownloadJob> Function() start,
+  ) async {
+    final entry = DownloadEntry._(
+      title,
+      start,
+      const DownloadJob(jobId: '', state: JobState.queued, progress: 0),
+    );
+    _jobs.add(entry);
+    await _run(entry);
+    return entry;
+  }
+
+  Future<void> _run(DownloadEntry entry) async {
+    _update(entry, await _guard(entry, entry._start));
+    _schedule();
+  }
+
+  void _schedule() {
+    if (_disposed || _pending != null || active.isEmpty) return;
+    _pending = _timer(interval, () => unawaited(_poll()));
+  }
+
+  Future<void> _poll() async {
+    final round = active;
+    final snapshots = await Future.wait([
+      for (final e in round)
+        _guard(e, () => backend.downloadStatus(e.job.jobId)),
+    ]);
+    _pending = null;
+    if (_disposed) return;
+    for (var i = 0; i < round.length; i++) {
+      _update(round[i], snapshots[i]);
+    }
+    _schedule();
+  }
+
+  Future<DownloadJob> _guard(
+    DownloadEntry e,
+    Future<DownloadJob> Function() call,
+  ) async {
+    try {
+      return await call();
+    } on Object catch (err) {
+      return DownloadJob(
+        jobId: e.job.jobId,
+        state: JobState.failed,
+        progress: e.job.progress,
+        error: err is BackendException ? err.message : '$err',
+      );
+    }
+  }
+
+  void _update(DownloadEntry e, DownloadJob job) {
+    if (_disposed) return;
+    final wasDone = e.job.state == JobState.done;
+    e.job = job;
+    if (job.state == JobState.done && !wasDone) finished++;
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _pending?.cancel();
+    super.dispose();
+  }
+}

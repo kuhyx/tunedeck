@@ -1,0 +1,31 @@
+name: tunedeck_library
+description: >-
+  tunedeck library UI: YouTube Music login, home, liked songs, playlists,
+  search and track actions, all behind the tunedeck_backend Backend interface.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.13.0
+
+# Every pub.dev dependency is exact-pinned (dependency-freshness gate).
+dependencies:
+  design_system:
+    git:
+      url: https://github.com/kuhyx/utils
+      ref: design_system-v0.2.1
+      path: design_system
+  flutter:
+    sdk: flutter
+  tunedeck_backend:
+    path: ../tunedeck_backend
+  webview_flutter: 4.14.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  # Lets tests install a fake WebViewPlatform to cover the real WebView wiring.
+  plugin_platform_interface: 2.1.8
+  # SDK-coupled lint set: caret allowed, floor checked by the freshness gate.
+  very_good_analysis: ^11.0.0
+  webview_flutter_platform_interface: 2.15.1

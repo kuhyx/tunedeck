@@ -1,0 +1,145 @@
+/// Shared callbacks, formatting and the loading/error body used by screens.
+library;
+
+import 'package:design_system/design_system.dart';
+import 'package:flutter/material.dart';
+import 'package:tunedeck_backend/tunedeck_backend.dart';
+
+/// Plays one RSS episode (the app owns playback).
+typedef PlayEpisode = void Function(Episode episode);
+
+/// Plays [queue] starting at [index] (the app owns playback).
+typedef PlayLocal = void Function(List<LocalTrack> queue, int index);
+
+/// Human message for any error a backend call may throw.
+String errorText(Object error) =>
+    error is BackendException ? error.message : '$error';
+
+/// `1:02:03` / `4:05`; empty for null.
+String formatDuration(int? seconds) {
+  if (seconds == null) return '';
+  final h = seconds ~/ 3600;
+  final m = (seconds % 3600) ~/ 60;
+  final s = (seconds % 60).toString().padLeft(2, '0');
+  return h > 0 ? '$h:${m.toString().padLeft(2, '0')}:$s' : '$m:$s';
+}
+
+/// `2026-10-03` in local time.
+String formatDate(DateTime d) {
+  final l = d.toLocal();
+  String two(int v) => v.toString().padLeft(2, '0');
+  return '${l.year}-${two(l.month)}-${two(l.day)}';
+}
+
+/// Joins the non-empty [parts] with a middle dot.
+String joinMeta(List<String?> parts) => [
+  for (final p in parts)
+    if (p != null && p.isNotEmpty) p,
+].join(' · ');
+
+/// Spinner while [future] runs, error + Retry on failure, else [builder].
+class AsyncBody<T> extends StatelessWidget {
+  /// Creates the body.
+  const new({
+    required this.future,
+    required this.builder,
+    required this.onRetry,
+    super.key,
+  });
+
+  /// The load in flight.
+  final Future<T> future;
+
+  /// Builds the loaded content.
+  final Widget Function(BuildContext context, T data) builder;
+
+  /// Restarts the load.
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<T>(
+    future: future,
+    builder: (context, snap) {
+      // A reload keeps showing the previous data instead of blanking the
+      // screen to a spinner; only the first load (or a retry) spins.
+      final waiting = snap.connectionState != ConnectionState.done;
+      if (waiting && !snap.hasData) {
+        return const Center(child: CircularProgressIndicator());
+      }
+      if (!waiting && snap.hasError) {
+        return ErrorRetry(message: errorText(snap.error!), onRetry: onRetry);
+      }
+      return builder(context, snap.data as T);
+    },
+  );
+}
+
+/// A centred error message with a Retry button.
+class ErrorRetry extends StatelessWidget {
+  /// Creates the error view.
+  const new({required this.message, required this.onRetry, super.key});
+
+  /// What went wrong.
+  final String message;
+
+  /// Restarts the failed action.
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.xl),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.error_outline,
+              size: AppSpacing.xxl,
+              color: theme.colorScheme.error,
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Text(message, textAlign: TextAlign.center),
+            const SizedBox(height: AppSpacing.md),
+            OutlinedButton(onPressed: onRetry, child: const Text('Retry')),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Square podcast artwork with an icon fallback (no URL or load failure).
+class FeedArtwork extends StatelessWidget {
+  /// Creates the artwork tile.
+  const new({required this.url, super.key});
+
+  /// Artwork URL, if the feed has one.
+  final String? url;
+
+  static const double _size = AppSpacing.xxl;
+
+  @override
+  Widget build(BuildContext context) {
+    final fallback = SizedBox.square(
+      dimension: _size,
+      child: Icon(
+        Icons.podcasts,
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+      ),
+    );
+    final src = url;
+    if (src == null) return fallback;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(AppRadius.sm),
+      child: Image.network(
+        src,
+        width: _size,
+        height: _size,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => fallback,
+      ),
+    );
+  }
+}

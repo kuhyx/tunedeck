@@ -1,0 +1,162 @@
+"""Shared fakes: no test touches the real network or real yt-dlp."""
+
+from __future__ import annotations
+
+import types
+from collections.abc import Callable, Iterator, Mapping
+from dataclasses import dataclass, field
+from http.cookiejar import CookieJar
+from pathlib import Path
+from typing import Any
+
+import pytest
+from hypothesis import settings
+from hypothesis.configuration import set_hypothesis_home_dir
+
+from tunedeck_core import api
+from tunedeck_core.core import Deps
+from tunedeck_core.errors import NetworkError
+
+# Deterministic properties, and no .hypothesis/ example DB dropped in the cwd.
+set_hypothesis_home_dir(Path(__file__).resolve().parents[1] / ".hypothesis")
+settings.register_profile("tunedeck", derandomize=True, database=None)
+settings.load_profile("tunedeck")
+
+FIXTURES = Path(__file__).parent / "fixtures"
+COOKIE = "SID=abc; __Secure-3PAPISID=sapi/sid-1; HSID=x"
+
+
+class FakeYtdlpError(Exception):
+    """Stands in for yt_dlp.utils.YoutubeDLError."""
+
+
+Extractor = Callable[["FakeYDL", str, bool], dict[str, Any]]
+
+
+@dataclass
+class YdlState:
+    """Records every FakeYDL built and answers extract_info calls."""
+
+    extractor: Extractor | None = None
+    instances: list[FakeYDL] = field(default_factory=list)
+    calls: list[tuple[str, bool]] = field(default_factory=list)
+
+
+class FakeYDL:
+    """Minimal YoutubeDL lookalike driven by a YdlState."""
+
+    state: YdlState = YdlState()
+
+    def __init__(self, params: dict[str, Any]) -> None:
+        self.params = params
+        self.cookiejar = CookieJar()
+        self.state.instances.append(self)
+
+    def __enter__(self) -> FakeYDL:
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        return None
+
+    def extract_info(self, url: str, *, download: bool = False) -> dict[str, Any]:
+        self.state.calls.append((url, download))
+        assert self.state.extractor is not None
+        return self.state.extractor(self, url, download)
+
+
+def make_fake_module(state: YdlState, version: str = "2026.10.15.1") -> types.ModuleType:
+    """Build a module object shaped like the parts of yt_dlp the core uses."""
+    module = types.ModuleType("yt_dlp")
+    ydl_cls = type("YoutubeDL", (FakeYDL,), {"state": state})
+    module.YoutubeDL = ydl_cls  # type: ignore[attr-defined]
+    module.utils = types.SimpleNamespace(YoutubeDLError=FakeYtdlpError)  # type: ignore[attr-defined]
+    module.version = types.SimpleNamespace(__version__=version)  # type: ignore[attr-defined]
+    return module
+
+
+@dataclass
+class FakeHttp:
+    """Routes URLs to canned bytes; records requests; can raise per URL."""
+
+    routes: dict[str, bytes | Exception] = field(default_factory=dict)
+    requests: list[tuple[str, dict[str, str] | None]] = field(default_factory=list)
+
+    def get(self, url: str, params: Mapping[str, str] | None = None) -> bytes:
+        self.requests.append((url, dict(params) if params is not None else None))
+        if url not in self.routes:
+            msg = f"unrouted {url}"
+            raise NetworkError(msg)
+        body = self.routes[url]
+        if isinstance(body, Exception):
+            raise body
+        return body
+
+    def download(self, url: str, dest: Path, progress: Callable[[float], None]) -> None:
+        dest.write_bytes(self.get(url))
+        progress(1.0)
+
+
+class FakeYTMusic:
+    """Duck-typed YTMusic; each method returns what the test stored in `answers`."""
+
+    def __init__(self, answers: dict[str, Any]) -> None:
+        self.answers = answers
+        self.calls: list[tuple[str, tuple[Any, ...], dict[str, Any]]] = []
+
+    def __getattr__(self, name: str) -> Callable[..., Any]:
+        def method(*args: Any, **kwargs: Any) -> Any:
+            self.calls.append((name, args, kwargs))
+            value = self.answers[name]
+            if isinstance(value, Exception):
+                raise value
+            return value(*args, **kwargs) if callable(value) else value
+
+        return method
+
+
+@dataclass
+class World:
+    """Everything a test can poke: fakes plus the factory call log."""
+
+    tmp: Path
+    http: FakeHttp
+    ydl: YdlState
+    ytm: FakeYTMusic
+    ytm_factory_calls: list[str | None] = field(default_factory=list)
+    load_calls: list[str | None] = field(default_factory=list)
+
+    def deps(self) -> Deps:
+        def load(path: str | None) -> types.ModuleType:
+            self.load_calls.append(path)
+            return make_fake_module(self.ydl)
+
+        def ytm_factory(cookie: str | None, authuser: str) -> Any:
+            del authuser
+            self.ytm_factory_calls.append(cookie)
+            return self.ytm
+
+        return Deps(
+            http_get=self.http.get,
+            http_download=self.http.download,
+            load_ytdlp=load,
+            ytmusic_factory=ytm_factory,
+            spawn=lambda fn: fn(),
+        )
+
+    def configure(self, **overrides: Any) -> None:
+        config: dict[str, Any] = {
+            "state_dir": str(self.tmp / "state"),
+            "downloads_dir": str(self.tmp / "music"),
+            "youtube_available": True,
+            "ytdlp_path": None,
+            "cookies": COOKIE,
+        }
+        config.update(overrides)
+        api.configure(config, deps=self.deps())
+
+
+@pytest.fixture
+def world(tmp_path: Path) -> Iterator[World]:
+    w = World(tmp=tmp_path, http=FakeHttp(), ydl=YdlState(), ytm=FakeYTMusic({}))
+    yield w
+    api.reset()

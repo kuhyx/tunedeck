@@ -1,0 +1,31 @@
+name: tunedeck_player
+description: >-
+  Playback for tunedeck: an audio_service handler over just_audio, a
+  ChangeNotifier controller, and the mini player / now-playing UI.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.13.0
+
+dependencies:
+  audio_service: 0.18.19
+  audio_session: 0.2.4
+  design_system:
+    git:
+      url: https://github.com/kuhyx/utils
+      ref: design_system-v0.2.1
+      path: design_system
+  flutter:
+    sdk: flutter
+  just_audio: 0.10.6
+  tunedeck_backend:
+    path: ../tunedeck_backend
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  # Lets the just_audio adapter be tested against a fake platform.
+  just_audio_platform_interface: 4.6.0
+  # SDK-coupled lint set: caret allowed, floor checked by the freshness gate.
+  very_good_analysis: ^11.0.0

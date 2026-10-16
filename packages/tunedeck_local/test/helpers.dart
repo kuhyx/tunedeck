@@ -1,0 +1,159 @@
+import 'package:design_system/design_system.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:tunedeck_backend/tunedeck_backend.dart';
+
+/// Wraps [child] in the app's dark theme (showError needs its extension).
+Widget wrap(Widget child) => MaterialApp(theme: buildDarkTheme(), home: child);
+
+/// Pumps [child] and lets the first backend futures resolve.
+Future<void> pumpScreen(WidgetTester tester, Widget child) async {
+  await tester.pumpWidget(wrap(child));
+  await tester.pump();
+  await tester.pump();
+}
+
+const BackendException netError = BackendException(ErrorCode.network, 'boom');
+
+/// FakeBackend whose jobs walk through [script] one poll at a time, and whose
+/// listed methods can be made to fail.
+class ScriptedBackend extends FakeBackend {
+  ScriptedBackend({
+    super.youtubeAvailable,
+    super.loggedIn,
+    this.script = const [],
+    this.failing = const {},
+  });
+
+  /// States returned by successive downloadStatus calls (last one repeats).
+  List<DownloadJob> script;
+
+  /// Method names that throw [netError].
+  Set<String> failing;
+
+  int statusCalls = 0;
+  int startCalls = 0;
+  final List<String> refreshed = [];
+  final List<LocalTrack> files = [];
+
+  void _maybeFail(String name) {
+    if (failing.contains(name)) throw netError;
+  }
+
+  DownloadJob _start(String id) {
+    startCalls++;
+    _maybeFail('downloadStart');
+    return DownloadJob(jobId: id, state: JobState.queued, progress: 0);
+  }
+
+  @override
+  Future<DownloadJob> downloadEpisode(Episode episode) async =>
+      _start('job-ep-$startCalls');
+
+  @override
+  Future<DownloadJob> downloadTrack(String videoId) async =>
+      _start('job-yt-$startCalls');
+
+  @override
+  Future<DownloadJob> downloadStatus(String jobId) async {
+    _maybeFail('downloadStatus');
+    final i = statusCalls++;
+    final s = script[i < script.length ? i : script.length - 1];
+    return DownloadJob(
+      jobId: jobId,
+      state: s.state,
+      progress: s.progress,
+      path: s.path,
+      error: s.error,
+    );
+  }
+
+  @override
+  Future<List<LocalTrack>> downloadsList() async {
+    _maybeFail('downloadsList');
+    return List.of(files);
+  }
+
+  @override
+  Future<List<Feed>> rssSubscriptions() async {
+    _maybeFail('rssSubscriptions');
+    return super.rssSubscriptions();
+  }
+
+  @override
+  Future<List<Episode>> rssEpisodes(
+    String feedUrl, {
+    bool refresh = false,
+  }) async {
+    _maybeFail('rssEpisodes');
+    if (refresh) refreshed.add(feedUrl);
+    return super.rssEpisodes(feedUrl, refresh: refresh);
+  }
+
+  @override
+  Future<List<Feed>> rssSearch(String query) async {
+    _maybeFail('rssSearch');
+    return super.rssSearch(query);
+  }
+
+  @override
+  Future<Feed> rssSubscribe(String feedUrl) async {
+    _maybeFail('rssSubscribe');
+    return super.rssSubscribe(feedUrl);
+  }
+
+  @override
+  Future<void> rssUnsubscribe(String feedUrl) async {
+    _maybeFail('rssUnsubscribe');
+    return super.rssUnsubscribe(feedUrl);
+  }
+
+  @override
+  Future<Capabilities> capabilities() async {
+    _maybeFail('capabilities');
+    return super.capabilities();
+  }
+
+  @override
+  Future<String> ytdlpUpdate() async {
+    _maybeFail('ytdlpUpdate');
+    return '2026.10.15.000000';
+  }
+
+  @override
+  Future<AuthStatus> authStatus() async {
+    _maybeFail('authStatus');
+    return super.authStatus();
+  }
+
+  @override
+  Future<void> authLogout() async {
+    _maybeFail('authLogout');
+    return super.authLogout();
+  }
+}
+
+DownloadJob running(double p) =>
+    DownloadJob(jobId: '', state: JobState.running, progress: p);
+
+const DownloadJob doneJob = DownloadJob(
+  jobId: '',
+  state: JobState.done,
+  progress: 1,
+  path: '/m/a.m4a',
+);
+
+const DownloadJob failedJob = DownloadJob(
+  jobId: '',
+  state: JobState.failed,
+  progress: 0.4,
+  error: 'HTTP 403',
+);
+
+final Episode ep1 = Episode(
+  guid: 'g1',
+  feedUrl: 'https://f.example/rss',
+  title: 'Pilot',
+  audioUrl: 'https://f.example/1.mp3',
+  published: DateTime.utc(2026, 10),
+);

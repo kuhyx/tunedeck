@@ -1,0 +1,200 @@
+/// [Backend] over any JSON [Transport] (MethodChannel or HTTP).
+library;
+
+import 'package:tunedeck_backend/src/backend.dart';
+import 'package:tunedeck_backend/src/local_models.dart';
+import 'package:tunedeck_backend/src/music_models.dart';
+
+/// Carries one `call(method, params)` to the core and returns its JSON.
+// One-method interface on purpose: hosts implement it, tests fake it.
+abstract interface class Transport {
+  /// Sends [method] with [params]; returns the raw result object.
+  Future<Json> call(String method, Json params);
+}
+
+/// The real backend: names and shapes exactly as DOCS-api.md.
+class JsonBackend implements Backend {
+  /// Wraps [transport].
+  new(this._transport);
+
+  final Transport _transport;
+
+  Future<Json> _call(String method, [Json params = const {}]) async {
+    final r = await _transport.call(method, params);
+    if (r['error'] case final Json e) {
+      throw BackendException(
+        ErrorCode.parse(e['code']),
+        e['message'] as String? ?? '',
+      );
+    }
+    return r;
+  }
+
+  @override
+  Future<Capabilities> capabilities() async =>
+      Capabilities.fromJson(await _call('capabilities'));
+
+  @override
+  Future<String?> ytdlpVersion() async =>
+      (await _call('ytdlp_version'))['version'] as String?;
+
+  @override
+  Future<String> ytdlpUpdate() async =>
+      (await _call('ytdlp_update'))['version']! as String;
+
+  @override
+  Future<AuthStatus> authStatus() async =>
+      AuthStatus.fromJson(await _call('auth_status'));
+
+  @override
+  Future<AuthStatus> authSetCookies(String cookies) async =>
+      AuthStatus.fromJson(
+        await _call('auth_set_cookies', {'cookies': cookies}),
+      );
+
+  @override
+  Future<void> authLogout() => _call('auth_logout');
+
+  @override
+  Future<List<Track>> searchMusic(String query, MusicFilter filter) async =>
+      Track.listFrom(
+        (await _call('search_music', {
+          'query': query,
+          'filter': filter.name,
+        }))['items'],
+      );
+
+  @override
+  Future<List<Collection>> searchCollections(
+    String query,
+    MusicFilter filter,
+  ) async => Collection.listFrom(
+    (await _call('search_music', {
+      'query': query,
+      'filter': filter.name,
+    }))['collections'],
+  );
+
+  @override
+  Future<(String, List<Track>)> browse(
+    String browseId,
+    CollectionKind kind,
+  ) async {
+    final r = await _call('browse', {'browse_id': browseId, 'kind': kind.name});
+    return (r['title']! as String, Track.listFrom(r['items']));
+  }
+
+  @override
+  Future<List<Track>> searchYoutube(String query) async => Track.listFrom(
+    (await _call('search_youtube', {'query': query}))['items'],
+  );
+
+  @override
+  Future<List<Section>> home() async =>
+      listOf((await _call('home'))['sections'], Section.fromJson);
+
+  @override
+  Future<List<Track>> likedSongs({int? limit}) async =>
+      Track.listFrom((await _call('liked_songs', {'limit': limit}))['items']);
+
+  @override
+  Future<List<Playlist>> libraryPlaylists() async =>
+      Playlist.listFrom((await _call('library_playlists'))['items']);
+
+  @override
+  Future<(Playlist, List<Track>)> playlist(String id) async {
+    final r = await _call('playlist', {'id': id});
+    return (
+      Playlist.fromJson(r['playlist']! as Json),
+      Track.listFrom(r['items']),
+    );
+  }
+
+  @override
+  Future<void> rateSong(String videoId, Rating rating) =>
+      _call('rate_song', {'video_id': videoId, 'rating': rating.name});
+
+  @override
+  Future<String> createPlaylist(String title, {String? description}) async =>
+      (await _call('create_playlist', {
+            'title': title,
+            'description': description,
+          }))['id']!
+          as String;
+
+  @override
+  Future<void> addPlaylistItems(String playlistId, List<String> videoIds) =>
+      _call('add_playlist_items', {
+        'playlist_id': playlistId,
+        'video_ids': videoIds,
+      });
+
+  @override
+  Future<void> removePlaylistItems(String playlistId, List<String> videoIds) =>
+      _call('remove_playlist_items', {
+        'playlist_id': playlistId,
+        'video_ids': videoIds,
+      });
+
+  @override
+  Future<void> addHistoryItem(String videoId) =>
+      _call('add_history_item', {'video_id': videoId});
+
+  @override
+  Future<StreamInfo> extractAudio(String videoId) async =>
+      StreamInfo.fromJson(await _call('extract_audio', {'video_id': videoId}));
+
+  @override
+  Future<DownloadJob> downloadTrack(String videoId) async =>
+      DownloadJob.fromJson(
+        await _call('download_start', {
+          'source': 'youtube',
+          'video_id': videoId,
+        }),
+      );
+
+  @override
+  Future<DownloadJob> downloadEpisode(Episode episode) async =>
+      DownloadJob.fromJson(
+        await _call('download_start', {
+          'source': 'rss',
+          'episode': episode.toJson(),
+        }),
+      );
+
+  @override
+  Future<DownloadJob> downloadStatus(String jobId) async =>
+      DownloadJob.fromJson(await _call('download_status', {'job_id': jobId}));
+
+  @override
+  Future<List<LocalTrack>> downloadsList() async =>
+      LocalTrack.listFrom((await _call('downloads_list'))['items']);
+
+  @override
+  Future<List<Feed>> rssSearch(String query) async =>
+      Feed.listFrom((await _call('rss_search', {'query': query}))['items']);
+
+  @override
+  Future<Feed> rssSubscribe(String feedUrl) async => Feed.fromJson(
+    (await _call('rss_subscribe', {'feed_url': feedUrl}))['feed']! as Json,
+  );
+
+  @override
+  Future<void> rssUnsubscribe(String feedUrl) =>
+      _call('rss_unsubscribe', {'feed_url': feedUrl});
+
+  @override
+  Future<List<Feed>> rssSubscriptions() async =>
+      Feed.listFrom((await _call('rss_subscriptions'))['items']);
+
+  @override
+  Future<List<Episode>> rssEpisodes(
+    String feedUrl, {
+    bool refresh = false,
+  }) async => Episode.listFrom(
+    (await _call('rss_episodes', {
+      'feed_url': feedUrl,
+      'refresh': refresh,
+    }))['items'],
+  );
+}

@@ -1,0 +1,100 @@
+import 'package:design_system/design_system.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:tunedeck_backend/tunedeck_backend.dart';
+import 'package:tunedeck_local/tunedeck_local.dart';
+
+import 'helpers.dart';
+
+void main() {
+  late ScriptedBackend b;
+  late DownloadsController c;
+  final played = <Episode>[];
+
+  setUp(() {
+    b = ScriptedBackend();
+    c = DownloadsController(b);
+    played.clear();
+  });
+
+  Widget screen() =>
+      PodcastsScreen(backend: b, downloads: c, onPlayEpisode: played.add);
+
+  testWidgets('shows a spinner, then the empty state', (tester) async {
+    await tester.pumpWidget(wrap(screen()));
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    await tester.pump();
+    await tester.pump();
+    expect(find.byType(EmptyState), findsOneWidget);
+  });
+
+  testWidgets('load error shows message and retry', (tester) async {
+    b.failing = {'rssSubscriptions'};
+    await pumpScreen(tester, screen());
+    expect(find.text('boom'), findsOneWidget);
+    b.failing = {};
+    await b.rssSubscribe('https://a.example/rss');
+    await tester.tap(find.text('Retry'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Show at https://a.example/rss'), findsOneWidget);
+  });
+
+  testWidgets('refresh refetches every feed', (tester) async {
+    await b.rssSubscribe('https://a.example/rss');
+    await b.rssSubscribe('https://b.example/rss');
+    await pumpScreen(tester, screen());
+    await tester.tap(find.byTooltip('Refresh all feeds'));
+    await tester.pump();
+    await tester.pump();
+    expect(b.refreshed, ['https://a.example/rss', 'https://b.example/rss']);
+    await tester.fling(
+      find.text('Show at https://a.example/rss'),
+      const Offset(0, 400),
+      1000,
+    );
+    await tester.pumpAndSettle();
+    expect(b.refreshed, hasLength(4));
+  });
+
+  testWidgets('refresh error is reported', (tester) async {
+    await b.rssSubscribe('https://a.example/rss');
+    await pumpScreen(tester, screen());
+    b.failing = {'rssEpisodes'};
+    await tester.tap(find.byTooltip('Refresh all feeds'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Refresh failed: boom'), findsOneWidget);
+  });
+
+  testWidgets('opens a feed and reloads after unsubscribe', (tester) async {
+    await b.rssSubscribe('https://a.example/rss');
+    await pumpScreen(tester, screen());
+    await tester.tap(find.text('Show at https://a.example/rss'));
+    await tester.pumpAndSettle();
+    expect(find.byType(FeedScreen), findsOneWidget);
+    await tester.tap(find.byTooltip('Unsubscribe'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'Unsubscribe'));
+    await tester.pumpAndSettle();
+    expect(find.byType(FeedScreen), findsNothing);
+    expect(find.byType(EmptyState), findsOneWidget);
+  });
+
+  testWidgets('add sheet subscribes by URL and reloads', (tester) async {
+    await pumpScreen(tester, screen());
+    await tester.tap(find.text('Add podcast'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'https://n.example/rss');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(find.byType(AddFeedSheet), findsNothing);
+    expect(find.text('Show at https://n.example/rss'), findsOneWidget);
+  });
+
+  testWidgets('feed artwork falls back to an icon', (tester) async {
+    await pumpScreen(tester, const FeedArtwork(url: 'https://x.invalid/a'));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.podcasts), findsOneWidget);
+  });
+}

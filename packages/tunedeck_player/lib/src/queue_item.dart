@@ -1,0 +1,133 @@
+/// What the queue holds: YouTube tracks, RSS episodes and local files.
+library;
+
+import 'package:audio_service/audio_service.dart';
+import 'package:tunedeck_backend/tunedeck_backend.dart';
+
+/// One playable queue entry. Sealed so every source is handled explicitly.
+sealed class QueueItem {
+  const new();
+
+  /// Stable id used for the media notification.
+  String get id;
+
+  /// Display title.
+  String get title;
+
+  /// Artist / channel / show names.
+  List<String> get artists;
+
+  /// Album / show name.
+  String? get album;
+
+  /// Artwork URL.
+  String? get artwork;
+
+  /// Length, when known before loading.
+  Duration? get duration;
+
+  /// The YouTube video id, for history and likes; `null` otherwise.
+  String? get videoId => null;
+
+  /// Metadata for the media notification / lock screen.
+  MediaItem toMediaItem({Duration? duration}) => MediaItem(
+    id: id,
+    title: title,
+    artist: artists.isEmpty ? null : artists.join(', '),
+    album: album,
+    artUri: switch (artwork) {
+      final String a => Uri.tryParse(a),
+      _ => null,
+    },
+    duration: duration ?? this.duration,
+  );
+}
+
+Duration? _seconds(int? s) => s == null ? null : Duration(seconds: s);
+
+/// A YouTube / YouTube Music track, resolved via `extract_audio` at play time.
+final class YoutubeItem extends QueueItem {
+  /// Wraps [track].
+  const new(this.track);
+
+  /// The track.
+  final Track track;
+
+  @override
+  String get id => 'yt:${track.videoId}';
+
+  @override
+  String get title => track.title;
+
+  @override
+  List<String> get artists => track.artists;
+
+  @override
+  String? get album => track.album;
+
+  @override
+  String? get artwork => track.thumbnail;
+
+  @override
+  Duration? get duration => _seconds(track.durationS);
+
+  @override
+  String get videoId => track.videoId;
+}
+
+/// An RSS episode played straight from its enclosure URL.
+final class EpisodeItem extends QueueItem {
+  /// Wraps [episode]; [feed] supplies show name and artwork.
+  const new(this.episode, {this.feed});
+
+  /// The episode.
+  final Episode episode;
+
+  /// Its show, when the caller has it.
+  final Feed? feed;
+
+  @override
+  String get id => 'rss:${episode.guid}';
+
+  @override
+  String get title => episode.title;
+
+  @override
+  List<String> get artists => [?feed?.author ?? feed?.title];
+
+  @override
+  String? get album => feed?.title;
+
+  @override
+  String? get artwork => feed?.artwork;
+
+  @override
+  Duration? get duration => _seconds(episode.durationS);
+}
+
+/// A finished download on local storage.
+final class LocalItem extends QueueItem {
+  /// Wraps [track].
+  const new(this.track);
+
+  /// The file.
+  final LocalTrack track;
+
+  @override
+  String get id => 'local:${track.path}';
+
+  @override
+  String get title => track.title;
+
+  @override
+  List<String> get artists => [?track.artist];
+
+  @override
+  String? get album => track.album;
+
+  @override
+  String? get artwork => null;
+
+  @override
+  Duration? get duration => _seconds(track.durationS);
+}

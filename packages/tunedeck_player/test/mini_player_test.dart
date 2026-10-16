@@ -1,0 +1,102 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:tunedeck_player/tunedeck_player.dart';
+
+import 'support/harness.dart';
+
+Widget _bar(Rig rig, {VoidCallback? onOpen}) => app(
+  Column(
+    children: [
+      const Expanded(child: SizedBox()),
+      MiniPlayer(controller: rig.controller, onOpen: onOpen),
+    ],
+  ),
+);
+
+void main() {
+  late Rig rig;
+  // Built inside each test body: subscriptions made in setUp live in the
+  // real zone and never see testWidgets' fake-async microtasks.
+  void init() {
+    rig = Rig();
+    addTearDown(rig.dispose);
+  }
+
+  testWidgets('hidden until something is queued', (tester) async {
+    init();
+    await tester.pumpWidget(_bar(rig));
+    expect(find.byType(InkWell), findsNothing);
+    await rig.playAll(tester);
+    expect(find.text('Fake song 1'), findsOneWidget);
+    expect(find.text('Fake Artist'), findsOneWidget);
+  });
+
+  testWidgets('play/pause and next buttons drive the player', (tester) async {
+    init();
+    await tester.pumpWidget(_bar(rig));
+    await rig.playAll(tester);
+    rig.engine.emitPosition(const Duration(seconds: 90));
+    await tester.pump();
+    final bar = tester.widget<LinearProgressIndicator>(
+      find.byType(LinearProgressIndicator),
+    );
+    expect(bar.value, closeTo(0.5, 0.01));
+    await tester.tap(find.byTooltip('Pause'));
+    await tester.pump();
+    expect(rig.engine.playing, isFalse);
+    await tester.pump();
+    expect(find.byTooltip('Play'), findsOneWidget);
+    await tester.tap(find.byTooltip('Next'));
+    await tester.pump();
+    expect(find.text('Fake song 2'), findsOneWidget);
+  });
+
+  testWidgets('activating the bar pushes now-playing; Escape pops', (
+    tester,
+  ) async {
+    init();
+    await tester.pumpWidget(_bar(rig));
+    await rig.playAll(tester);
+    await tester.tap(find.text('Fake song 1'));
+    await tester.pumpAndSettle();
+    expect(find.text('Now playing'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.text('Now playing'), findsNothing);
+  });
+
+  testWidgets('onOpen overrides the route push', (tester) async {
+    init();
+    var opened = 0;
+    await tester.pumpWidget(_bar(rig, onOpen: () => opened++));
+    await rig.playAll(tester);
+    await tester.tap(find.text('Fake song 1'));
+    await tester.pumpAndSettle();
+    expect(opened, 1);
+    expect(find.text('Now playing'), findsNothing);
+  });
+
+  testWidgets('bar is keyboard-reachable (Tab + Enter opens)', (tester) async {
+    init();
+    var opened = 0;
+    await tester.pumpWidget(_bar(rig, onOpen: () => opened++));
+    await rig.playAll(tester);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump();
+    expect(opened, 1);
+  });
+
+  testWidgets('artwork falls back to a placeholder on load errors', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      app(const Artwork(url: 'https://i.invalid/x.jpg', size: 48)),
+    );
+    expect(find.byType(Image), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.music_note), findsOneWidget);
+  });
+}

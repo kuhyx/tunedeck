@@ -1,0 +1,71 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:tunedeck_backend/tunedeck_backend.dart';
+import 'package:tunedeck_library/tunedeck_library.dart';
+
+import 'support/harness.dart';
+
+const _album = Collection(
+  browseId: 'MPRE-fake',
+  kind: CollectionKind.album,
+  title: 'Fake album',
+);
+
+Future<void> pumpCollection(
+  WidgetTester tester,
+  FlakyBackend b, {
+  Collection collection = _album,
+}) => pumpApp(
+  tester,
+  CollectionScreen(backend: b, collection: collection, onPlayTracks: (_, _) {}),
+);
+
+void main() {
+  testWidgets('lists the tracks of a collection', (tester) async {
+    await pumpCollection(tester, FlakyBackend());
+    expect(find.text('Fake song 1'), findsOneWidget);
+    expect(find.text('Fake album'), findsOneWidget);
+  });
+
+  testWidgets('empty collection names its kind', (tester) async {
+    await pumpCollection(
+      tester,
+      FlakyBackend()..emptyPlaylist = true,
+      collection: const Collection(
+        browseId: 'UC1',
+        kind: CollectionKind.artist,
+        title: 'Someone',
+      ),
+    );
+    expect(find.text('This artist has no tracks.'), findsOneWidget);
+  });
+
+  testWidgets('youtube_unavailable', (tester) async {
+    await pumpCollection(tester, FlakyBackend(youtubeAvailable: false));
+    expect(find.text('YouTube unavailable on this device'), findsOneWidget);
+  });
+
+  testWidgets('every kind has a distinct icon in its tile', (tester) async {
+    for (final (kind, icon) in [
+      (CollectionKind.album, Icons.album),
+      (CollectionKind.artist, Icons.person),
+      (CollectionKind.playlist, Icons.queue_music),
+      (CollectionKind.podcast, Icons.podcasts),
+    ]) {
+      await pumpApp(
+        tester,
+        CollectionTile(
+          backend: FlakyBackend(),
+          collection: Collection(
+            browseId: 'x',
+            kind: kind,
+            title: 'T',
+            subtitle: 'S',
+          ),
+          onPlayTracks: (_, _) {},
+        ),
+      );
+      expect(find.byIcon(icon), findsOneWidget);
+    }
+  });
+}

@@ -3,7 +3,7 @@
 kuhy's own YouTube Music / podcast player (a Metrolist replacement) whose
 extraction always runs the newest yt-dlp `master` build. Flutter UI, one
 Python core; Android hosts it with Chaquopy, desktop with a local wrapper.
-`SPEC.md` holds the agreed spec, `DOCS-api.md` the core API.
+`DOCS-spec.md` holds the agreed spec, `DOCS-api.md` the core API.
 
 ## Android host (phase 1)
 

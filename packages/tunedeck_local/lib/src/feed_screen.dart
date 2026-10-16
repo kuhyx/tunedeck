@@ -1,0 +1,149 @@
+/// One podcast's episodes.
+library;
+
+import 'dart:async';
+
+import 'package:design_system/design_system.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:tunedeck_backend/tunedeck_backend.dart';
+import 'package:tunedeck_local/src/common.dart';
+import 'package:tunedeck_local/src/downloads_controller.dart';
+
+/// Newest first; undated episodes go last, in feed order.
+List<Episode> newestFirst(List<Episode> episodes) {
+  final sorted = List.of(episodes);
+  mergeSort(
+    sorted,
+    compare: (a, b) {
+      final pa = a.published;
+      final pb = b.published;
+      if (pa == null) return pb == null ? 0 : 1;
+      if (pb == null) return -1;
+      return pb.compareTo(pa);
+    },
+  );
+  return sorted;
+}
+
+/// Episodes of [feed]: play, download, and unsubscribe. Pops `true` after
+/// unsubscribing so the caller can reload its list.
+class FeedScreen extends StatefulWidget {
+  /// Creates the screen.
+  const new({
+    required this.backend,
+    required this.feed,
+    required this.downloads,
+    required this.onPlayEpisode,
+    super.key,
+  });
+
+  /// The host core.
+  final Backend backend;
+
+  /// The feed shown.
+  final Feed feed;
+
+  /// Shared download tracker.
+  final DownloadsController downloads;
+
+  /// Plays an episode.
+  final PlayEpisode onPlayEpisode;
+
+  @override
+  State<FeedScreen> createState() => _FeedScreenState();
+}
+
+class _FeedScreenState extends State<FeedScreen> {
+  late Future<List<Episode>> _episodes = _load();
+
+  Future<List<Episode>> _load({bool refresh = false}) async => newestFirst(
+    await widget.backend.rssEpisodes(widget.feed.url, refresh: refresh),
+  );
+
+  void _reload({bool refresh = false}) {
+    setState(() {
+      _episodes = _load(refresh: refresh);
+    });
+  }
+
+  Future<void> _download(Episode e) async {
+    final job = (await widget.downloads.startEpisode(e)).job;
+    if (!mounted) return;
+    job.state == JobState.failed
+        ? showError(context, 'Download failed: ${job.error}')
+        : showToast(context, 'Downloading "${e.title}"');
+  }
+
+  Future<void> _unsubscribe() async {
+    final yes = await confirmDestructive(
+      context,
+      title: 'Unsubscribe?',
+      message: 'Remove "${widget.feed.title}" from your podcasts?',
+      confirmLabel: 'Unsubscribe',
+    );
+    if (!yes || !mounted) return;
+    try {
+      await widget.backend.rssUnsubscribe(widget.feed.url);
+      if (mounted) Navigator.of(context).pop(true);
+    } on Object catch (e) {
+      if (mounted) showError(context, 'Unsubscribe failed: ${errorText(e)}');
+    }
+  }
+
+  Widget _tile(Episode e) => ListTile(
+    title: Text(e.title),
+    subtitle: Text(
+      joinMeta([
+        if (e.published != null) formatDate(e.published!),
+        formatDuration(e.durationS),
+      ]),
+    ),
+    onTap: () => widget.onPlayEpisode(e),
+    trailing: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        IconButton(
+          tooltip: 'Play',
+          icon: const Icon(Icons.play_arrow),
+          onPressed: () => widget.onPlayEpisode(e),
+        ),
+        IconButton(
+          tooltip: 'Download',
+          icon: const Icon(Icons.download),
+          onPressed: () => unawaited(_download(e)),
+        ),
+      ],
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(
+      title: Text(widget.feed.title),
+      actions: [
+        IconButton(
+          tooltip: 'Refresh feed',
+          icon: const Icon(Icons.refresh),
+          onPressed: () => _reload(refresh: true),
+        ),
+        IconButton(
+          tooltip: 'Unsubscribe',
+          icon: const Icon(Icons.delete_outline),
+          onPressed: () => unawaited(_unsubscribe()),
+        ),
+      ],
+    ),
+    body: AsyncBody<List<Episode>>(
+      future: _episodes,
+      onRetry: _reload,
+      builder: (context, eps) => eps.isEmpty
+          ? const EmptyState(
+              icon: Icons.podcasts,
+              title: 'No episodes',
+              message: 'This feed has no playable episodes yet.',
+            )
+          : ListView(children: [for (final e in eps) _tile(e)]),
+    ),
+  );
+}
