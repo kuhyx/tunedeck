@@ -1,0 +1,14 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The INTERNET permission is required for development. Specifically,
+         the Flutter tool needs it to communicate with the running application
+         to allow setting breakpoints, to provide hot reload, etc.
+    -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <application>
+        <!-- Debug-only adb hook for scripts/check_android_host.sh. Exported so
+             `am broadcast -n` from the shell can reach it; never in release. -->
+        <receiver
+            android:name=".SelfTestReceiver"
+            android:exported="true" />
+    </application>
+</manifest>

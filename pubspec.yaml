@@ -1,0 +1,41 @@
+name: tunedeck
+description: "Own YouTube Music / podcast player whose extraction always runs yt-dlp master."
+publish_to: "none"
+
+# X.Y.Z only. The +build suffix is set by CI from the commit count (see
+# .github/workflows/ci.yml), so a hand-written one here would only be wrong.
+version: 0.1.0+1
+
+environment:
+  # Flutter itself is pinned in .fvmrc.
+  sdk: ^3.13.5
+
+# Every pub.dev dependency is exact-pinned, no caret: a range is
+# "newest-compatible" by definition and gives the freshness gate nothing to
+# compare. yt-dlp is not a Dart or pip dependency at all: the Android host
+# downloads the master zipapp at runtime (SPEC.md).
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_launcher_icons: 0.14.4
+  flutter_test:
+    sdk: flutter
+  # Caret allowed only because very_good_analysis is SDK-coupled; the
+  # freshness gate still checks the range floor against latest.
+  very_good_analysis: ^11.0.0
+
+flutter:
+  uses-material-design: true
+
+# Regenerate the source PNGs with the shared generator, never by hand:
+#   PYTHONPATH=~/src/testsAndMisc python3 -m python_pkg.app_icons \
+#     generate --app tunedeck --android --web
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: "assets/icon/icon.png"
+  adaptive_icon_background: "#211D1B"
+  adaptive_icon_foreground: "assets/icon/icon_foreground.png"
+  adaptive_icon_monochrome: "assets/icon/icon_monochrome.png"

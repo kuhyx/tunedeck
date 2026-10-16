@@ -1,0 +1,27 @@
+# CLAUDE.md — tunedeck
+
+Flutter app (3.47.7, pinned in `.fvmrc`; Android + web) replacing Metrolist:
+YouTube Music + audio-only YouTube + RSS podcasts, extraction always on the
+newest yt-dlp `master` build. Remote: `github.com/kuhyx/tunedeck` (private).
+`SPEC.md` is the agreed spec, `DOCS-api.md` the core API contract.
+
+- `lib/` Flutter app, tests mirror it under `test/`.
+- `android/app/src/main/python/` the Chaquopy host (`tunedeck_host.py`);
+  `core/` is the shared Python core; `packages/` Flutter feature packages.
+- yt-dlp is never in a manifest: the host downloads the master zipapp from
+  `yt-dlp/yt-dlp-master-builds` at runtime into filesDir.
+- Device checks run on `emulator-5584` (this PC's /etc/hosts blocks YouTube).
+  Install with `adb -s emulator-5584 install -r`, never uninstall.
+- Every Gradle/Flutter build goes through `~/.claude/scripts/capped.sh`
+  (`CAP_MEM=4G CAP_CPU_PCT=20`) and must fit the 60 s action cap.
+
+## Commands
+
+- run: `flutter run -d emulator-5584`
+- test: `flutter test --reporter=compact`
+- test-changed: `scripts/test_changed.sh`
+- lint: `flutter analyze --fatal-infos --fatal-warnings`
+- coverage: `flutter test --coverage --reporter=compact`
+- coverage-gaps: `coverage-gaps coverage/lcov.info`
+- build: `flutter build apk --debug`
+- device-check: `scripts/check_android_host.sh`

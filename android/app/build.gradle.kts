@@ -1,0 +1,103 @@
+import java.util.Properties
+
+plugins {
+    id("com.android.application")
+    // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
+    id("dev.flutter.flutter-gradle-plugin")
+    id("com.chaquo.python")
+}
+
+// Release signing key, kept out of the repo. CI writes key.properties from
+// repository secrets; locally it is absent and release falls back to the
+// debug key. Every release APK uses the one shared key so updates install
+// over each other instead of forcing an uninstall.
+// Machine-local overrides (android/local.properties, untracked). Here:
+// `chaquopy.buildPython`, because Chaquopy otherwise looks for python3.15 on
+// PATH and kuhy's flutter wrapper strips ~/.local/bin, where uv links it.
+val localProperties = Properties().apply {
+    val f = rootProject.file("local.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+
+val keystoreProperties = Properties().apply {
+    val f = rootProject.file("key.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+
+android {
+    namespace = "com.kuhy.tunedeck"
+    compileSdk = flutter.compileSdkVersion
+    ndkVersion = flutter.ndkVersion
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    signingConfigs {
+        if (keystoreProperties.getProperty("storeFile") != null) {
+            create("release") {
+                storeFile = file(keystoreProperties.getProperty("storeFile"))
+                storePassword = keystoreProperties.getProperty("storePassword")
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+            }
+        }
+    }
+
+    defaultConfig {
+        applicationId = "com.kuhy.tunedeck"
+        minSdk = flutter.minSdkVersion
+        targetSdk = flutter.targetSdkVersion
+        // CI overrides both with the commit count / pubspec version.
+        versionCode = flutter.versionCode
+        versionName = flutter.versionName
+        // The emulator (x86_64) and the Pixel (arm64-v8a). Chaquopy and the
+        // bundled QuickJS binary both exist only for these two.
+        // Replace, not append: the Flutter plugin pre-fills armeabi-v7a, for
+        // which Chaquopy has no Python 3.15.
+        ndk {
+            abiFilters.clear()
+            abiFilters.addAll(listOf("x86_64", "arm64-v8a"))
+        }
+    }
+
+    packaging {
+        jniLibs {
+            // libqjs.so is an executable (QuickJS-NG, built and stripped by
+            // scripts/build_qjs_android.sh), not a library: it has to be
+            // extracted to nativeLibraryDir, the one app path Android still
+            // lets an app exec from.
+            useLegacyPackaging = true
+        }
+    }
+
+    buildTypes {
+        release {
+            // CI's apksigner step fails the build if this falls back to debug.
+            signingConfig = signingConfigs.findByName("release")
+                ?: signingConfigs.getByName("debug")
+        }
+    }
+}
+
+chaquopy {
+    defaultConfig {
+        // Newest Python Chaquopy 17.1 supports; buildPython must match it.
+        version = "3.15"
+        localProperties.getProperty("chaquopy.buildPython")?.let { buildPython(it) }
+        pip {
+            install("-r", "requirements-android.txt")
+        }
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+    }
+}
+
+flutter {
+    source = "../.."
+}
