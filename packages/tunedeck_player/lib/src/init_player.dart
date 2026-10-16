@@ -18,13 +18,17 @@ typedef AudioServiceInit = Future<TunedeckAudioHandler> Function({
 
 /// Media-notification / foreground-service settings.
 ///
-/// The notification is dismissible while paused (`ongoing: false`, the
-/// service leaves the foreground on pause) — audio_service asserts that
-/// `ongoing: true` is only used together with `stopForegroundOnPause: true`.
+/// The service stays in the foreground while paused
+/// (`androidStopForegroundOnPause: false`): Android 12+ refuses to start a
+/// foreground service from the background, so leaving it on pause makes a
+/// later resume from the notification or headset throw
+/// ForegroundServiceStartNotAllowedException. `ongoing` stays false
+/// (audio_service only allows `ongoing: true` with stop-on-pause).
 const AudioServiceConfig kTunedeckAudioConfig = AudioServiceConfig(
   androidNotificationChannelId: 'com.kuhy.tunedeck.playback',
   androidNotificationChannelName: 'Playback',
   androidNotificationChannelDescription: 'Now playing controls',
+  androidStopForegroundOnPause: false,
 );
 
 /// Declares tunedeck as a music player (ducking, interruptions, headsets).

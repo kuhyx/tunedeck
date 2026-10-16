@@ -3,26 +3,22 @@
 # ============================================================================
 # check_android_e2e.sh — the app's core flows, end to end, on the emulator.
 #
-# Drives the installed DEBUG app over adb (the emulator reaches YouTube; this
-# PC's /etc/hosts does not). Core calls go through the debug SelfTestReceiver
-# into the same Chaquopy core the UI uses; playback goes through the running
-# Flutter UI (lib/app/selftest.dart -> the real PlayerController and
-# audio_service), so every check exercises the shipped code paths.
+# Drives the installed DEBUG app over adb (the emulator reaches YouTube, this
+# PC does not): core calls via the debug SelfTestReceiver into the same core
+# the UI uses; playback via the running Flutter UI (lib/app/selftest.dart ->
+# the real PlayerController and audio_service).
 #
 #   launch    the app starts and stays up
 #   search    search_youtube "me at the zoo" finds VIDEO_ID
-#   play      VIDEO_ID plays audio-only: playing, playhead +>=10 s with the
-#             screen OFF, an active AudioTrack for the app, media session
-#             state PLAYING and a media notification
+#   play      VIDEO_ID plays with the screen OFF (+>=10 s), AudioTrack started,
+#             session PLAYING, notification; still foreground when paused
 #   download  a YouTube download finishes and is in MediaStore Music/tunedeck/
 #   rss       an RSS feed subscribes and its newest episode plays (+>=5 s)
 #   login     the login screen loads accounts.google.com without Google's
 #             "browser or app may not be secure" block (screenshot saved)
 #   login_probe  (not in `all`) submits a made-up identifier to see whether
 #             Google blocks the WebView at the identifier step
-#
-# Usage: scripts/check_android_e2e.sh [<phase>|all]
-#   Each phase fits the 60 s action cap; run `all` only without that cap.
+# Usage: scripts/check_android_e2e.sh [<phase>|all]  (a phase < 60 s each)
 # Needs: adb, jq. Exit: 0 pass | 1 check failed | 2 usage/setup error.
 # ============================================================================
 
@@ -109,9 +105,13 @@ phase_play() {
     adb_ shell dumpsys notification --noredact | grep -E "pkg=$PKG" \
         | grep -q "com.kuhy.tunedeck.playback" || fail "no media notification"
     ui pause >/dev/null
+    # Paused, the service must stay foreground: Android 12+ will not let a
+    # background app restart it when the user resumes from the notification.
+    adb_ shell dumpsys activity services "$PKG" | grep -q "isForeground=true" \
+        || fail "audio service left the foreground on pause"
     adb_ shell input -d 0 keyevent 224
     echo "play: screen off +${delta} ms, AudioTrack started, session PLAYING," \
-        "notification present"
+        "notification present, still foreground when paused"
 }
 
 phase_download() {

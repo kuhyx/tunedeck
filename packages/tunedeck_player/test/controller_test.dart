@@ -112,6 +112,13 @@ void main() {
     expect(backend.ratings, isEmpty);
   });
 
+  test('service stays in the foreground while paused', () {
+    // Android 12+ refuses to restart a foreground service from the
+    // background (ForegroundServiceStartNotAllowedException on resume).
+    expect(kTunedeckAudioConfig.androidStopForegroundOnPause, isFalse);
+    expect(kTunedeckAudioConfig.androidNotificationOngoing, isFalse);
+  });
+
   test('initPlayer: youtube flag from capabilities, failure = false', () async {
     final desktop = await initPlayer(
       FakeBackend(youtubeAvailable: false),
