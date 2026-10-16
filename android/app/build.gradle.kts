@@ -75,6 +75,8 @@ android {
 
     buildTypes {
         release {
+            // Keeps what only Python calls (see the file).
+            proguardFiles("proguard-rules.pro")
             // CI's apksigner step fails the build if this falls back to debug.
             signingConfig = signingConfigs.findByName("release")
                 ?: signingConfigs.getByName("debug")
