@@ -150,3 +150,31 @@ flutter build apk --debug                 # Android (watch the 60 s action cap)
 - `adb shell` on the emulator has no curl/TLS client, so the "first bytes"
   check fetches the googlevideo URL in-app (debug-only SelfTestReceiver,
   HttpURLConnection, returned headers + `Range: bytes=0-1023`).
+
+## Findings (integration, 2026-10-16)
+
+- **Downloads: app-private copy stays the listed one.** `downloads_list` is
+  unchanged; after each finished job the Chaquopy host calls Kotlin, which
+  copies every not-yet-exported core download into `Music/tunedeck/` via
+  MediaStore (`IS_PENDING` while writing, once per path). Reason: plays
+  offline, needs no storage permission, and the core stays platform-free.
+  Android < 10 skips the export (no `RELATIVE_PATH`).
+- **Cookies on Android:** AES-256-GCM under an Android Keystore key
+  (`CookieVault.kt`), saved when `auth_set_cookies` succeeds, deleted on
+  `auth_logout`, passed decrypted to the core at start-up. `cookies_path`
+  (plaintext 0600) is desktop-only.
+- **One yt-dlp updater:** the spike's checksum moved into the core
+  (`ytdlp_update.py` verifies `SHA2-256SUMS`); the spike's
+  `yt-dlp-<tag>.zip` is adopted as `yt-dlp.zip` on first start. A
+  shared/exclusive lock keeps extractions off a zipapp being swapped.
+- **Google sign-in in the WebView: open risk.** With the Chrome UA,
+  accounts.google.com loads the sign-in form (`check_android_e2e.sh login`).
+  Submitting a made-up `@example.com` identifier (`login_probe`) first got
+  "Couldn't find this account", but the same probe minutes later got
+  "This browser or app may not be secure". Google's check is risk-based, and
+  the WebView still announces itself in client hints / `X-Requested-With`
+  even with the Chrome UA string. Only kuhy's real account on the Pixel can
+  settle it; if blocked, try the default WebView UA (Metrolist's choice) and
+  disabling `X-Requested-With` via androidx.webkit before anything bigger.
+- **Web token:** read from `#token=` before `runApp`, kept in sessionStorage,
+  stripped from the address bar with `history.replaceState`.

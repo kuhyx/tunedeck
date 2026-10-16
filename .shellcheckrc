@@ -1,0 +1,3 @@
+# Follow `source`d helpers (scripts/lib_selftest.sh) like `shellcheck -x`,
+# so the pre-commit hook sees them even when only the caller is staged.
+external-sources=true

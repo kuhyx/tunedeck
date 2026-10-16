@@ -6,8 +6,11 @@ newest yt-dlp `master` build. Remote: `github.com/kuhyx/tunedeck` (private).
 `DOCS-spec.md` is the agreed spec, `DOCS-api.md` the core API contract.
 
 - `lib/` Flutter app, tests mirror it under `test/`.
-- `android/app/src/main/python/` the Chaquopy host (`tunedeck_host.py`);
-  `core/` is the shared Python core; `packages/` Flutter feature packages.
+- `android/app/src/main/python/` the Chaquopy host (`tunedeck_host.py`,
+  configuration only); `core/` is the shared Python core, bundled into the
+  APK from `core/` itself; `packages/` Flutter feature packages.
+- Debug builds carry a self-test bridge (`SelfTestReceiver` -> core or the
+  Dart `SelfTestChannel`), driven by the check scripts on the emulator.
 - yt-dlp is never in a manifest: the host downloads the master zipapp from
   `yt-dlp/yt-dlp-master-builds` at runtime into filesDir.
 - Device checks run on `emulator-5584` (this PC's /etc/hosts blocks YouTube).
@@ -24,4 +27,6 @@ newest yt-dlp `master` build. Remote: `github.com/kuhyx/tunedeck` (private).
 - coverage: `flutter test --coverage --reporter=compact`
 - coverage-gaps: `coverage-gaps coverage/lcov.info`
 - build: `flutter build apk --debug`
-- device-check: `scripts/check_android_host.sh`
+- device-check: `scripts/check_android_host.sh` (core bridge) and
+  `scripts/check_android_e2e.sh <phase>` (UI flows, debug APK)
+- web-check: `flutter build web && scripts/check_web_desktop.sh` (Xvfb only)
