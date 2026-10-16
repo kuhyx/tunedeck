@@ -8,6 +8,8 @@ import 'package:flutter/material.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
 import 'package:tunedeck_local/src/common.dart';
 import 'package:tunedeck_local/src/downloads_controller.dart';
+import 'package:tunedeck_local/src/settings_controller.dart';
+import 'package:tunedeck_local/src/sponsor_settings.dart';
 
 /// Jobs this session started (progress, or error + retry), then finished
 /// files grouped Music / Podcasts. Tapping a file plays its group from there.
@@ -17,8 +19,12 @@ class DownloadsScreen extends StatefulWidget {
     required this.backend,
     required this.downloads,
     required this.onPlayLocal,
+    this.settings,
     super.key,
   });
+
+  /// App settings; "Download everything I play" sits on top when set.
+  final SettingsController? settings;
 
   /// The host core.
   final Backend backend;
@@ -124,16 +130,26 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
       for (final e in widget.downloads.jobs)
         if (e.job.state != JobState.done) e,
     ];
+    final settings = widget.settings;
+    final auto = settings == null ? null : AutoDownloadTile(settings: settings);
     if (jobs.isEmpty && files.isEmpty) {
-      return const EmptyState(
+      const empty = EmptyState(
         icon: Icons.download_done,
         title: 'No downloads yet',
         message: 'Downloaded songs and episodes play offline from here.',
+      );
+      if (auto == null) return empty;
+      return Column(
+        children: [
+          auto,
+          const Expanded(child: empty),
+        ],
       );
     }
     bool isRss(LocalTrack t) => t.source == TrackSource.rss;
     return ListView(
       children: [
+        ?auto,
         if (jobs.isNotEmpty) const SectionHeader('In progress'),
         for (final e in jobs) _job(e),
         ..._group('Music', [

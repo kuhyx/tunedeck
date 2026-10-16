@@ -37,7 +37,9 @@ void main() {
         jsonDecode(await selfTest.handle(MethodCall(method, args)))
             as Map<String, Object?>;
 
-    setUp(() {
+    // Built inside the test body: streams made in setUp live outside the
+    // widget tester's fake-async zone (SponsorBlock lookups never land).
+    void init() {
       backend = FakeBackend();
       player = fakePlayer(backend);
       selfTest = SelfTestChannel(
@@ -47,19 +49,38 @@ void main() {
         cookieReader: FakeCookieReader(),
         loginWebView: fakeLoginWebView,
       )..attach();
-    });
-    tearDown(() async {
-      player.dispose();
-      await player.handler.dispose();
-    });
+      addTearDown(() async {
+        player.dispose();
+        await player.handler.dispose();
+      });
+    }
 
     testWidgets('drives the real controller and reports state', (tester) async {
+      init();
       await tester.pumpWidget(
         MaterialApp(navigatorKey: navigator, home: const SizedBox()),
       );
       var state = await send('play_youtube', {'video_id': 'fake-3'});
       expect(state['title'], 'fake-3');
       expect(state.keys, containsAll(['playing', 'position_ms', 'processing']));
+      expect(state['source'], contains('fake-3'));
+      expect(state['segments'], isEmpty);
+      expect(state['skips'], 0);
+      backend.segments['fake-2'] = const [
+        SponsorSegment(
+          category: SponsorCategory.intro,
+          action: SegmentAction.skip,
+          start: Duration.zero,
+          end: Duration(seconds: 7),
+        ),
+      ];
+      await send('play_youtube', {'video_id': 'fake-2'});
+      await tester.pump();
+      state = await send('seek', {'position_ms': 1000});
+      await tester.pump();
+      state = await send('state');
+      expect(state['segments'], hasLength(1));
+      expect(state['skips'], greaterThanOrEqualTo(1));
 
       state = await send('play_episode', {'feed_url': 'https://fake/feed'});
       expect(player.current, isA<EpisodeItem>());
@@ -94,10 +115,22 @@ void main() {
       final app = await bootstrap(
         host(caps),
         selfTest: selfTest,
-        startPlayer: (backend, {required localUrlFor, youtubeAvailable}) async {
-          expect(localUrlFor(localTrack), Uri.file('/music/a.m4a'));
-          return made = fakePlayer(backend, youtube: youtubeAvailable ?? true);
-        },
+        startPlayer:
+            (
+              backend, {
+              required localUrlFor,
+              youtubeAvailable,
+              localCopyFor,
+              sponsorPrefs,
+            }) async {
+              expect(localUrlFor(localTrack), Uri.file('/music/a.m4a'));
+              expect(sponsorPrefs!().autoDownload, isTrue);
+              expect(await localCopyFor!(const LocalItem(localTrack)), isNull);
+              return made = fakePlayer(
+                backend,
+                youtube: youtubeAvailable ?? true,
+              );
+            },
       ) as TunedeckApp;
       addTearDown(() async {
         app.downloads.dispose();

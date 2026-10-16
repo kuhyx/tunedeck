@@ -45,11 +45,18 @@ class SelfTestChannel {
   /// The underlying platform channel.
   final MethodChannel channel;
 
+  /// Automatic SponsorBlock skips seen since [attach].
+  int skips = 0;
+
   /// Starts answering commands.
-  void attach() => channel.setMethodCallHandler(handle);
+  void attach() {
+    player.sponsor.skips.listen((_) => skips++);
+    channel.setMethodCallHandler(handle);
+  }
 
   /// One command: `play_youtube {video_id}`, `play_episode {feed_url}`,
-  /// `open_login`, `close_route`, `pause`, `state`. Returns the state JSON, or
+  /// `open_login`, `close_route`, `pause`, `seek {position_ms}`, `state`.
+  /// Returns the state JSON, or
   /// `{"error": ...}`.
   Future<String> handle(MethodCall call) async {
     final args = (call.arguments as Map<Object?, Object?>?) ?? const {};
@@ -76,6 +83,9 @@ class SelfTestChannel {
           await navigatorKey.currentState!.maybePop();
         case 'pause':
           if (player.playing) await player.togglePlay();
+        case 'seek':
+          final ms = args['position_ms']! as int;
+          await player.seek(Duration(milliseconds: ms));
         case 'state':
           break;
         default:
@@ -87,11 +97,27 @@ class SelfTestChannel {
     return jsonEncode(state());
   }
 
-  /// What the check asserts on: playing, playhead and the current item.
-  Map<String, Object?> state() => {
-    'playing': player.playing,
-    'position_ms': player.handler.playbackState.value.position.inMilliseconds,
-    'processing': player.handler.playbackState.value.processingState.name,
-    'title': player.current?.title,
-  };
+  /// What the check asserts on: playing, playhead, the current item, where
+  /// it plays from (`source`: a file:// URI for a local copy) and its
+  /// SponsorBlock segments / skips.
+  Map<String, Object?> state() {
+    final item = player.current;
+    return {
+      'playing': player.playing,
+      'position_ms': player.handler.playbackState.value.position.inMilliseconds,
+      'processing': player.handler.playbackState.value.processingState.name,
+      'title': item?.title,
+      'source': item == null ? null : '${player.handler.resolvedUri(item)}',
+      'segments': [
+        for (final s in player.sponsor.segments)
+          {
+            'category': s.category.wire,
+            'action': s.action.name,
+            'start_ms': s.start.inMilliseconds,
+            'end_ms': s.end.inMilliseconds,
+          },
+      ],
+      'skips': skips,
+    };
+  }
 }

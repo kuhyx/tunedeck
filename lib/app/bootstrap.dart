@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:tunedeck/app/app.dart';
+import 'package:tunedeck/app/auto_download.dart';
 import 'package:tunedeck/app/selftest.dart';
 import 'package:tunedeck/host/host.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
@@ -12,6 +13,8 @@ typedef PlayerInit = Future<PlayerController> Function(
   Backend backend, {
   required LocalUrlFor localUrlFor,
   bool? youtubeAvailable,
+  LocalCopyFor? localCopyFor,
+  SponsorPrefs? sponsorPrefs,
 });
 
 /// Builds the services once and returns the root widget.
@@ -25,9 +28,23 @@ Future<Widget> bootstrap(
 }) async {
   final backend = JsonBackend(host.transport);
   final youtube = await _youtubeAvailable(backend);
+  final settings = SettingsController(backend);
+  await settings.load();
+  final downloads = DownloadsController(backend);
+  final library = LocalLibrary(backend, downloads);
   final player = await startPlayer(
     backend,
     localUrlFor: host.localUrlFor,
+    youtubeAvailable: youtube,
+    localCopyFor: localCopyFor(library),
+    sponsorPrefs: () => settings.value,
+  );
+  // Lives as long as the app (one player, one downloads controller).
+  AutoDownloader(
+    player: player,
+    downloads: downloads,
+    library: library,
+    settings: settings,
     youtubeAvailable: youtube,
   );
   final navigatorKey = GlobalKey<NavigatorState>();
@@ -44,7 +61,8 @@ Future<Widget> bootstrap(
     navigatorKey: navigatorKey,
     backend: backend,
     player: player,
-    downloads: DownloadsController(backend),
+    downloads: downloads,
+    settings: settings,
     youtubeAvailable: youtube,
     cookieReader: cookieReader,
   );
@@ -64,11 +82,15 @@ Future<PlayerController> _initPlayer(
   Backend backend, {
   required LocalUrlFor localUrlFor,
   bool? youtubeAvailable,
+  LocalCopyFor? localCopyFor,
+  SponsorPrefs? sponsorPrefs,
 }) {
   // coverage:ignore-line -- needs the platform audio service
   return initPlayer(
     backend,
     localUrlFor: localUrlFor,
     youtubeAvailable: youtubeAvailable,
+    localCopyFor: localCopyFor,
+    sponsorPrefs: sponsorPrefs,
   );
 }

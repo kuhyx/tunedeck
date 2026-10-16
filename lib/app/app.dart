@@ -14,6 +14,7 @@ class TunedeckApp extends StatelessWidget {
     required this.player,
     required this.downloads,
     required this.youtubeAvailable,
+    this.settings,
     this.cookieReader,
     this.navigatorKey,
     super.key,
@@ -30,6 +31,9 @@ class TunedeckApp extends StatelessWidget {
 
   /// Shared by Podcasts and Downloads so progress survives tab switches.
   final DownloadsController downloads;
+
+  /// App settings (SponsorBlock, auto-download) for Settings / Downloads.
+  final SettingsController? settings;
 
   /// Hides every YouTube surface when false (desktop, Q16 = a).
   final bool youtubeAvailable;
@@ -51,10 +55,14 @@ class TunedeckApp extends StatelessWidget {
     navigatorKey: navigatorKey,
     title: 'tunedeck',
     theme: buildDarkTheme(),
+    // Above every route, below the ScaffoldMessenger MaterialApp provides.
+    builder: (context, child) =>
+        SponsorSkipSnackbars(controller: player, child: child!),
     home: AppShell(
       backend: backend,
       player: player,
       downloads: downloads,
+      settings: settings,
       youtubeAvailable: youtubeAvailable,
       cookieReader: cookieReader,
     ),

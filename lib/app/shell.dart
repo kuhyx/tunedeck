@@ -14,6 +14,7 @@ class AppShell extends StatefulWidget {
     required this.player,
     required this.downloads,
     required this.youtubeAvailable,
+    this.settings,
     this.cookieReader,
     this.loginWebView = googleWebView,
     super.key,
@@ -30,6 +31,9 @@ class AppShell extends StatefulWidget {
 
   /// The one downloads controller.
   final DownloadsController downloads;
+
+  /// App settings for Settings / Downloads.
+  final SettingsController? settings;
 
   /// Whether the YouTube tabs exist on this host.
   final bool youtubeAvailable;
@@ -85,6 +89,7 @@ class _AppShellState extends State<AppShell> {
       TabDeps(
         backend: widget.backend,
         downloads: widget.downloads,
+        settings: widget.settings,
         onPlayTracks: _playTracks,
         onPlayEpisode: _playEpisode,
         onPlayLocal: _playLocal,

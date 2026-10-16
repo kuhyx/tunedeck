@@ -7,6 +7,8 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
 import 'package:tunedeck_local/src/common.dart';
+import 'package:tunedeck_local/src/settings_controller.dart';
+import 'package:tunedeck_local/src/sponsor_settings.dart';
 
 /// Shown instead of every YouTube row on hosts without YouTube access.
 const String youtubeDisabledText =
@@ -29,10 +31,18 @@ typedef _Info = ({Capabilities caps, String? version, AuthStatus? auth});
 /// never called.
 class SettingsScreen extends StatefulWidget {
   /// Creates the screen.
-  const new({required this.backend, required this.onLogin, super.key});
+  const new({
+    required this.backend,
+    required this.onLogin,
+    this.settings,
+    super.key,
+  });
 
   /// The host core.
   final Backend backend;
+
+  /// App settings; the SponsorBlock section is shown when set (YouTube only).
+  final SettingsController? settings;
 
   /// Runs the app's login flow; auth status is reloaded when it completes.
   final Future<void> Function() onLogin;
@@ -220,6 +230,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         if (yt) ..._ytdlp(),
         if (info.auth != null) ..._account(info.auth!),
+        if (widget.settings case final SettingsController s when yt)
+          SponsorBlockSettings(settings: s),
       ],
     );
   }

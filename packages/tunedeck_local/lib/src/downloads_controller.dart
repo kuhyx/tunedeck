@@ -9,9 +9,18 @@ import 'package:tunedeck_backend/tunedeck_backend.dart';
 /// Schedules one poll; injectable so tests can drive the clock.
 typedef PollTimer = Timer Function(Duration delay, void Function() callback);
 
+/// Identity of a YouTube download (one job per item at a time).
+String trackKey(String videoId) => 'yt:$videoId';
+
+/// Identity of an RSS episode download.
+String episodeKey(String guid) => 'rss:$guid';
+
 /// One download the user started, with what is needed to retry it.
 class DownloadEntry {
-  new _(this.title, this._start, this.job);
+  new _(this.key, this.title, this._start, this.job);
+
+  /// [trackKey] / [episodeKey] of what is downloaded.
+  final String key;
 
   /// Display title (episode title, or the track title / video id).
   final String title;
@@ -65,13 +74,22 @@ class DownloadsController extends ChangeNotifier {
 
   /// Downloads an RSS episode; completes with its entry once started (or
   /// failed to start).
-  Future<DownloadEntry> startEpisode(Episode episode) =>
-      _add(episode.title, () => backend.downloadEpisode(episode));
+  Future<DownloadEntry> startEpisode(Episode episode) => _add(
+    episodeKey(episode.guid),
+    episode.title,
+    () => backend.downloadEpisode(episode),
+  );
 
   /// Downloads a YouTube track; [title] defaults to the video id. Completes
   /// with its entry once started (or failed to start).
-  Future<DownloadEntry> startTrack(String videoId, {String? title}) =>
-      _add(title ?? videoId, () => backend.downloadTrack(videoId));
+  Future<DownloadEntry> startTrack(String videoId, {String? title}) => _add(
+    trackKey(videoId),
+    title ?? videoId,
+    () => backend.downloadTrack(videoId),
+  );
+
+  /// Whether a job for [key] is queued or running.
+  bool isActive(String key) => active.any((e) => e.key == key);
 
   /// Starts a failed entry again, in place.
   Future<void> retry(DownloadEntry entry) => _run(entry);
@@ -82,11 +100,17 @@ class DownloadsController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// A second start while a job for the same item runs returns that job.
   Future<DownloadEntry> _add(
+    String key,
     String title,
     Future<DownloadJob> Function() start,
   ) async {
+    for (final e in active) {
+      if (e.key == key) return e;
+    }
     final entry = DownloadEntry._(
+      key,
       title,
       start,
       const DownloadJob(jobId: '', state: JobState.queued, progress: 0),

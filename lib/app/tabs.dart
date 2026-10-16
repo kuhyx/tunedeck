@@ -16,7 +16,11 @@ class TabDeps {
     required this.onPlayEpisode,
     required this.onPlayLocal,
     required this.onLogin,
+    this.settings,
   });
+
+  /// App settings (SponsorBlock section, "Download everything I play").
+  final SettingsController? settings;
 
   /// The core.
   final Backend backend;
@@ -88,13 +92,18 @@ List<AppTab> buildTabs(TabDeps d, {required bool youtubeAvailable}) {
       page: DownloadsScreen(
         backend: d.backend,
         downloads: d.downloads,
+        settings: d.settings,
         onPlayLocal: d.onPlayLocal,
       ),
     ),
     (
       label: 'Settings',
       icon: Icons.settings_outlined,
-      page: SettingsScreen(backend: d.backend, onLogin: d.onLogin),
+      page: SettingsScreen(
+        backend: d.backend,
+        settings: d.settings,
+        onLogin: d.onLogin,
+      ),
     ),
   ];
 }
