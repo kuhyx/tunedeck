@@ -50,6 +50,7 @@ class TunedeckAudioHandler extends _HandlerCore {
     _items.addAll(more);
     _order.append(more.length);
     queue.add([for (final i in _items) i.toMediaItem()]);
+    if (_ready) _prefetchNext();
   }
 
   @override
@@ -104,12 +105,14 @@ class TunedeckAudioHandler extends _HandlerCore {
   Future<void> setShuffleMode(AudioServiceShuffleMode shuffleMode) async {
     _shuffle = shuffleMode;
     _order.setShuffle(on: shuffleMode != AudioServiceShuffleMode.none);
+    if (_ready) _prefetchNext();
     _broadcast();
   }
 
   @override
   Future<void> setRepeatMode(AudioServiceRepeatMode repeatMode) async {
     _repeat = repeatMode;
+    if (_ready) _prefetchNext();
     _broadcast();
   }
 

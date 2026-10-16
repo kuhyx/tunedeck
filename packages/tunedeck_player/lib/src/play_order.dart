@@ -54,6 +54,13 @@ class PlayOrder {
     return _order[_pos];
   }
 
+  /// What [next] would return, without moving.
+  int? peekNext({required bool wrap}) {
+    if (_order.isEmpty) return null;
+    if (_pos + 1 < _order.length) return _order[_pos + 1];
+    return wrap ? _order.first : null;
+  }
+
   /// Steps back; wraps to the end when [wrap], else `null` at the start.
   int? previous({required bool wrap}) {
     if (_order.isEmpty) return null;

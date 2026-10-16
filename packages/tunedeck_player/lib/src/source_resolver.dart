@@ -1,6 +1,8 @@
 /// Turns a [QueueItem] into something the engine can open.
 library;
 
+import 'dart:async';
+
 import 'package:tunedeck_backend/tunedeck_backend.dart';
 import 'package:tunedeck_player/src/queue_item.dart';
 
@@ -32,20 +34,65 @@ class PlayerError {
   String toString() => 'PlayerError(${item?.title}): $message';
 }
 
-/// Resolves sources lazily, right before each play.
+/// A prefetched (possibly still running) extraction and when it started.
+typedef _Prefetch = ({Future<StreamInfo> info, DateTime at});
+
+/// Resolves sources right before each play, from a small prefetch cache.
+///
+/// The handler prefetches the next YouTube item while the current one plays,
+/// so the ~20 s `extract_audio` call no longer sits between two tracks.
 class SourceResolver {
-  /// Creates a resolver.
-  const new(this._backend, this._localUrlFor);
+  /// Creates a resolver; [now] is the clock the [ttl] is measured on.
+  new(this._backend, this._localUrlFor, {DateTime Function()? now})
+    : _now = now ?? DateTime.now;
+
+  /// googlevideo URLs expire after ~6 h; older prefetches are refetched.
+  final Duration ttl = const Duration(hours: 5);
+
+  /// Prefetches kept at once: the next item, plus one superseded by a skip.
+  static const int _capacity = 2;
 
   final Backend _backend;
   final LocalUrlFor _localUrlFor;
+  final DateTime Function() _now;
+  final Map<String, _Prefetch> _cache = {};
 
-  /// Resolves [item]; YouTube goes through `extract_audio` every time
-  /// because googlevideo URLs expire.
-  Future<ResolvedSource> resolve(QueueItem item) async {
+  /// Starts extracting [item]'s stream in the background (YouTube only).
+  ///
+  /// Never throws: a failed prefetch is dropped and [resolve] extracts anew.
+  void prefetch(QueueItem item) {
+    if (item is! YoutubeItem || _take(item.videoId, keep: true) != null) {
+      return;
+    }
+    final id = item.videoId;
+    final entry = (info: _backend.extractAudio(id), at: _now());
+    _cache[id] = entry;
+    while (_cache.length > _capacity) {
+      _cache.remove(_cache.keys.first);
+    }
+    unawaited(
+      entry.info.then<void>(
+        (_) {},
+        onError: (Object _) {
+          if (identical(_cache[id], entry)) _cache.remove(id);
+        },
+      ),
+    );
+  }
+
+  /// A fresh cached extraction for [id]; consumed unless [keep].
+  Future<StreamInfo>? _take(String id, {bool keep = false}) {
+    final hit = keep ? _cache[id] : _cache.remove(id);
+    if (hit == null || _now().difference(hit.at) > ttl) return null;
+    return hit.info;
+  }
+
+  /// Resolves [item]. A prefetched YouTube stream is used at most once, so
+  /// a retry after a source error (pass [fresh]) always extracts anew.
+  Future<ResolvedSource> resolve(QueueItem item, {bool fresh = false}) async {
     switch (item) {
       case YoutubeItem(:final videoId):
-        final info = await _backend.extractAudio(videoId);
+        final info = await _youtube(videoId, fresh: fresh);
         return (uri: Uri.parse(info.url), headers: info.headers);
       case EpisodeItem(:final episode):
         return (
@@ -55,5 +102,17 @@ class SourceResolver {
       case LocalItem(:final track):
         return (uri: _localUrlFor(track), headers: const <String, String>{});
     }
+  }
+
+  Future<StreamInfo> _youtube(String id, {required bool fresh}) async {
+    final cached = _take(id);
+    if (!fresh && cached != null) {
+      try {
+        return await cached;
+      } on Object {
+        // The prefetch failed after all: extract once more, synchronously.
+      }
+    }
+    return await _backend.extractAudio(id);
   }
 }

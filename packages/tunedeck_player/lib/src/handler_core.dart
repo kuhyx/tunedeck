@@ -90,7 +90,7 @@ abstract class _HandlerCore extends BaseAudioHandler {
     _loading = true;
     _broadcast();
     try {
-      await _open(item, token, play: play, at: at);
+      await _open(item, token, play: play, at: at, fresh: retry);
     } on _SourceError catch (e) {
       if (token == _token) await _recover(index, e.error, at: at);
     } on Object catch (e) {
@@ -108,8 +108,9 @@ abstract class _HandlerCore extends BaseAudioHandler {
     int token, {
     required bool play,
     Duration? at,
+    bool fresh = false,
   }) async {
-    final src = await _resolver.resolve(item);
+    final src = await _resolver.resolve(item, fresh: fresh);
     if (token != _token) return;
     final Duration? length;
     try {
@@ -122,6 +123,14 @@ abstract class _HandlerCore extends BaseAudioHandler {
     if (at != null) await _engine.seek(at);
     _failStreak = 0;
     if (play) unawaited(_engine.play());
+    _prefetchNext();
+  }
+
+  /// Extracts the next item's stream while this one plays (no gap later).
+  void _prefetchNext() {
+    final next = _order.peekNext(wrap: _repeat != AudioServiceRepeatMode.none);
+    if (next == null || next == _index) return;
+    _resolver.prefetch(_items[next]);
   }
 
   /// A rejected / expired YouTube stream is re-resolved exactly once.
