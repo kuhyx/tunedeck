@@ -53,23 +53,29 @@ def ytdlp_update(core: Core, _params: p.Params) -> JsonDict:
     path = core.config.ytdlp_path
     if path is None:
         return {"version": core.runtime().version(), "updated": False}
-    tag, url = latest_master(core.deps.http_get)
-    if _version_or_none(core) == tag:
-        return {"version": tag, "updated": False}
-    install_zipapp(core.deps.http_download, url, Path(path))
-    core.drop_module()
-    return {"version": core.runtime().version(), "updated": True}
+    release = latest_master(core.deps.http_get)
+    # Held across the swap: an extraction must not import from a half-replaced
+    # zipapp, and two launch-time updates must not race each other.
+    with core.ytdlp_lock.exclusive():
+        if _version_or_none(core) == release.tag:
+            return {"version": release.tag, "updated": False}
+        install_zipapp(core.deps.http_get, core.deps.http_download, release, Path(path))
+        core.drop_module()
+        return {"version": core.runtime().version(), "updated": True}
 
 
 def search_youtube(core: Core, params: p.Params) -> JsonDict:
     """All of YouTube, audio-only playable."""
     query = p.req_str(params, "query")
-    return {"items": core.runtime().search_youtube(query, SEARCH_LIMIT)}
+    with core.ytdlp_lock.shared():
+        return {"items": core.runtime().search_youtube(query, SEARCH_LIMIT)}
 
 
 def extract_audio(core: Core, params: p.Params) -> JsonDict:
     """StreamInfo for a video id."""
-    return core.runtime().extract_audio(p.req_str(params, "video_id"))
+    video_id = p.req_str(params, "video_id")
+    with core.ytdlp_lock.shared():
+        return core.runtime().extract_audio(video_id)
 
 
 def _cover(core: Core, video_id: str) -> bytes | None:
@@ -80,12 +86,13 @@ def _cover(core: Core, video_id: str) -> bytes | None:
 
 
 def _youtube_runner(core: Core, video_id: str) -> Any:
-    runtime = core.runtime()
+    core.runtime()  # fail fast (ExtractFailed) before a job is queued
 
     def run(progress: Progress) -> JsonDict:
         dest = core.config.downloads_dir
         dest.mkdir(parents=True, exist_ok=True)
-        path, info = runtime.download(video_id, dest, lambda f: progress(f * 0.95))
+        with core.ytdlp_lock.shared():
+            path, info = core.runtime().download(video_id, dest, lambda f: progress(f * 0.95))
         title = info.get("track") or info.get("title") or video_id
         artist = info.get("artist") or info.get("uploader") or info.get("channel")
         album = info.get("album")

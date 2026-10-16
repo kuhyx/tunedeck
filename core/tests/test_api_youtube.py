@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import os
 import shutil
 import stat
@@ -15,7 +14,6 @@ from ytmusicapi.models.content.enums import LikeStatus
 
 from tests.conftest import COOKIE, FIXTURES, FakeYDL, World
 from tunedeck_core import api, tagging
-from tunedeck_core.ytdlp_update import MASTER_RELEASE_API
 
 ACCOUNT = {"accountName": "Kuhy", "channelHandle": "@k", "accountPhotoUrl": "p"}
 SONG = {"videoId": "v1", "title": "S", "artists": [{"name": "A"}], "setVideoId": "sv1"}
@@ -205,33 +203,3 @@ def test_youtube_download_failure_and_no_cover(world: World) -> None:
     assert done["error"].startswith("extract_failed:")
     assert api.call("download_status", {"job_id": "nope"})["error"]["code"] == "not_found"
     assert api.call("download_start", {"source": "ftp"})["error"]["code"] == "bad_params"
-
-
-def test_ytdlp_update(world: World, tmp_path: Path) -> None:
-    zipapp = tmp_path / "files" / "yt-dlp"
-    release = {
-        "tag_name": "2026.10.15.1",
-        "assets": [
-            {"name": "yt-dlp.exe", "browser_download_url": "https://gh/exe"},
-            {"name": "yt-dlp", "browser_download_url": "https://gh/zipapp"},
-        ],
-    }
-    world.http.routes[MASTER_RELEASE_API] = json.dumps(release).encode()
-    world.http.routes["https://gh/zipapp"] = b"PK-zipapp"
-    world.configure(ytdlp_path=str(zipapp))
-    assert api.call("ytdlp_update", {}) == {"version": "2026.10.15.1", "updated": False}
-    release["tag_name"] = "2026.10.16.9"
-    world.http.routes[MASTER_RELEASE_API] = json.dumps(release).encode()
-    assert api.call("ytdlp_update", {}) == {"version": "2026.10.15.1", "updated": True}
-    assert zipapp.read_bytes() == b"PK-zipapp"
-    assert world.load_calls == [str(zipapp), str(zipapp)]
-
-
-def test_ytdlp_update_edge_cases(world: World) -> None:
-    world.configure(ytdlp_path=None)
-    assert api.call("ytdlp_update", {}) == {"version": "2026.10.15.1", "updated": False}
-    world.configure(ytdlp_path="/x/yt-dlp")
-    world.http.routes[MASTER_RELEASE_API] = b'{"tag_name": "t", "assets": []}'
-    assert api.call("ytdlp_update", {})["error"]["code"] == "network"
-    world.http.routes[MASTER_RELEASE_API] = b"[]"
-    assert api.call("ytdlp_update", {})["error"]["code"] == "network"

@@ -17,6 +17,7 @@ from tunedeck_core.downloads import DownloadManager, Spawn, spawn_thread
 from tunedeck_core.errors import YoutubeUnavailable
 from tunedeck_core.http import http_download, http_get
 from tunedeck_core.rss_store import RssStore
+from tunedeck_core.rwlock import SharedExclusiveLock
 from tunedeck_core.ytdlp_runtime import YtdlpConfig, YtdlpRuntime, load_ytdlp
 from tunedeck_core.ytm_auth import make_ytmusic
 
@@ -69,6 +70,7 @@ class CoreConfig:
                 remote_components=tuple(p.str_list(raw, "remote_components", required=False)),
                 cookiefile=p.opt_str(raw, "cookiefile"),
                 http_headers=p.str_map(raw, "http_headers"),
+                logger=raw.get("ytdlp_logger"),
             ),
             cookies=p.opt_str(raw, "cookies"),
             cookies_path=Path(cookies_path) if cookies_path else None,
@@ -86,6 +88,8 @@ class Core:
         self.rss = RssStore(config.state_dir)
         self.downloads = DownloadManager(config.state_dir, config.downloads_dir, deps.spawn)
         self._lock = threading.RLock()
+        # Shared by every yt-dlp use, exclusive while ytdlp_update swaps it.
+        self.ytdlp_lock = SharedExclusiveLock()
         self._module: ModuleType | None = None
         self._client: Any = None
         self._cookie = config.cookies

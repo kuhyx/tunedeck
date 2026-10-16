@@ -36,6 +36,9 @@ class YtdlpConfig:
     remote_components: tuple[str, ...] = ()
     cookiefile: str | None = None
     http_headers: Mapping[str, str] = field(default_factory=dict)
+    # yt-dlp logger object (debug/info/warning/error). Android keeps the
+    # warnings so the host self-test can assert none said "no JS runtime".
+    logger: Any = None
 
 
 def _purge_modules() -> None:
@@ -93,6 +96,9 @@ def build_options(config: YtdlpConfig, fmt: str) -> dict[str, Any]:
         opts["cookiefile"] = config.cookiefile
     if config.http_headers:
         opts["http_headers"] = dict(config.http_headers)
+    if config.logger is not None:
+        opts["logger"] = config.logger
+        opts["no_warnings"] = False
     return opts
 
 
