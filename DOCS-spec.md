@@ -178,3 +178,15 @@ flutter build apk --debug                 # Android (watch the 60 s action cap)
   disabling `X-Requested-With` via androidx.webkit before anything bigger.
 - **Web token:** read from `#token=` before `runApp`, kept in sessionStorage,
   stripped from the address bar with `history.replaceState`.
+
+## Findings (SponsorBlock + auto-download, 2026-10-16)
+
+- **Settings live in the core** (`settings.json` in state_dir, `settings_get`
+  / `settings_set`), not shared_preferences: one store for both hosts, no new
+  dependency, and the web build keeps them when the wrapper changes port.
+- **A downloaded copy always wins** over streaming (`LocalLibrary` keyed by
+  `video_id` / `guid`). Consequence: once `jNQXAC9IVRw` is downloaded, the
+  e2e `play` phase plays the file (its PASS line prints the source), so
+  screen-off *streaming* is only exercised by a not-yet-downloaded track.
+- **SnackBars with an action persist by default** in Flutter 3.47:
+  "Skipped Sponsor · Undo" needs `persist: false` or it never goes away.

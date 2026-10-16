@@ -114,7 +114,7 @@ phase_play() {
         || fail "audio service left the foreground on pause"
     adb_ shell input -d 0 keyevent 224
     echo "play: screen off +${delta} ms, AudioTrack started, session PLAYING," \
-        "notification present, still foreground when paused"
+        "notification present, still foreground when paused; from $(jq -r .source <<<"$after")"
 }
 
 phase_download() {
