@@ -1,0 +1,163 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:tunedeck/app/app.dart';
+import 'package:tunedeck/app/shell.dart';
+import 'package:tunedeck_backend/tunedeck_backend.dart';
+import 'package:tunedeck_library/tunedeck_library.dart';
+import 'package:tunedeck_local/tunedeck_local.dart';
+import 'package:tunedeck_player/tunedeck_player.dart';
+
+import '../support/rig.dart';
+
+void main() {
+  late FakeBackend backend;
+  late PlayerController player;
+  late DownloadsController downloads;
+
+  Future<void> pumpShell(
+    WidgetTester tester, {
+    bool youtube = true,
+    CookieReader? cookies,
+  }) async {
+    backend = FakeBackend(youtubeAvailable: youtube, loggedIn: false);
+    player = fakePlayer(backend, youtube: youtube);
+    downloads = DownloadsController(backend);
+    addTearDown(() async {
+      downloads.dispose();
+      player.dispose();
+      await player.handler.dispose();
+    });
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AppShell(
+          backend: backend,
+          player: player,
+          downloads: downloads,
+          youtubeAvailable: youtube,
+          cookieReader: cookies,
+          loginWebView: fakeLoginWebView,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Iterable<String> labels(WidgetTester tester) => tester
+      .widgetList<NavigationDestination>(find.byType(NavigationDestination))
+      .map((d) => d.label);
+
+  testWidgets('YouTube host: six tabs, every callback reaches the player', (
+    tester,
+  ) async {
+    await pumpShell(tester, cookies: FakeCookieReader());
+    expect(labels(tester), [
+      'Home',
+      'Search',
+      'Library',
+      'Podcasts',
+      'Downloads',
+      'Settings',
+    ]);
+    expect(find.byType(MiniPlayer), findsOneWidget);
+
+    tester
+        .widget<HomeScreen>(find.byType(HomeScreen, skipOffstage: false))
+        .onPlayTracks(backend.tracks, 1);
+    await tester.pumpAndSettle();
+    expect(player.current?.title, 'Fake song 2');
+
+    final episodes = await backend.rssEpisodes('https://fake/feed');
+    tester
+        .widget<PodcastsScreen>(
+          find.byType(PodcastsScreen, skipOffstage: false),
+        )
+        .onPlayEpisode(episodes.first);
+    await tester.pumpAndSettle();
+    expect(player.current, isA<EpisodeItem>());
+
+    tester
+        .widget<DownloadsScreen>(
+          find.byType(DownloadsScreen, skipOffstage: false),
+        )
+        .onPlayLocal(const [localTrack], 0);
+    await tester.pumpAndSettle();
+    expect(player.current?.title, 'Local A');
+
+    // Library screens' "log in" banners reach the same login flow.
+    tester
+        .widget<HomeScreen>(find.byType(HomeScreen, skipOffstage: false))
+        .onLogin!();
+    await tester.pumpAndSettle();
+    expect(find.byType(LoginScreen), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.podcasts));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+      3,
+    );
+
+    // The mini player opens now-playing as a route above the shell.
+    await tester.tap(find.text('Local A').first);
+    await tester.pumpAndSettle();
+    expect(find.byType(NowPlayingScreen), findsOneWidget);
+  });
+
+  testWidgets('login: Settings opens the login screen; success reloads', (
+    tester,
+  ) async {
+    await pumpShell(tester, cookies: FakeCookieReader());
+    final login = tester
+        .widget<SettingsScreen>(
+          find.byType(SettingsScreen, skipOffstage: false),
+        )
+        .onLogin();
+    await tester.pumpAndSettle();
+    expect(find.byType(LoginScreen), findsOneWidget);
+    await tester.tap(find.text('fake google accounts.google.com'));
+    await tester.pumpAndSettle();
+    await login;
+    expect(find.byType(LoginScreen), findsNothing);
+    expect(backend.loggedIn, isTrue);
+  });
+
+  testWidgets('desktop host: podcasts, downloads, settings only', (
+    tester,
+  ) async {
+    await pumpShell(tester, youtube: false);
+    expect(labels(tester), ['Podcasts', 'Downloads', 'Settings']);
+    // No cookie reader: login is a no-op rather than a dead WebView.
+    await tester
+        .widget<SettingsScreen>(
+          find.byType(SettingsScreen, skipOffstage: false),
+        )
+        .onLogin();
+    await tester.pumpAndSettle();
+    expect(find.byType(LoginScreen), findsNothing);
+  });
+
+  testWidgets('TunedeckApp themes the shell', (tester) async {
+    final backend = FakeBackend(youtubeAvailable: false);
+    final player = fakePlayer(backend, youtube: false);
+    final downloads = DownloadsController(backend);
+    addTearDown(() async {
+      downloads.dispose();
+      player.dispose();
+      await player.handler.dispose();
+    });
+    await tester.pumpWidget(
+      TunedeckApp(
+        backend: backend,
+        player: player,
+        downloads: downloads,
+        youtubeAvailable: false,
+      ),
+    );
+    await tester.pumpAndSettle();
+    final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+    expect(app.theme?.brightness, Brightness.dark);
+    expect(find.byType(AppShell), findsOneWidget);
+  });
+}

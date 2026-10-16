@@ -1,0 +1,100 @@
+import 'package:flutter/material.dart';
+import 'package:tunedeck_backend/tunedeck_backend.dart';
+import 'package:tunedeck_library/tunedeck_library.dart';
+import 'package:tunedeck_local/tunedeck_local.dart';
+
+/// One bottom-navigation destination and the page behind it.
+typedef AppTab = ({String label, IconData icon, Widget page});
+
+/// Everything a tab page needs from the app.
+class TabDeps {
+  /// Bundles the services and callbacks every page is wired to.
+  const new({
+    required this.backend,
+    required this.downloads,
+    required this.onPlayTracks,
+    required this.onPlayEpisode,
+    required this.onPlayLocal,
+    required this.onLogin,
+  });
+
+  /// The core.
+  final Backend backend;
+
+  /// The one root DownloadsController.
+  final DownloadsController downloads;
+
+  /// Library / search -> player.
+  final PlayTracks onPlayTracks;
+
+  /// Podcasts -> player.
+  final PlayEpisode onPlayEpisode;
+
+  /// Downloads -> player.
+  final PlayLocal onPlayLocal;
+
+  /// Opens the login screen; completes when it closes.
+  final Future<void> Function() onLogin;
+}
+
+/// Home / Search / Library (YouTube only), Podcasts, Downloads, Settings.
+///
+/// Where YouTube is unavailable (desktop) its three tabs are not built at
+/// all, rather than shown and failing: nothing on that host can serve them.
+List<AppTab> buildTabs(TabDeps d, {required bool youtubeAvailable}) {
+  void login() => d.onLogin();
+  return [
+    if (youtubeAvailable) ...[
+      (
+        label: 'Home',
+        icon: Icons.home_outlined,
+        page: HomeScreen(
+          backend: d.backend,
+          onPlayTracks: d.onPlayTracks,
+          onLogin: login,
+        ),
+      ),
+      (
+        label: 'Search',
+        icon: Icons.search,
+        page: SearchScreen(
+          backend: d.backend,
+          onPlayTracks: d.onPlayTracks,
+          onLogin: login,
+        ),
+      ),
+      (
+        label: 'Library',
+        icon: Icons.library_music_outlined,
+        page: LibraryScreen(
+          backend: d.backend,
+          onPlayTracks: d.onPlayTracks,
+          onLogin: login,
+        ),
+      ),
+    ],
+    (
+      label: 'Podcasts',
+      icon: Icons.podcasts,
+      page: PodcastsScreen(
+        backend: d.backend,
+        downloads: d.downloads,
+        onPlayEpisode: d.onPlayEpisode,
+      ),
+    ),
+    (
+      label: 'Downloads',
+      icon: Icons.download_done,
+      page: DownloadsScreen(
+        backend: d.backend,
+        downloads: d.downloads,
+        onPlayLocal: d.onPlayLocal,
+      ),
+    ),
+    (
+      label: 'Settings',
+      icon: Icons.settings_outlined,
+      page: SettingsScreen(backend: d.backend, onLogin: d.onLogin),
+    ),
+  ];
+}

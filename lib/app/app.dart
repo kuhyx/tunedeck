@@ -1,0 +1,53 @@
+import 'package:design_system/design_system.dart';
+import 'package:flutter/material.dart';
+import 'package:tunedeck/app/shell.dart';
+import 'package:tunedeck_backend/tunedeck_backend.dart';
+import 'package:tunedeck_library/tunedeck_library.dart';
+import 'package:tunedeck_local/tunedeck_local.dart';
+import 'package:tunedeck_player/tunedeck_player.dart';
+
+/// Root widget: one theme, one player, one downloads controller.
+class TunedeckApp extends StatelessWidget {
+  /// Wires the app around already-initialised services.
+  const new({
+    required this.backend,
+    required this.player,
+    required this.downloads,
+    required this.youtubeAvailable,
+    this.cookieReader,
+    this.navigatorKey,
+    super.key,
+  });
+
+  /// Root navigator key (the debug self-test opens routes through it).
+  final GlobalKey<NavigatorState>? navigatorKey;
+
+  /// The core, over whichever transport this platform uses.
+  final Backend backend;
+
+  /// The single playback controller (audio_service handler inside).
+  final PlayerController player;
+
+  /// Shared by Podcasts and Downloads so progress survives tab switches.
+  final DownloadsController downloads;
+
+  /// Hides every YouTube surface when false (desktop, Q16 = a).
+  final bool youtubeAvailable;
+
+  /// Reads the login WebView's cookies; null where there is no login.
+  final CookieReader? cookieReader;
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    navigatorKey: navigatorKey,
+    title: 'tunedeck',
+    theme: buildDarkTheme(),
+    home: AppShell(
+      backend: backend,
+      player: player,
+      downloads: downloads,
+      youtubeAvailable: youtubeAvailable,
+      cookieReader: cookieReader,
+    ),
+  );
+}

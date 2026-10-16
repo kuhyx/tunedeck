@@ -39,9 +39,12 @@ coverage_report() {
 # excludes half the platform layer is a gate that fails open. Every absence has
 # to be listed here, on purpose, or the build stops.
 declare -rA COVERAGE_EXEMPT=(
-    # Deliberately empty. An exemption is a suppression: main.dart is covered
-    # by a real widget test that pumps the app root, not excluded. Adding an
-    # entry here needs asking first.
+    # An exemption is a suppression; adding an entry needs asking first.
+    # host_web.dart imports package:web (dart:js_interop), which the VM test
+    # runner cannot load. Its logic lives in web_token.dart / http_transport
+    # .dart (100% covered); what is left is ~15 lines of browser glue,
+    # verified by the headless web build check instead.
+    [lib/host/host_web.dart]="browser-only glue (package:web); logic tested in web_token/http_transport"
 )
 
 # `flutter test --coverage` instruments lib/ only, which is why this walks lib/.
