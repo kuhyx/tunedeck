@@ -38,6 +38,9 @@ class _SponsorSkipSnackbarsState extends State<SponsorSkipSnackbars> {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
+          // An action makes SnackBars persist by default; a skip notice
+          // must go away on its own.
+          persist: false,
           content: Text('Skipped ${e.segment.category.label}'),
           action: SnackBarAction(
             label: 'Undo',

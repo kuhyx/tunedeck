@@ -16,8 +16,9 @@
 #   rss       an RSS feed subscribes and its newest episode plays (+>=5 s)
 #   login     the login screen loads accounts.google.com without Google's
 #             "browser or app may not be secure" block (screenshot saved)
-#   login_probe  (not in `all`) submits a made-up identifier to see whether
-#             Google blocks the WebView at the identifier step
+#   login_probe  (not in `all`) made-up identifier: blocked at that step?
+#   sponsor / autodl / offline  SponsorBlock skip, auto-download, offline
+#             playback of the download (scripts/lib_e2e_features.sh)
 # Usage: scripts/check_android_e2e.sh [<phase>|all]  (a phase < 60 s each)
 # Needs: adb, jq. Exit: 0 pass | 1 check failed | 2 usage/setup error.
 # ============================================================================
@@ -31,6 +32,8 @@ export POLL_S="${POLL_S:-20}"
 
 # shellcheck source=scripts/lib_selftest.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib_selftest.sh"
+# shellcheck source=scripts/lib_e2e_features.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib_e2e_features.sh"
 
 # ui <command> [params-json]: one command to the running Flutter UI.
 ui() {
@@ -208,12 +211,9 @@ phase_login() {
         "'not secure' block; screenshot $shot"
 }
 
-# Stricter, NOT part of `all`: Google decides "browser or app may not be
-# secure" when an identifier is submitted, not on the first page. A made-up
-# @example.com identifier gets that far without touching any real account
-# (allowed -> "Couldn't find this account", blocked -> the "not secure"
-# page; no password is typed). Google's answer is risk-based: repeated probes
-# from one device get blocked, so a FAIL here is a signal, not a verdict.
+# Not in `all`: Google judges "may not be secure" once an identifier is sent.
+# A made-up @example.com one touches no real account and types no password;
+# the answer is risk-based (repeat probes get blocked): a signal, no verdict.
 phase_login_probe() {
     local dump bounds shot="$SHOT_DIR/login_probe.png"
     bounds="$(open_login_page)"
@@ -235,11 +235,12 @@ main() {
     local phase="${1:-all}"
     require_tools
     case "$phase" in
-        launch | search | play | download | rss | login | login_probe) "phase_$phase" ;;
-        all) phase_launch && phase_search && phase_play && phase_download \
-            && phase_rss && phase_login ;;
+        launch | search | play | download | rss | login | login_probe | sponsor | autodl \
+            | offline) "phase_$phase" ;;
+        all) phase_launch && phase_search && phase_play && phase_download && phase_rss \
+            && phase_login && phase_sponsor && phase_autodl && phase_offline ;;
         *)
-            echo "Usage: $(basename "$0") [launch|search|play|download|rss|login|login_probe|all]" >&2
+            echo "Usage: $(basename "$0") [launch|search|play|download|rss|login|login_probe|sponsor|autodl|offline|all]" >&2
             exit 2
             ;;
     esac

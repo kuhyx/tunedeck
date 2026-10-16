@@ -69,6 +69,14 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Skipped Sponsor'), findsOneWidget);
+    // With an action, SnackBars persist by default: this one must not.
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Skipped Sponsor'), findsNothing);
+    rig.engine.emitPosition(const Duration(seconds: 45));
+    rig.engine.emitPosition(const Duration(seconds: 12));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     await tester.tap(find.text('Undo'));
     await tester.pump();
     expect(rig.engine.seeks.last, const Duration(seconds: 10));
