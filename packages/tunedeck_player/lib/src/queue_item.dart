@@ -29,6 +29,10 @@ sealed class QueueItem {
   /// The YouTube video id, for history and likes; `null` otherwise.
   String? get videoId => null;
 
+  /// The video id SponsorBlock segments are looked up by (YouTube items and
+  /// downloads of them); `null` for RSS and foreign files.
+  String? get sponsorVideoId => videoId;
+
   /// Metadata for the media notification / lock screen.
   MediaItem toMediaItem({Duration? duration}) => MediaItem(
     id: id,
@@ -130,4 +134,7 @@ final class LocalItem extends QueueItem {
 
   @override
   Duration? get duration => _seconds(track.durationS);
+
+  @override
+  String? get sponsorVideoId => track.videoId;
 }

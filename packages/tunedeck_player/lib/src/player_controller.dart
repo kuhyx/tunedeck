@@ -9,6 +9,7 @@ import 'package:tunedeck_backend/tunedeck_backend.dart';
 import 'package:tunedeck_player/src/audio_handler.dart';
 import 'package:tunedeck_player/src/queue_item.dart';
 import 'package:tunedeck_player/src/source_resolver.dart';
+import 'package:tunedeck_player/src/sponsor_skipper.dart';
 
 /// UI-facing view of the [TunedeckAudioHandler].
 ///
@@ -16,7 +17,19 @@ import 'package:tunedeck_player/src/source_resolver.dart';
 /// on [position] so a seek bar does not rebuild the whole screen.
 class PlayerController extends ChangeNotifier {
   /// Wraps [handler]; [youtubeAvailable] false hides likes (desktop host).
-  new(this.handler, this._backend, {this.youtubeAvailable = true}) {
+  /// [sponsorPrefs] reads the SponsorBlock switches (default: all on).
+  new(
+    this.handler,
+    this._backend, {
+    this.youtubeAvailable = true,
+    SponsorPrefs? sponsorPrefs,
+  }) {
+    sponsor = SponsorSkipper(
+      handler,
+      _backend,
+      sponsorPrefs ?? () => AppSettings.defaults,
+      enabled: youtubeAvailable,
+    );
     _subs = [
       handler.mediaItem.listen((_) => notifyListeners()),
       handler.queue.listen((_) => notifyListeners()),
@@ -31,6 +44,9 @@ class PlayerController extends ChangeNotifier {
 
   /// Whether YouTube features (likes) are offered.
   final bool youtubeAvailable;
+
+  /// SponsorBlock for the playing item (skips, marks, highlight).
+  late final SponsorSkipper sponsor;
 
   /// Playhead, updated on every engine tick.
   final ValueNotifier<Duration> position = ValueNotifier(Duration.zero);
@@ -149,6 +165,7 @@ class PlayerController extends ChangeNotifier {
       unawaited(s.cancel());
     }
     position.dispose();
+    sponsor.dispose();
     super.dispose();
   }
 }

@@ -20,6 +20,19 @@ class ScriptedBackend extends FakeBackend {
   /// Every rating sent.
   final List<(String, Rating)> ratings = [];
 
+  /// Video ids passed to [sponsorSegments], in order.
+  final List<String> segmentCalls = [];
+
+  /// When set, [sponsorSegments] waits for it before answering.
+  Future<void>? segmentsGate;
+
+  @override
+  Future<List<SponsorSegment>> sponsorSegments(String videoId) async {
+    segmentCalls.add(videoId);
+    await segmentsGate;
+    return super.sponsorSegments(videoId);
+  }
+
   @override
   Future<StreamInfo> extractAudio(String videoId) async {
     extracted.add(videoId);

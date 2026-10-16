@@ -57,6 +57,8 @@ void main() {
     expect(playing, containsAllInOrder([true, false]));
     expect(platform.player.calls, containsAllInOrder(['play', 'seek 4']));
     expect(engine.position.inSeconds, 4);
+    await engine.setVolume(0);
+    expect(platform.player.calls, contains('volume 0.0'));
     await engine.stop();
   });
 

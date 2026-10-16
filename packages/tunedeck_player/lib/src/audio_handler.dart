@@ -26,6 +26,7 @@ class TunedeckAudioHandler extends _HandlerCore {
     super.backend,
     super.engine, {
     required super.localUrlFor,
+    super.localCopyFor,
     super.random,
     super.historyThreshold,
   });
@@ -70,6 +71,12 @@ class TunedeckAudioHandler extends _HandlerCore {
     await _engine.seek(position);
     _broadcast();
   }
+
+  /// Output volume (SponsorBlock mute segments).
+  Future<void> setVolume(double volume) => _engine.setVolume(volume);
+
+  /// The URI [item] was last resolved to.
+  Uri? resolvedUri(QueueItem item) => _resolver.resolvedUri(item);
 
   @override
   Future<void> fastForward() => seek(_engine.position + _skipStep);

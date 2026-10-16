@@ -56,6 +56,9 @@ abstract interface class AudioEngine {
   /// Moves the playhead.
   Future<void> seek(Duration position);
 
+  /// Sets the output volume (0 = muted, 1 = full).
+  Future<void> setVolume(double volume);
+
   /// Stops and releases the decoder (keeps the engine usable).
   Future<void> stop();
 

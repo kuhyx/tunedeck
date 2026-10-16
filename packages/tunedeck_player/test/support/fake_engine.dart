@@ -21,6 +21,12 @@ class FakeEngine implements AudioEngine {
   /// Errors to throw from the next `setSource` calls, consumed in order.
   final List<Object> loadFailures = [];
 
+  /// Every volume set, in order.
+  final List<double> volumes = [];
+
+  /// Current volume.
+  double volume = 1;
+
   /// Whether dispose ran.
   bool disposed = false;
 
@@ -73,6 +79,12 @@ class FakeEngine implements AudioEngine {
   Future<void> seek(Duration position) async {
     seeks.add(position);
     this.position = position;
+  }
+
+  @override
+  Future<void> setVolume(double volume) async {
+    volumes.add(volume);
+    this.volume = volume;
   }
 
   @override

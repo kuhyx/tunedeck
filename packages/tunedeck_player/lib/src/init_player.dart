@@ -9,6 +9,7 @@ import 'package:tunedeck_player/src/audio_handler.dart';
 import 'package:tunedeck_player/src/just_audio_engine.dart';
 import 'package:tunedeck_player/src/player_controller.dart';
 import 'package:tunedeck_player/src/source_resolver.dart';
+import 'package:tunedeck_player/src/sponsor_skipper.dart';
 
 /// Signature of `AudioService.init`, injectable for tests.
 typedef AudioServiceInit = Future<TunedeckAudioHandler> Function({
@@ -39,12 +40,16 @@ Future<void> configureMusicSession() async {
 
 /// Starts audio_service and returns the controller the UI listens to.
 ///
+/// [localCopyFor] finds downloads to play instead of streaming;
+/// [sponsorPrefs] reads the SponsorBlock switches.
 /// [youtubeAvailable] defaults to `backend.capabilities()`; a failing
 /// capabilities call is treated as "no YouTube".
 Future<PlayerController> initPlayer(
   Backend backend, {
   required LocalUrlFor localUrlFor,
   bool? youtubeAvailable,
+  LocalCopyFor? localCopyFor,
+  SponsorPrefs? sponsorPrefs,
   AudioEngine Function()? engine,
   AudioServiceInit? init,
   Future<void> Function() configureSession = configureMusicSession,
@@ -56,10 +61,16 @@ Future<PlayerController> initPlayer(
       backend,
       engine?.call() ?? JustAudioEngine(),
       localUrlFor: localUrlFor,
+      localCopyFor: localCopyFor,
     ),
     config: kTunedeckAudioConfig,
   );
-  return PlayerController(handler, backend, youtubeAvailable: youtube);
+  return PlayerController(
+    handler,
+    backend,
+    youtubeAvailable: youtube,
+    sponsorPrefs: sponsorPrefs,
+  );
 }
 
 Future<bool> _youtube(Backend backend) async {

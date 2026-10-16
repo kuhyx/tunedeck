@@ -115,11 +115,11 @@ void main() {
 
     test('other history failures are surfaced, playback continues', () async {
       backend.historyFailures.add(
-        const BackendException(ErrorCode.network, 'offline'),
+        const BackendException(ErrorCode.internal, 'boom'),
       );
       tick(engine, 31);
       await pumpEventQueue();
-      expect(errors.single.message, 'offline');
+      expect(errors.single.message, 'boom');
       expect(errors.single.toString(), contains('Fake song 1'));
       expect(engine.playing, isTrue);
     });

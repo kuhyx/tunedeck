@@ -3,6 +3,7 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:tunedeck_player/src/player_controller.dart';
+import 'package:tunedeck_player/src/widgets/segment_marks.dart';
 
 /// `m:ss` / `h:mm:ss`.
 String formatDuration(Duration d) {
@@ -25,24 +26,31 @@ class SeekBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final muted = Theme.of(context).textTheme.labelMedium
         ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
-    return ValueListenableBuilder<Duration>(
-      valueListenable: controller.position,
-      builder: (context, pos, _) {
+    return ListenableBuilder(
+      // Segments arrive after the item starts: rebuild for them too.
+      listenable: Listenable.merge([controller.position, controller.sponsor]),
+      builder: (context, _) {
+        final pos = controller.position.value;
         final total = controller.duration ?? Duration.zero;
         final max = total.inMilliseconds.toDouble();
         final value = pos.inMilliseconds.clamp(0, max).toDouble();
+        final segments = controller.sponsor.segments;
+        final slider = Slider(
+          value: max == 0 ? 0 : value,
+          max: max == 0 ? 1 : max,
+          label: formatDuration(pos),
+          semanticFormatterCallback: (v) =>
+              formatDuration(Duration(milliseconds: v.round())),
+          onChanged: max == 0
+              ? null
+              : (v) => controller.seek(Duration(milliseconds: v.round())),
+        );
         return Column(
           children: [
-            Slider(
-              value: max == 0 ? 0 : value,
-              max: max == 0 ? 1 : max,
-              label: formatDuration(pos),
-              semanticFormatterCallback: (v) =>
-                  formatDuration(Duration(milliseconds: v.round())),
-              onChanged: max == 0
-                  ? null
-                  : (v) => controller.seek(Duration(milliseconds: v.round())),
-            ),
+            if (segments.isEmpty)
+              slider
+            else
+              SegmentMarks(segments: segments, total: total, child: slider),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [

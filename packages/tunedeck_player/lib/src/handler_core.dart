@@ -13,11 +13,16 @@ abstract class _HandlerCore extends BaseAudioHandler {
     Backend backend,
     AudioEngine engine, {
     required LocalUrlFor localUrlFor,
+    LocalCopyFor? localCopyFor,
     Random? random,
     Duration historyThreshold = const Duration(seconds: 30),
   }) : _backend = backend,
        _engine = engine,
-       _resolver = SourceResolver(backend, localUrlFor),
+       _resolver = SourceResolver(
+         backend,
+         localUrlFor,
+         localCopyFor: localCopyFor,
+       ),
        _order = PlayOrder(random: random) {
     _history = HistoryTracker(_reportHistory, threshold: historyThreshold);
     _subs = [
@@ -187,6 +192,7 @@ abstract class _HandlerCore extends BaseAudioHandler {
     } on BackendException catch (e) {
       if (e.code == ErrorCode.notLoggedIn) return;
       if (e.code == ErrorCode.youtubeUnavailable) return;
+      if (e.code == ErrorCode.network) return; // offline: a local copy played
       _errors.add(PlayerError(currentItem, e));
     }
   }

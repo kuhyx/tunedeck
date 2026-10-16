@@ -9,6 +9,7 @@ import 'package:tunedeck_player/src/widgets/artwork.dart';
 import 'package:tunedeck_player/src/widgets/player_controls.dart';
 import 'package:tunedeck_player/src/widgets/queue_list.dart';
 import 'package:tunedeck_player/src/widgets/seek_bar.dart';
+import 'package:tunedeck_player/src/widgets/sponsor_row.dart';
 
 /// Side-by-side player and queue at and above this width.
 const double _wideBreakpoint = 840;
@@ -153,6 +154,7 @@ class _NowPlayingPanel extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.md),
           SeekBar(controller: controller),
+          SponsorRow(controller: controller),
           PlayerControls(controller: controller),
         ],
       ),
