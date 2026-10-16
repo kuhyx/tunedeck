@@ -102,9 +102,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
         child: Row(
           children: [
-            FilledButton.tonal(
-              onPressed: _updating ? null : () => unawaited(_update()),
-              child: const Text('Update yt-dlp (master)'),
+            // Flexible: at large text scales the label must not overflow.
+            Flexible(
+              child: FilledButton.tonal(
+                onPressed: _updating ? null : () => unawaited(_update()),
+                child: const Text('Update yt-dlp (master)'),
+              ),
             ),
             if (_updating) ...[
               const SizedBox(width: AppSpacing.md),

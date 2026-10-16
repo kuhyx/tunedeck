@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:tunedeck/app/one_line_destination.dart';
 import 'package:tunedeck/app/tabs.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
 import 'package:tunedeck_library/tunedeck_library.dart';
@@ -103,14 +104,17 @@ class _AppShellState extends State<AppShell> {
         children: [
           MiniPlayer(controller: _player, onOpen: _openNowPlaying),
           NavigationBar(
-            // Six destinations: labels only under the selected one, so
-            // "Downloads" never wraps on a phone-width bar.
+            // Six destinations: a label only under the selected one, and
+            // OneLineDestination shrinks it to one line ("Downloads" wrapped
+            // on a 412 dp phone).
             labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
             selectedIndex: index,
             onDestinationSelected: (i) => setState(() => _index = i),
             destinations: [
               for (final t in tabs)
-                NavigationDestination(icon: Icon(t.icon), label: t.label),
+                OneLineDestination(
+                  NavigationDestination(icon: Icon(t.icon), label: t.label),
+                ),
             ],
           ),
         ],
