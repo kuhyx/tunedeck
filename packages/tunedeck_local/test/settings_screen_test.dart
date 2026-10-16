@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
 import 'package:tunedeck_local/tunedeck_local.dart';
@@ -104,11 +105,47 @@ void main() {
     expect(find.text('Logged in as Fake'), findsOneWidget);
   });
 
-  testWidgets('missing version and nameless account', (tester) async {
+  testWidgets('launch-time download pending, then the version appears', (
+    tester,
+  ) async {
+    final nv = _NoVersion();
+    b = nv;
+    await pumpScreen(tester, screen());
+    expect(find.text('Downloading newest master…'), findsOneWidget);
+    expect(find.text('Logged in'), findsOneWidget);
+    await tester.pump(versionPollInterval);
+    expect(find.text('Downloading newest master…'), findsOneWidget);
+    nv
+      ..version = '2026.10.16.000000'
+      ..versionFails = true;
+    await tester.pump(versionPollInterval);
+    expect(find.text('Downloading newest master…'), findsOneWidget);
+    nv.versionFails = false;
+    await tester.pump(versionPollInterval);
+    expect(find.text('2026.10.16.000000'), findsOneWidget);
+    final calls = nv.versionCalls;
+    await tester.pump(versionPollInterval * 3);
+    expect(nv.versionCalls, calls, reason: 'polling stops once loaded');
+  });
+
+  testWidgets('no version after the poll budget: say how to fix it', (
+    tester,
+  ) async {
     b = _NoVersion();
     await pumpScreen(tester, screen());
-    expect(find.text('Not loaded yet'), findsOneWidget);
-    expect(find.text('Logged in'), findsOneWidget);
+    await tester.pump(versionPollInterval * versionPollLimit);
+    expect(find.text(ytdlpMissingText), findsOneWidget);
+    await tester.tap(find.text('Update yt-dlp (master)'));
+    await tester.pump();
+    expect(find.text('2026.10.15.000000'), findsOneWidget);
+  });
+
+  testWidgets('leaving the screen stops the poll', (tester) async {
+    b = _NoVersion();
+    await pumpScreen(tester, screen());
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(versionPollInterval * 2);
+    expect((b as _NoVersion).versionCalls, 1);
   });
 }
 
@@ -116,9 +153,18 @@ class _Desktop extends ScriptedBackend {
   _Desktop() : super(youtubeAvailable: false);
 }
 
+/// No yt-dlp yet (the launch-time download is still running).
 class _NoVersion extends ScriptedBackend {
+  String? version;
+  bool versionFails = false;
+  int versionCalls = 0;
+
   @override
-  Future<String?> ytdlpVersion() async => null;
+  Future<String?> ytdlpVersion() async {
+    versionCalls++;
+    if (versionFails) throw netError;
+    return version;
+  }
 
   @override
   Future<AuthStatus> authStatus() async => const AuthStatus(loggedIn: true);

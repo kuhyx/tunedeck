@@ -12,6 +12,15 @@ import 'package:tunedeck_local/src/common.dart';
 const String youtubeDisabledText =
     'YouTube disabled on this device (blocked by design)';
 
+/// How often Settings re-asks for the yt-dlp version while it is missing.
+const Duration versionPollInterval = Duration(seconds: 3);
+
+/// Polls before giving up (~2 min, the launch-time download's budget).
+const int versionPollLimit = 40;
+
+/// Shown when no yt-dlp appeared within the poll budget.
+const String ytdlpMissingText = 'Not installed: tap "Update yt-dlp (master)"';
+
 typedef _Info = ({Capabilities caps, String? version, AuthStatus? auth});
 
 /// yt-dlp version + "Update yt-dlp (master)", YouTube Music login state, and
@@ -39,13 +48,44 @@ class _SettingsScreenState extends State<SettingsScreen> {
   String? _updateMessage;
   bool _updateFailed = false;
 
+  // A fresh install has no yt-dlp until CoreHost.onLaunch's ytdlp_update
+  // finishes downloading it, so a missing version is re-asked for a while.
+  Timer? _poll;
+  int _polls = 0;
+
+  @override
+  void dispose() {
+    _poll?.cancel();
+    super.dispose();
+  }
+
   Future<_Info> _load() async {
     final b = widget.backend;
     final caps = await b.capabilities();
     if (!caps.youtubeAvailable) return (caps: caps, version: null, auth: null);
     final (version, auth) = await (b.ytdlpVersion(), b.authStatus()).wait;
     _version = version;
+    if (version == null) _startPolling();
     return (caps: caps, version: version, auth: auth);
+  }
+
+  void _startPolling() {
+    _poll?.cancel();
+    _polls = 0;
+    _poll = Timer.periodic(versionPollInterval, (_) => unawaited(_pollOnce()));
+  }
+
+  Future<void> _pollOnce() async {
+    if (++_polls >= versionPollLimit) _poll?.cancel();
+    String? version;
+    try {
+      version = await widget.backend.ytdlpVersion();
+    } on Object {
+      // Transient (core busy swapping the zipapp): the next poll retries.
+    }
+    if (!mounted) return;
+    if (version != null) _poll?.cancel();
+    setState(() => _version ??= version);
   }
 
   void _reload() {
@@ -58,6 +98,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     setState(() => _updating = true);
     try {
       final v = await widget.backend.ytdlpUpdate();
+      _poll?.cancel();
       _version = v;
       _updateMessage = 'Updated to $v';
       _updateFailed = false;
@@ -96,7 +137,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ListTile(
         leading: const Icon(Icons.terminal),
         title: const Text('yt-dlp version'),
-        subtitle: Text(_version ?? 'Not loaded yet'),
+        subtitle: Text(
+          _version ??
+              (_poll?.isActive ?? false
+                  ? 'Downloading newest master…'
+                  : ytdlpMissingText),
+        ),
       ),
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
