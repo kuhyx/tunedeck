@@ -29,6 +29,7 @@ PRIVACY = ("PRIVATE", "UNLISTED", "PUBLIC")
 SUCCEEDED = "STATUS_SUCCEEDED"
 SEARCH_LIMIT = 20
 HOME_ROWS = 6
+PLAYLIST_LIMIT = 200
 HTTP_OK_MIN, HTTP_OK_MAX = 200, 300
 
 
@@ -140,8 +141,13 @@ def library_playlists(core: Core, _params: p.Params) -> JsonDict:
 
 
 def playlist(core: Core, params: p.Params) -> JsonDict:
-    """One playlist with its tracks (set_video_id included for removal)."""
-    result = core.client().get_playlist(p.req_str(params, "id"), limit=None)
+    """One playlist with its first `limit` tracks (set_video_id included for removal).
+
+    Bounded: "Liked Music" (LM) alone can hold thousands of tracks, and an
+    unbounded get_playlist pages through all of them (> 40 s on a phone).
+    """
+    limit = p.opt_int(params, "limit", PLAYLIST_LIMIT)
+    result = core.client().get_playlist(p.req_str(params, "id"), limit=limit)
     return {
         "playlist": shapes.playlist(result),
         "items": shapes.tracks(result.get("tracks") or []),

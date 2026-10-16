@@ -41,7 +41,7 @@ Every result is a JSON object. Failures are
 | `home` | — | `{sections: [Section]}` |
 | `liked_songs` | `{limit?}` | `{items: [Track]}` |
 | `library_playlists` | — | `{items: [Playlist]}` |
-| `playlist` | `{id}` | `{playlist: Playlist, items: [Track]}` |
+| `playlist` | `{id, limit?}` (limit default 200; "LM" = Liked Music) | `{playlist: Playlist, items: [Track]}` (first `limit` tracks) |
 | `rate_song` | `{video_id, rating: "like"\|"dislike"\|"indifferent"}` | `{}` |
 | `create_playlist` | `{title, description?, privacy?: "PRIVATE"\|"UNLISTED"\|"PUBLIC"}` | `{id}` |
 | `add_playlist_items` | `{playlist_id, video_ids: [str]}` | `{}` |

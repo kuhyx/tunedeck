@@ -82,6 +82,17 @@ def test_library_reads(world: World) -> None:
     assert api.call("liked_songs", {"limit": 0})["error"]["code"] == "bad_params"
 
 
+def test_playlist_is_bounded(world: World) -> None:
+    # "Liked Music" (LM) holds thousands: never fetch a playlist unbounded.
+    world.ytm.answers["get_playlist"] = {"id": "LM", "title": "Liked Music", "tracks": [SONG]}
+    world.configure()
+    assert api.call("playlist", {"id": "LM"})["items"][0]["video_id"] == "v1"
+    assert world.ytm.calls[-1] == ("get_playlist", ("LM",), {"limit": 200})
+    api.call("playlist", {"id": "LM", "limit": 5})
+    assert world.ytm.calls[-1] == ("get_playlist", ("LM",), {"limit": 5})
+    assert api.call("playlist", {"id": "LM", "limit": 0})["error"]["code"] == "bad_params"
+
+
 def test_library_writes(world: World) -> None:
     a = world.ytm.answers
     a["rate_song"] = None
