@@ -92,3 +92,10 @@ def req_map(params: Params, key: str) -> dict[str, Any]:
     if not isinstance(value, dict):
         raise _bad(key, "object")
     return dict(value)
+
+
+def opt_map(params: Params, key: str) -> dict[str, Any]:
+    """Return an optional JSON object parameter (absent/null gives {})."""
+    if params.get(key) is None:
+        return {}
+    return req_map(params, key)

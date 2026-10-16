@@ -122,6 +122,8 @@ class LocalTrack {
     this.artist,
     this.album,
     this.durationS,
+    this.videoId,
+    this.guid,
   });
 
   /// Parses the contract's LocalTrack shape.
@@ -132,6 +134,8 @@ class LocalTrack {
     artist: j['artist'] as String?,
     album: j['album'] as String?,
     durationS: j['duration_s'] as int?,
+    videoId: j['video_id'] as String?,
+    guid: j['guid'] as String?,
   );
 
   /// Absolute file path.
@@ -151,6 +155,12 @@ class LocalTrack {
 
   /// Length in seconds.
   final int? durationS;
+
+  /// YouTube video id, for YouTube downloads.
+  final String? videoId;
+
+  /// Episode guid, for RSS downloads.
+  final String? guid;
 
   /// Parses a JSON list of local tracks.
   static List<LocalTrack> listFrom(Object? v) => listOf(v, LocalTrack.fromJson);

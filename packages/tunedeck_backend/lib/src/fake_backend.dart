@@ -2,16 +2,17 @@
 library;
 
 import 'package:tunedeck_backend/src/backend.dart';
+import 'package:tunedeck_backend/src/fake_prefs.dart';
 import 'package:tunedeck_backend/src/fake_rss.dart';
 import 'package:tunedeck_backend/src/local_models.dart';
 import 'package:tunedeck_backend/src/music_models.dart';
 
 /// Deterministic fake: a few tracks, one playlist, one feed, instant jobs.
-class FakeBackend with FakeRss implements Backend {
+class FakeBackend with FakeRss, FakePrefs implements Backend {
   /// Creates the fake; [youtubeAvailable] false mimics the desktop host.
   new({this.youtubeAvailable = true, this.loggedIn = true});
 
-  /// Mirrors `capabilities.youtube_available`.
+  @override
   final bool youtubeAvailable;
 
   /// Whether library calls succeed.
@@ -201,10 +202,23 @@ class FakeBackend with FakeRss implements Backend {
     );
   }
 
-  DownloadJob _finish(String title, TrackSource source) {
+  DownloadJob _finish(
+    String title,
+    TrackSource source, {
+    String? videoId,
+    String? guid,
+  }) {
     final id = 'job-${_jobs.length + 1}';
     final path = '/fake/music/$id.m4a';
-    _downloads.add(LocalTrack(path: path, title: title, source: source));
+    _downloads.add(
+      LocalTrack(
+        path: path,
+        title: title,
+        source: source,
+        videoId: videoId,
+        guid: guid,
+      ),
+    );
     return _jobs[id] = DownloadJob(
       jobId: id,
       state: JobState.done,
@@ -216,12 +230,16 @@ class FakeBackend with FakeRss implements Backend {
   @override
   Future<DownloadJob> downloadTrack(String videoId) async {
     _needYoutube();
-    return _finish(_track(videoId).title, TrackSource.youtube);
+    return _finish(
+      _track(videoId).title,
+      TrackSource.youtube,
+      videoId: videoId,
+    );
   }
 
   @override
   Future<DownloadJob> downloadEpisode(Episode episode) async =>
-      _finish(episode.title, TrackSource.rss);
+      _finish(episode.title, TrackSource.rss, guid: episode.guid);
 
   @override
   Future<DownloadJob> downloadStatus(String jobId) async =>

@@ -4,6 +4,7 @@ library;
 import 'package:tunedeck_backend/src/backend.dart';
 import 'package:tunedeck_backend/src/local_models.dart';
 import 'package:tunedeck_backend/src/music_models.dart';
+import 'package:tunedeck_backend/src/sponsor_models.dart';
 
 /// Carries one `call(method, params)` to the core and returns its JSON.
 // One-method interface on purpose: hosts implement it, tests fake it.
@@ -196,5 +197,31 @@ class JsonBackend implements Backend {
       'feed_url': feedUrl,
       'refresh': refresh,
     }))['items'],
+  );
+
+  @override
+  Future<List<SponsorSegment>> sponsorSegments(String videoId) async =>
+      SponsorSegment.listFrom(
+        (await _call('sponsor_segments', {'video_id': videoId}))['segments'],
+      );
+
+  @override
+  Future<AppSettings> settings() async =>
+      AppSettings.fromJson(await _call('settings_get'));
+
+  @override
+  Future<AppSettings> updateSettings({
+    bool? autoDownload,
+    bool? sponsorblock,
+    Map<SponsorCategory, bool>? categories,
+  }) async => AppSettings.fromJson(
+    await _call('settings_set', {
+      'auto_download': ?autoDownload,
+      'sponsorblock': ?sponsorblock,
+      if (categories != null)
+        'sponsor_categories': {
+          for (final e in categories.entries) e.key.wire: e.value,
+        },
+    }),
   );
 }

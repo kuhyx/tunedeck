@@ -97,6 +97,8 @@ def _youtube_runner(core: Core, video_id: str) -> Any:
         artist = info.get("artist") or info.get("uploader") or info.get("channel")
         album = info.get("album")
         tagging.tag_m4a(path, tagging.Tags(title, artist, album, _cover(core, video_id)))
+        with contextlib.suppress(CoreError):  # offline: the download still counts
+            core.sponsor.save_sidecar(video_id)
         duration = info.get("duration")
         return {
             "path": str(path),
@@ -105,6 +107,8 @@ def _youtube_runner(core: Core, video_id: str) -> Any:
             "album": album,
             "duration_s": int(duration) if duration is not None else None,
             "source": "youtube",
+            "video_id": video_id,
+            "guid": None,
         }
 
     return run
@@ -136,6 +140,8 @@ def _rss_runner(core: Core, episode: JsonDict) -> Any:
             "album": artist,
             "duration_s": episode.get("duration_s"),
             "source": "rss",
+            "video_id": None,
+            "guid": episode["guid"],
         }
 
     return run

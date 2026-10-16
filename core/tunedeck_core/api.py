@@ -18,6 +18,7 @@ import requests
 from ytmusicapi.exceptions import YTMusicError, YTMusicServerError, YTMusicUserError
 
 from tunedeck_core import handlers as h
+from tunedeck_core import handlers_prefs as prefs
 from tunedeck_core import ytmusic as m
 from tunedeck_core.core import Core, CoreConfig, Deps
 from tunedeck_core.errors import (
@@ -95,6 +96,9 @@ METHODS: dict[str, Method] = {
     "rss_unsubscribe": _local(h.rss_unsubscribe),
     "rss_subscriptions": _local(h.rss_subscriptions),
     "rss_episodes": _local(h.rss_episodes),
+    "sponsor_segments": _yt(prefs.sponsor_segments),
+    "settings_get": _local(prefs.settings_get),
+    "settings_set": _local(prefs.settings_set),
 }
 
 _core: Core | None = None

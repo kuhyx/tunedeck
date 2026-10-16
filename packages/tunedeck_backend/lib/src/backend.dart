@@ -3,6 +3,7 @@ library;
 
 import 'package:tunedeck_backend/src/local_models.dart';
 import 'package:tunedeck_backend/src/music_models.dart';
+import 'package:tunedeck_backend/src/sponsor_models.dart';
 
 /// Error codes from the contract; unknown codes map to [internal].
 enum ErrorCode {
@@ -170,4 +171,17 @@ abstract interface class Backend {
 
   /// Episodes of one feed, optionally refetched.
   Future<List<Episode>> rssEpisodes(String feedUrl, {bool refresh = false});
+
+  /// SponsorBlock segments of a video (cached by the core).
+  Future<List<SponsorSegment>> sponsorSegments(String videoId);
+
+  /// Persisted app settings.
+  Future<AppSettings> settings();
+
+  /// Changes some settings; returns all of them.
+  Future<AppSettings> updateSettings({
+    bool? autoDownload,
+    bool? sponsorblock,
+    Map<SponsorCategory, bool>? categories,
+  });
 }

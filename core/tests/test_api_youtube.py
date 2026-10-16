@@ -199,6 +199,8 @@ def test_youtube_download_tags_file(world: World) -> None:
         "album": "Alb",
         "duration_s": 3,
         "source": "youtube",
+        "video_id": "vid",
+        "guid": None,
     }
 
 

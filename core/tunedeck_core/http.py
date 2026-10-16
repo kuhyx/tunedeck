@@ -27,7 +27,8 @@ def http_get(url: str, params: Mapping[str, str] | None = None) -> bytes:
         resp = _SESSION.get(url, params=params, timeout=TIMEOUT_S)
         resp.raise_for_status()
     except requests.RequestException as exc:
-        raise NetworkError(str(exc)) from exc
+        answer = exc.response
+        raise NetworkError(str(exc), answer.status_code if answer is not None else None) from exc
     return resp.content
 
 

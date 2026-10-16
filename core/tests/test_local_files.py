@@ -54,10 +54,13 @@ def test_downloads_list_includes_foreign_audio(world: World) -> None:
         "album": "Real Album",
         "duration_s": 0,
         "source": "local",
+        "video_id": None,
+        "guid": None,
     }
     assert by_title["voice memo"]["duration_s"] == 2
     assert by_title["voice memo"]["artist"] is None
     assert by_title["broken"]["duration_s"] is None
+    assert (by_title["Ep"]["guid"], by_title["Ep"]["video_id"]) == ("g", None)
 
 
 def test_downloads_list_without_downloads_dir(world: World) -> None:

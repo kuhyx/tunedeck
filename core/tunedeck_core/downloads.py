@@ -20,6 +20,13 @@ Spawn = Callable[[Callable[[], None]], None]
 LOCAL_EXTS = {".m4a", ".mp3", ".opus", ".ogg", ".flac", ".wav"}
 
 
+def _keyed(track: JsonDict) -> JsonDict:
+    """Index entries from before video_id/guid existed: yt-dlp names files `<id>.m4a`."""
+    youtube = track.get("source") == "youtube"
+    stem = Path(str(track["path"])).stem if youtube else None
+    return {"video_id": stem, "guid": None} | track
+
+
 def spawn_thread(fn: Callable[[], None]) -> None:
     """Default executor: one daemon thread per job (downloads are I/O-bound)."""
     threading.Thread(target=fn, name="tunedeck-download", daemon=True).start()
@@ -109,11 +116,11 @@ class DownloadManager:
 
     def local_tracks(self) -> list[JsonDict]:
         """Indexed downloads still on disk, then every other audio file (source "local")."""
-        ours = [t for t in self._load() if Path(str(t.get("path"))).is_file()]
+        ours = [_keyed(t) for t in self._load() if Path(str(t.get("path"))).is_file()]
         known = {Path(str(t["path"])).resolve() for t in ours}
         found = sorted(self._dir.rglob("*")) if self._dir.is_dir() else []
         foreign = [
-            {"path": str(f), **read_any(f), "source": "local"}
+            {"path": str(f), **read_any(f), "source": "local", "video_id": None, "guid": None}
             for f in found
             if f.suffix.lower() in LOCAL_EXTS and f.is_file() and f.resolve() not in known
         ]

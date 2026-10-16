@@ -28,6 +28,11 @@ class NetworkError(CoreError):
 
     code = "network"
 
+    def __init__(self, message: str, status: int | None = None) -> None:
+        """`status` is the HTTP status when the server answered (e.g. 404)."""
+        super().__init__(message)
+        self.status = status
+
 
 class ExtractFailed(CoreError):
     """yt-dlp/ytmusicapi could not produce what was asked (incl. no yt-dlp)."""

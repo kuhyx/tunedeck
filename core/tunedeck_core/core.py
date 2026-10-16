@@ -18,6 +18,8 @@ from tunedeck_core.errors import YoutubeUnavailable
 from tunedeck_core.http import http_download, http_get
 from tunedeck_core.rss_store import RssStore
 from tunedeck_core.rwlock import SharedExclusiveLock
+from tunedeck_core.settings import SettingsStore
+from tunedeck_core.sponsorblock import SponsorBlock
 from tunedeck_core.ytdlp_runtime import YtdlpConfig, YtdlpRuntime, load_ytdlp
 from tunedeck_core.ytm_auth import make_ytmusic
 
@@ -87,6 +89,8 @@ class Core:
         self.deps = deps
         self.rss = RssStore(config.state_dir)
         self.downloads = DownloadManager(config.state_dir, config.downloads_dir, deps.spawn)
+        self.sponsor = SponsorBlock(deps.http_get, config.downloads_dir)
+        self.settings = SettingsStore(config.state_dir)
         self._lock = threading.RLock()
         # Shared by every yt-dlp use, exclusive while ytdlp_update swaps it.
         self.ytdlp_lock = SharedExclusiveLock()

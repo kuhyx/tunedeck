@@ -30,6 +30,7 @@ YOUTUBE_METHODS = {
     "remove_playlist_items": {"playlist_id": "p", "video_ids": ["v"]},
     "add_history_item": {"video_id": "v"},
     "extract_audio": {"video_id": "v"},
+    "sponsor_segments": {"video_id": "v"},
     "download_start": {"source": "youtube", "video_id": "v"},
 }
 CONTRACT = {
@@ -44,6 +45,8 @@ CONTRACT = {
     "rss_unsubscribe",
     "rss_subscriptions",
     "rss_episodes",
+    "settings_get",
+    "settings_set",
 }
 
 
