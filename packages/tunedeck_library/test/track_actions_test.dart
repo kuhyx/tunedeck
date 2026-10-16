@@ -138,6 +138,42 @@ void main() {
       expect(find.text('disk full'), findsOneWidget);
     });
 
+    testWidgets('a TrackDownloader above routes the download to the app', (
+      tester,
+    ) async {
+      final started = <Track>[];
+      await tester.pumpWidget(
+        TrackDownloader(
+          start: (track) async {
+            started.add(track);
+            return const DownloadJob(
+              jobId: 'j',
+              state: JobState.queued,
+              progress: 0,
+            );
+          },
+          child: MaterialApp(
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => TextButton(
+                  onPressed: () =>
+                      downloadWithFeedback(context, _FailedJob(), _track),
+                  child: const Text('go'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('go'));
+      await tester.pump();
+      await tester.pump();
+      expect(started.single.videoId, _track.videoId);
+      expect(find.text('Downloading "T"'), findsOneWidget);
+      final w = tester.widget<TrackDownloader>(find.byType(TrackDownloader));
+      expect(w.updateShouldNotify(w), isFalse);
+    });
+
     testWidgets('failed job without message falls back', (tester) async {
       await pumpApp(
         tester,

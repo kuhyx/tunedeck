@@ -18,4 +18,5 @@ export 'src/login_screen.dart' show LoginScreen, loginStartUrl;
 export 'src/playlist_screen.dart';
 export 'src/search_screen.dart';
 export 'src/track_actions.dart' show downloadWithFeedback, showTrackActions;
+export 'src/track_downloader.dart';
 export 'src/track_tile.dart';

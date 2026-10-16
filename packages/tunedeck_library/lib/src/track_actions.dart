@@ -6,15 +6,21 @@ import 'package:flutter/material.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
 import 'package:tunedeck_library/src/add_to_playlist.dart';
 import 'package:tunedeck_library/src/feedback_text.dart';
+import 'package:tunedeck_library/src/track_downloader.dart';
 
 /// Starts a download for [track] and reports the outcome in a snackbar.
+///
+/// Goes through the app's [TrackDownloader] when there is one.
 Future<void> downloadWithFeedback(
   BuildContext context,
   Backend backend,
   Track track,
 ) async {
+  final start = TrackDownloader.maybeOf(context);
   try {
-    final job = await backend.downloadTrack(track.videoId);
+    final job = await (start != null
+        ? start(track)
+        : backend.downloadTrack(track.videoId));
     if (!context.mounted) {
       return;
     }

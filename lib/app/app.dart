@@ -37,8 +37,17 @@ class TunedeckApp extends StatelessWidget {
   /// Reads the login WebView's cookies; null where there is no login.
   final CookieReader? cookieReader;
 
+  Future<DownloadJob> _download(Track track) async =>
+      (await downloads.startTrack(track.videoId, title: track.title)).job;
+
   @override
-  Widget build(BuildContext context) => MaterialApp(
+  Widget build(BuildContext context) => TrackDownloader(
+    // Above MaterialApp so action sheets and pushed routes see it too.
+    start: _download,
+    child: _app(),
+  );
+
+  Widget _app() => MaterialApp(
     navigatorKey: navigatorKey,
     title: 'tunedeck',
     theme: buildDarkTheme(),

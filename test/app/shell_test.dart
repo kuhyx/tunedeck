@@ -139,8 +139,8 @@ void main() {
   });
 
   testWidgets('TunedeckApp themes the shell', (tester) async {
-    final backend = FakeBackend(youtubeAvailable: false);
-    final player = fakePlayer(backend, youtube: false);
+    final backend = FakeBackend();
+    final player = fakePlayer(backend);
     final downloads = DownloadsController(backend);
     addTearDown(() async {
       downloads.dispose();
@@ -159,5 +159,13 @@ void main() {
     final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
     expect(app.theme?.brightness, Brightness.dark);
     expect(find.byType(AppShell), findsOneWidget);
+
+    // Library "Download" goes through the root controller (Downloads tab).
+    final start = tester
+        .widget<TrackDownloader>(find.byType(TrackDownloader))
+        .start;
+    final job = await start(backend.tracks.first);
+    expect(job.jobId, isNotEmpty);
+    expect(downloads.jobs.single.title, 'Fake song 1');
   });
 }
