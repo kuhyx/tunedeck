@@ -13,11 +13,16 @@ Every result is a JSON object. Failures are
 
 ## Shapes
 
-- **Track** `{video_id, title, artists: [str], album?, duration_s?, thumbnail?, liked?, set_video_id?}`
+- **Track** `{video_id, title, artists: [str], artist_ids: [str?], album?, duration_s?, thumbnail?, liked?, set_video_id?, channel_id?, live?: bool}`
+  (`artist_ids` is parallel to `artists`, `null` where YouTube Music gave no id; open with `artist`.
+  `channel_id` = the uploading YouTube channel, set on every all-of-YouTube row; open with `channel`.
+  `live` = a stream that is live right now)
 - **Playlist** `{id, title, count?, thumbnail?}`
-- **Collection** `{browse_id, kind: "album"|"artist"|"playlist"|"podcast", title, subtitle?, thumbnail?}` (non-song search hits; open with `browse`)
+- **Collection** `{browse_id, kind: "album"|"artist"|"playlist"|"podcast"|"channel"|"yt_playlist", title, subtitle?, thumbnail?}` (non-song hits; `artist` opens with `artist`, `channel` with `channel`, everything else with `browse`)
+- **ArtistSection** `{key: "songs"|"albums"|"singles"|"videos"|"playlists"|"related"|"collabs", title, items: [Track], collections: [Collection], more: bool}` (`more` = `artist_section` returns a longer list than this preview)
+- **ArtistPage** `{id, name, thumbnail?, subscribers?, sections: [ArtistSection]}`
 - **Section** `{title, items: [Track]}`
-- **StreamInfo** `{url, headers: {str: str}, title, duration_s?, thumbnail?, mime?}`
+- **StreamInfo** `{url, headers: {str: str}, title, duration_s?, thumbnail?, mime?, live?: bool, source?: "innertube"|"ytdlp"}` (`live` = HLS manifest of a running stream; `source` = which extractor answered, for latency logs)
 - **Feed** `{url, title, author?, artwork?}`
 - **Episode** `{guid, feed_url, title, published?, duration_s?, audio_url, mime?}` (`published` ISO-8601)
 - **LocalTrack** `{path, title, artist?, album?, duration_s?, source: "youtube"|"rss"|"local", video_id?, guid?}` (`local` = any audio file found in the downloads dir that the core did not download itself; `video_id` set for YouTube downloads, `guid` = the episode guid for RSS ones, so the app can find the local copy of what it plays)
@@ -38,8 +43,11 @@ Every result is a JSON object. Failures are
 | `auth_set_cookies` | `{cookies: str}` (Cookie header form) | `{logged_in: bool, account_name?}` |
 | `auth_logout` | — | `{}` |
 | `search_music` | `{query, filter: "songs"\|"albums"\|"artists"\|"playlists"\|"podcasts"}` | `{items: [Track], collections: [Collection]}` (songs → items; other filters → collections) |
-| `browse` | `{browse_id, kind}` | `{title, items: [Track]}` (album tracks, artist top songs, playlist tracks, podcast episodes) |
-| `search_youtube` | `{query}` | `{items: [Track]}` |
+| `browse` | `{browse_id, kind}` | `{title, items: [Track]}` (album tracks, artist top songs, playlist tracks, podcast episodes, `yt_playlist` = every video of a YouTube playlist) |
+| `artist` | `{artist_id}` | `ArtistPage` (shelf previews; `collabs` is always present, empty, `more: true`) |
+| `artist_section` | `{artist_id, section}` (an ArtistSection key) | `{items: [Track], collections: [Collection]}` (the whole list) |
+| `channel` | `{channel_id, tab: "videos"\|"live"\|"playlists", page?: int}` (page 0-based, 50 per page) | `{title, items: [Track], collections: [Collection], next_page?: int}` (videos/live → items newest first, live-now first; playlists → `yt_playlist` collections) |
+| `search_youtube` | `{query, filter?: "videos"\|"channels"\|"playlists"}` (default `videos`) | `{items: [Track], collections: [Collection]}` (videos → items; channels → `channel`, playlists → `yt_playlist` collections) |
 | `home` | — | `{sections: [Section]}` |
 | `liked_songs` | `{limit?}` | `{items: [Track]}` |
 | `library_playlists` | — | `{items: [Playlist]}` |
@@ -61,6 +69,17 @@ Every result is a JSON object. Failures are
 | `sponsor_segments` | `{video_id}` | `{segments: [Segment]}` |
 | `settings_get` | — | `Settings` |
 | `settings_set` | any subset of `Settings` (`sponsor_categories` may be partial) | `Settings` |
+
+`artist_section` lists: `songs` = the artist's whole "Songs" playlist,
+`albums`/`singles` = `get_artist_albums` without a limit, `videos` = the
+whole videos playlist, `playlists`/`related` = the page's shelf, `collabs` =
+tracks crediting `artist_id` together with at least one other artist, from
+the songs list plus a songs search on the artist's name (deduped by
+`video_id`). An unknown artist/channel is `not_found`.
+
+`extract_audio` tries a direct InnerTube `/player` request first and falls
+back to yt-dlp when that yields no playable audio URL; a live video answers
+its HLS manifest with `live: true`.
 
 When `youtube_available` is false, every YouTube/ytmusic method returns
 `youtube_unavailable` without touching the network. On Android the host

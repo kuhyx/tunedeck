@@ -8,7 +8,7 @@ from ytmusicapi.exceptions import YTMusicServerError
 from ytmusicapi.models.content.enums import LikeStatus
 
 from tunedeck_core import params as p
-from tunedeck_core import shapes
+from tunedeck_core import shapes, youtube
 from tunedeck_core.core import Core
 from tunedeck_core.errors import ExtractFailed, NetworkError, NotFound, NotLoggedIn
 
@@ -112,10 +112,13 @@ BROWSERS = {"album": _album, "artist": _artist, "playlist": _playlist, "podcast"
 
 
 def browse(core: Core, params: p.Params) -> JsonDict:
-    """Open a Collection: album tracks, artist top songs, playlist tracks, episodes."""
+    """Open a Collection: album/artist/playlist tracks, episodes, a YouTube playlist."""
     browse_id = p.req_str(params, "browse_id")
-    opener = BROWSERS[p.choice(params, "kind", BROWSERS)]
-    title, items = opener(core.client(), browse_id)
+    kind = p.choice(params, "kind", (*BROWSERS, "yt_playlist"))
+    if kind == "yt_playlist":  # all of YouTube: yt-dlp, no YouTube Music client
+        title, items = youtube.browse_playlist(core, browse_id)
+    else:
+        title, items = BROWSERS[kind](core.client(), browse_id)
     return {"title": title, "items": items}
 
 
