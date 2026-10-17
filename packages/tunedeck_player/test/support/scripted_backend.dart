@@ -26,6 +26,9 @@ class ScriptedBackend extends FakeBackend {
   /// When set, [sponsorSegments] waits for it before answering.
   Future<void>? segmentsGate;
 
+  /// When set, [extractAudio] waits for it before answering (a slow resolve).
+  Future<void>? extractGate;
+
   @override
   Future<List<SponsorSegment>> sponsorSegments(String videoId) async {
     segmentCalls.add(videoId);
@@ -36,6 +39,7 @@ class ScriptedBackend extends FakeBackend {
   @override
   Future<StreamInfo> extractAudio(String videoId) async {
     extracted.add(videoId);
+    if (extractGate case final gate?) await gate;
     if (extractFailures.isNotEmpty) throw extractFailures.removeAt(0);
     final info = await super.extractAudio(videoId);
     return StreamInfo(

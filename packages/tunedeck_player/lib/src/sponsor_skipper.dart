@@ -30,6 +30,7 @@ class SponsorSkipper extends ChangeNotifier {
     _subs = [
       _handler.mediaItem.listen((_) => _onItem()),
       _handler.positionStream.listen(_onPosition),
+      _handler.playbackState.listen((_) => _onResolved()),
     ];
   }
 
@@ -44,6 +45,7 @@ class SponsorSkipper extends ChangeNotifier {
   int _token = 0;
   bool _asked = false;
   bool _muted = false;
+  bool _wasResolving = false;
   List<SponsorSegment> _all = const [];
 
   /// Skipped and not yet left (a lagging tick must not skip twice). Only
@@ -110,6 +112,14 @@ class SponsorSkipper extends ChangeNotifier {
     await _handler.seek(event.segment.start);
   }
 
+  /// Segments that arrived while the item resolved apply at once when it
+  /// has opened, without waiting for the next position tick.
+  void _onResolved() {
+    final resolving = _handler.resolving;
+    if (_wasResolving && !resolving) _onPosition(_handler.position);
+    _wasResolving = resolving;
+  }
+
   void _onItem() {
     final item = _handler.currentItem;
     if (identical(item, _item)) return;
@@ -148,6 +158,9 @@ class SponsorSkipper extends ChangeNotifier {
 
   void _onPosition(Duration at) {
     _maybeAsk();
+    // While the new item resolves, the previous source keeps playing: its
+    // playhead says nothing about the new item's segments.
+    if (_handler.resolving) return;
     var mute = false;
     for (final s in segments) {
       if (!s.category.autoSkip || _suppressed.contains(s)) continue;

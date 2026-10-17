@@ -73,6 +73,10 @@ abstract class _HandlerCore extends BaseAudioHandler {
   /// Current playhead.
   Duration get position => _engine.position;
 
+  /// Whether the current item's source is still being resolved / opened; the
+  /// engine's playhead then still belongs to the previous item.
+  bool get resolving => _loading;
+
   /// Playback failures for the UI to surface.
   Stream<PlayerError> get errors => _errors.stream;
 
