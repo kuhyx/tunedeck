@@ -190,3 +190,50 @@ flutter build apk --debug                 # Android (watch the 60 s action cap)
   screen-off *streaming* is only exercised by a not-yet-downloaded track.
 - **SnackBars with an action persist by default** in Flutter 3.47:
   "Skipped Sponsor · Undo" needs `persist: false` or it never goes away.
+
+## Findings (playback latency, 2026-10-17)
+
+- **Where the 20 s went** (emulator-5584, `scripts/latency_report.sh`, 5 cold
+  taps, yt-dlp only): tap -> audible p50 8.5 s = `extract_audio` 6.4-7.5 s +
+  ExoPlayer open 1.3-1.9 s; a prefetched URL still took 1.4-1.6 s (the open,
+  not the extraction); a downloaded track 150-184 ms. The phone's yt-dlp is
+  ~3x slower than the emulator's, hence the ~20 s seen there.
+- **InnerTube client: `visionos`, then `android_vr`.** Read from yt-dlp
+  master's `INNERTUBE_CLIENTS` (2026.10.10): `visionos` is its own JS-less
+  default (`_DEFAULT_JSLESS_CLIENTS`) and has no GVS PO-token policy;
+  `android_vr` (1.65.10) also returned plain URLs that played, despite the
+  comment about 403s since 2026.08.17. Probed from the emulator: `ios` (no
+  plain URL), `mweb`/`tv`/`tv_*` (UNPLAYABLE "page needs to be reloaded"),
+  `web_embedded`/`web_safari` (unavailable), `web_creator` (LOGIN_REQUIRED).
+  Client definitions come from the loaded yt-dlp when its youtube extractor is
+  imported, else the pinned copy in `innertube_clients.py`. A response is used
+  only with playability OK and a plain `url` without an `n` param (those are
+  throttled without JS); live = `hlsManifestUrl`. Everything else falls back to
+  yt-dlp. URLs need the client's own User-Agent (returned in `headers`);
+  verified by `check_android_host.sh extract` (HTTP 206), a 30 s play, and a
+  seek to 2:00.
+- **A request with no visitor id is bot-checked** ("Sign in to confirm you're
+  not a bot"); its answer carries a `visitorData`, and the same request sent
+  as that visitor is accepted. The core serialises the first request and
+  retries it once with the visitor id; a second bot check or HTTP 429 pauses
+  InnerTube for 5 minutes (prefetch then fails at once, a tap goes to yt-dlp).
+- **ExoPlayer, not the network, was the floor.** The default load control
+  waits for 2.5 s of audio before it starts; 250 ms (`JustAudioEngine.fastStart`)
+  cut the open from ~1.4 s to ~0.5 s. Prefetched streams are additionally
+  opened in up to three paused players (`JustAudioEngine.preload`); a tap
+  swaps one in. A pre-connect from Kotlin to the stream host (shared
+  HttpURLConnection pool) did not help and was dropped.
+- **Result, emulator-5584, debug APK, auto_download off** (5 cold / 6
+  prefetched / 5 local taps): cold p50 600 ms (p90 635), prefetched p50 1 ms
+  (rows visible >= 3 s before the tap; sooner, the tap waits for the paused
+  player to finish opening), local p50 29 ms. "Audible" = first playhead tick
+  that advanced while playing, back-dated by the advance; it excludes the
+  AudioTrack output latency (tens of ms). Extraction itself: InnerTube p50
+  60 ms, yt-dlp 6-7 s.
+- **Rate-limit budget** (all in `StreamPrefetcher`): only shown rows get a
+  speculative request, fast path only; first 3 of a batch, <= 2 in flight,
+  <= 15 starts per 5 min, each id once per 5 h, a failed id rests 10 min,
+  every speculative start pauses 5 min after 429 / bot check; the next queue
+  item is prefetched with the full (yt-dlp fallback) path as before.
+- `latency.jsonl` lives in `files/` (read with `run-as`, debug builds) and in
+  `/sdcard/Android/data/<pkg>/files/` (readable on release builds too).

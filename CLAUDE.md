@@ -29,4 +29,7 @@ newest yt-dlp `master` build. Remote: `github.com/kuhyx/tunedeck` (private).
 - build: `flutter build apk --debug`
 - device-check: `scripts/check_android_host.sh` (core bridge) and
   `scripts/check_android_e2e.sh <phase>` (UI flows, debug APK)
+- latency: `scripts/latency_report.sh [-s serial]` (count/p50/p90 per source from
+  the app's `latency.jsonl`; exit 1 when a target is missed) after
+  `scripts/check_latency.sh cold|prefetched|download|local <ids>` drives plays
 - web-check: `flutter build web && scripts/check_web_desktop.sh` (Xvfb only)

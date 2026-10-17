@@ -13,8 +13,9 @@
 # 1000 ms, prefetched p50 < 300 ms, local p50 < 100 ms. A source with no
 # samples is "n/a" and does not fail (use --strict to fail it).
 #
-# `run-as` needs a debuggable build (debug APK); a release build is refused
-# by Android and this script says so.
+# The log has two copies: the private files/ one (read with `run-as`, debug
+# builds only) and /sdcard/Android/data/<pkg>/files/ (readable on a release
+# build too); the script tries run-as first, then the external copy.
 #
 # Usage: scripts/latency_report.sh [-s serial] [-f file.jsonl] [--since MS]
 #                                  [--clear] [--strict]
@@ -29,6 +30,7 @@ set -euo pipefail
 
 readonly PKG="com.kuhy.tunedeck"
 readonly LOG="files/latency.jsonl"
+readonly EXTERNAL_LOG="/sdcard/Android/data/$PKG/files/latency.jsonl"
 readonly COLD_MS=1000
 readonly PREFETCHED_MS=300
 readonly LOCAL_MS=100
@@ -65,20 +67,20 @@ adb_() {
 pull_log() {
     local out
     command -v adb >/dev/null 2>&1 || { echo "error: adb not installed" >&2; exit 2; }
-    if ! out="$(adb_ exec-out run-as "$PKG" cat "$LOG" 2>&1)"; then
-        if grep -qi 'not debuggable\|not an application\|unknown package' <<<"$out"; then
-            echo "error: run-as refused: $PKG is a release build on this device" \
-                "(install the debug APK, or read logcat: adb logcat -s tunedeck.latency)" >&2
-        else
-            echo "error: cannot read $LOG on the device: $out" >&2
-        fi
+    if out="$(adb_ exec-out run-as "$PKG" cat "$LOG" 2>/dev/null)" && [[ -n "$out" ]]; then
+        printf '%s\n' "$out"
+    elif out="$(adb_ exec-out cat "$EXTERNAL_LOG" 2>&1)" && ! grep -q 'No such file' <<<"$out"; then
+        printf '%s\n' "$out"
+    else
+        echo "error: no latency log on the device (run-as refused or file missing:" \
+            "$PKG release build? try: adb logcat -s tunedeck.latency): $out" >&2
         exit 2
     fi
-    printf '%s\n' "$out"
 }
 
 if ((clear)); then
-    adb_ shell "run-as $PKG sh -c ': > $LOG'"
+    adb_ shell "run-as $PKG sh -c ': > $LOG'" 2>/dev/null || true
+    adb_ shell ": > $EXTERNAL_LOG" 2>/dev/null || true
     echo "cleared $LOG"
     exit 0
 fi
@@ -101,7 +103,7 @@ stats() {
 
 total="$(jq -s 'length' "$records")"
 if ((total == 0)); then
-    echo "no latency records${file:+ in $file}${since:+ since $since}" >&2
+    echo "no latency records${file:+ in $file}$( ((since)) && echo " since $since")" >&2
     exit 2
 fi
 
