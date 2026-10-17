@@ -7,7 +7,7 @@ import 'package:tunedeck_backend/tunedeck_backend.dart';
 
 /// Whether a failure looks like YouTube pushing back (429, bot check).
 final RegExp _rateLimited = RegExp(
-  '429|too many requests|rate.?limit|sign in to confirm|not a bot',
+  '429|too many requests|rate.?limit|sign in to confirm(?! your age)|not a bot',
   caseSensitive: false,
 );
 

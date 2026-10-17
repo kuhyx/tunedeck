@@ -197,6 +197,21 @@ def test_rate_limit_pauses_all_requests_then_recovers(world: World, answer: Any)
     assert tube.extract("c")["source"] == "innertube"
 
 
+def test_age_gate_is_a_miss_not_a_rate_limit(world: World) -> None:
+    gate = {"status": "LOGIN_REQUIRED", "reason": "Sign in to confirm your age"}
+    tube, _ = _tube(world, _answer(playabilityStatus=gate))
+    with pytest.raises(FastPathMiss):
+        tube.extract("a")
+    assert not tube.cooling_down()  # one restricted video must not pause the rest
+
+
+def test_live_without_hls_is_a_miss(world: World) -> None:
+    answer = _answer(videoDetails={"title": "L", "isLive": True})  # adaptive formats only
+    tube, _ = _tube(world, answer)
+    with pytest.raises(FastPathMiss, match="live without an HLS"):
+        tube.extract("live")
+
+
 def test_no_clients_configured(world: World) -> None:
     tube, _ = _tube(world, _answer())
     with pytest.raises(FastPathMiss):

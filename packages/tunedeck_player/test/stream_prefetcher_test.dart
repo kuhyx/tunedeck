@@ -107,8 +107,11 @@ void main() {
   test('a bot check from a user-initiated extraction pauses too', () {
     pf.noteFailure(Exception('Sign in to confirm you are not a bot'));
     expect(pf.paused, isTrue);
-    pf.noteFailure(Exception('HTTP 404'));
     now = now.add(const Duration(minutes: 6));
+    expect(pf.paused, isFalse);
+    // An age gate hits one video, not the whole session.
+    pf.noteFailure(Exception('Sign in to confirm your age'));
+    pf.noteFailure(Exception('HTTP 404'));
     expect(pf.paused, isFalse);
   });
 

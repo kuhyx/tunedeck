@@ -9,8 +9,9 @@
 #                       extracted it plus SETTLE_S (3), then tap play
 #   download <id>...    download the ids (wait for the files)
 #   local <id>...       restart the app (re-index), tap play on downloaded ids
-#   settings            auto_download off (so measuring plays start no
-#                       background yt-dlp download); restore: settings on
+#   settings [off|on]   auto_download off (so measuring plays start no
+#                       background yt-dlp download) and restart the app;
+#                       restore with `settings on`
 # Each play finishes when the player reports a moving playhead; read the
 # numbers with scripts/latency_report.sh -s "$ANDROID_SERIAL".
 #
@@ -126,7 +127,11 @@ phase_settings() {
     local flag=false
     [[ "${1:-off}" == on ]] && flag=true
     no_error "$(selftest settings_set "{\"auto_download\":$flag}" lat_settings)" settings_set
-    echo "auto_download=$flag"
+    # The app reads settings once at start-up: restart so AutoDownloader sees it.
+    adb_ shell am force-stop "$PKG"
+    foreground
+    sleep 3
+    echo "auto_download=$flag (app restarted)"
 }
 
 main() {

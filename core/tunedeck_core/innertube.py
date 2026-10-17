@@ -23,6 +23,7 @@ from tunedeck_core.innertube_clients import DEFAULT_CLIENTS, Client, client_for
 PLAYER_URL = "https://www.youtube.com/youtubei/v1/player?prettyPrint=false"
 COOLDOWN_S = 300.0
 BOT_MARKERS = ("not a bot", "sign in to confirm", "unusual traffic")
+AGE_GATE = "confirm your age"
 
 HttpPost = Callable[[str, Mapping[str, Any], Mapping[str, str]], Mapping[str, Any]]
 
@@ -37,7 +38,8 @@ class RateLimited(ExtractFailed):
 
 def _is_bot_check(status: Mapping[str, Any]) -> bool:
     reason = f"{status.get('reason', '')} {status.get('messages', '')}".lower()
-    return any(marker in reason for marker in BOT_MARKERS)
+    # "Sign in to confirm your age" is an age gate for one video, not a block.
+    return AGE_GATE not in reason and any(marker in reason for marker in BOT_MARKERS)
 
 
 def _pick(formats: list[Mapping[str, Any]]) -> Mapping[str, Any] | None:
@@ -174,7 +176,10 @@ class Innertube:
             "thumbnail": _thumbnail(details),
             "source": "innertube",
         }
-        if details.get("isLive") and streaming.get("hlsManifestUrl"):
+        if details.get("isLive"):
+            if not streaming.get("hlsManifestUrl"):
+                msg = f"innertube {client.name}: live without an HLS manifest"
+                raise FastPathMiss(msg)
             return {
                 **info,
                 "url": streaming["hlsManifestUrl"],
