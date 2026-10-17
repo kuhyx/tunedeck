@@ -23,6 +23,7 @@ class LocalLibrary {
 
   int _seen;
   late Future<void> _ready;
+  bool _loaded = false;
   Map<String, LocalTrack> _byVideo = const {};
   Map<String, LocalTrack> _byGuid = const {};
 
@@ -48,6 +49,7 @@ class LocalLibrary {
       for (final f in files)
         if (f.guid case final String g) g: f,
     };
+    _loaded = true;
   }
 
   /// Whether a download of [videoId] is on disk (as of the last load).
@@ -56,9 +58,12 @@ class LocalLibrary {
   /// Whether a download of episode [guid] is on disk.
   bool hasEpisode(String guid) => _byGuid.containsKey(guid);
 
-  /// The local copy of a video or episode, once the index has loaded.
+  /// The local copy of a video or episode. Waits for the very first load
+  /// only; a reload after a finished download (a tree walk in the core,
+  /// seconds under load) never delays a lookup, which answers from the
+  /// previous index, so tapping a downloaded track starts at once.
   Future<LocalTrack?> copyFor({String? videoId, String? guid}) async {
-    await _ready;
+    if (!_loaded) await _ready;
     return _byVideo[videoId] ?? _byGuid[guid];
   }
 

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
 import 'package:tunedeck_local/tunedeck_local.dart';
@@ -18,6 +20,21 @@ class _FailingSettings extends ScriptedBackend {
     Map<SponsorCategory, bool>? categories,
   }) async => throw netError;
 }
+
+/// `downloads_list` that waits for [gate] while one is set.
+class _SlowList extends ScriptedBackend {
+  _SlowList({super.script});
+
+  Completer<void>? gate;
+
+  @override
+  Future<List<LocalTrack>> downloadsList() async {
+    await gate?.future;
+    return super.downloadsList();
+  }
+}
+
+typedef TrackSnapshot = (LocalTrack?,);
 
 const _yt = LocalTrack(
   path: '/m/v1.m4a',
@@ -89,6 +106,25 @@ void main() {
       expect(lib.hasVideo('v1'), isTrue);
       lib.dispose();
       expect(dl.hasListeners, isFalse);
+      dl.dispose();
+    });
+
+    testWidgets('a reload in progress never delays a lookup', (tester) async {
+      final b = _SlowList(script: [doneJob])..files.add(_yt);
+      final dl = DownloadsController(b);
+      final lib = LocalLibrary(b, dl);
+      expect(await lib.copyFor(videoId: 'v1'), same(_yt)); // first load
+      b.gate = Completer<void>();
+      await dl.startTrack('v1');
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump();
+      TrackSnapshot? answer;
+      unawaited(lib.copyFor(videoId: 'v1').then((c) => answer = (c,)));
+      await tester.pump();
+      expect(answer?.$1, same(_yt)); // the old index, not the pending reload
+      b.gate!.complete();
+      await tester.pump();
+      lib.dispose();
       dl.dispose();
     });
 
