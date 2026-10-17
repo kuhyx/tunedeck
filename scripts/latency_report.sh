@@ -67,7 +67,9 @@ adb_() {
 pull_log() {
     local out
     command -v adb >/dev/null 2>&1 || { echo "error: adb not installed" >&2; exit 2; }
-    if out="$(adb_ exec-out run-as "$PKG" cat "$LOG" 2>/dev/null)" && [[ -n "$out" ]]; then
+    # exec-out exits 0 even when run-as refuses (release build) and prints the
+    # refusal on stdout, so only a JSON first line counts as the log.
+    if out="$(adb_ exec-out run-as "$PKG" cat "$LOG" 2>/dev/null)" && [[ "$out" == "{"* ]]; then
         printf '%s\n' "$out"
     elif out="$(adb_ exec-out cat "$EXTERNAL_LOG" 2>&1)" && ! grep -q 'No such file' <<<"$out"; then
         printf '%s\n' "$out"
