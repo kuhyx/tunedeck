@@ -160,6 +160,12 @@ void main() {
     await configureMusicSession();
     expect(calls.map((m) => m.method), contains('setConfiguration'));
   });
+
+  test('a shown row is handed to the player for prefetch', () async {
+    c.trackShown(backend.tracks[3]);
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+    expect(backend.extracted, ['fake-4']);
+  });
 }
 
 class _BrokenCaps extends FakeBackend {

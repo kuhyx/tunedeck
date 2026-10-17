@@ -14,6 +14,7 @@ abstract class _HandlerCore extends BaseAudioHandler {
     AudioEngine engine, {
     required LocalUrlFor localUrlFor,
     LocalCopyFor? localCopyFor,
+    this._latency,
     Random? random,
     Duration historyThreshold = const Duration(seconds: 30),
   }) : _backend = backend,
@@ -22,15 +23,17 @@ abstract class _HandlerCore extends BaseAudioHandler {
          backend,
          localUrlFor,
          localCopyFor: localCopyFor,
+         preload: (uri, headers) => engine.preload(uri, headers: headers),
        ),
        _order = PlayOrder(random: random) {
     _history = HistoryTracker(_reportHistory, threshold: historyThreshold);
     _subs = [
       _engine.stateStream.listen(_onState),
       _engine.playingStream.listen((_) => _broadcast()),
-      _engine.positionStream.listen(
-        (p) => _history.onPosition(p, playing: _engine.playing),
-      ),
+      _engine.positionStream.listen((p) {
+        _history.onPosition(p, playing: _engine.playing);
+        _trace?.onPosition(p, playing: _engine.playing);
+      }),
       _engine.errorStream.listen(_onEngineError),
     ];
     _broadcast();
@@ -40,6 +43,8 @@ abstract class _HandlerCore extends BaseAudioHandler {
   final AudioEngine _engine;
   final SourceResolver _resolver;
   final PlayOrder _order;
+  final LatencySink? _latency;
+  PlayTrace? _trace;
   late final HistoryTracker _history;
   late final List<StreamSubscription<Object?>> _subs;
   final _errors = StreamController<PlayerError>.broadcast();
@@ -85,9 +90,19 @@ abstract class _HandlerCore extends BaseAudioHandler {
     required bool play,
     Duration? at,
     bool retry = false,
+    String trigger = 'tap',
   }) async {
     final token = ++_token;
     final item = _items[index];
+    final sink = _latency;
+    final trace = _trace = play && sink != null
+        ? PlayTrace(
+            item,
+            retry ? 'retry' : trigger,
+            sink,
+            start: at ?? Duration.zero,
+          )
+        : null;
     _index = index;
     _ready = false;
     _order.moveTo(index);
@@ -99,10 +114,11 @@ abstract class _HandlerCore extends BaseAudioHandler {
     _loading = true;
     _broadcast();
     try {
-      await _open(item, token, play: play, at: at, fresh: retry);
+      await _open(item, token, trace, play: play, at: at, fresh: retry);
     } on _SourceError catch (e) {
       if (token == _token) await _recover(index, e.error, at: at);
     } on Object catch (e) {
+      trace?.failed(e);
       if (token == _token) await _fail(item, e);
     } finally {
       if (token == _token) {
@@ -114,20 +130,24 @@ abstract class _HandlerCore extends BaseAudioHandler {
 
   Future<void> _open(
     QueueItem item,
-    int token, {
+    int token,
+    PlayTrace? trace, {
     required bool play,
     Duration? at,
     bool fresh = false,
   }) async {
     final src = await _resolver.resolve(item, fresh: fresh);
     if (token != _token) return;
+    trace?.resolved(src.label);
     final Duration? length;
     try {
       length = await _engine.setSource(src.uri, headers: src.headers);
     } on Object catch (e) {
+      trace?.failed(e);
       throw _SourceError(e);
     }
     if (token != _token) return;
+    trace?.opened();
     if (length != null) mediaItem.add(item.toMediaItem(duration: length));
     if (at != null) await _engine.seek(at);
     _failStreak = 0;
@@ -160,7 +180,7 @@ abstract class _HandlerCore extends BaseAudioHandler {
       await _engine.stop();
       return;
     }
-    await _load(next, play: true);
+    await _load(next, play: true, trigger: 'auto');
   }
 
   void _onEngineError(Object error) {
@@ -183,7 +203,7 @@ abstract class _HandlerCore extends BaseAudioHandler {
       return await play();
     }
     final next = _order.next(wrap: _repeat != AudioServiceRepeatMode.none);
-    if (next != null) return await _load(next, play: true);
+    if (next != null) return await _load(next, play: true, trigger: 'auto');
     await _engine.pause();
     await _engine.seek(Duration.zero);
   }
@@ -219,6 +239,7 @@ abstract class _HandlerCore extends BaseAudioHandler {
     for (final s in _subs) {
       await s.cancel();
     }
+    _resolver.dispose();
     await _errors.close();
     await _engine.dispose();
   }

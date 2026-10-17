@@ -14,30 +14,90 @@ EngineState _map(ProcessingState s) => switch (s) {
   ProcessingState.completed => EngineState.completed,
 };
 
-/// Pass-through adapter over one [AudioPlayer].
+/// A paused player that is already opening (or has opened) a source.
+typedef _Prepared = ({AudioPlayer player, Future<Duration?> loaded});
+
+/// Adapter over just_audio. Besides the playing [AudioPlayer] it keeps a few
+/// *prepared* players (prefetched streams, opened and buffered while paused):
+/// [setSource] of such a URI swaps the prepared player in instead of opening
+/// the network connection, parsing the header and filling the buffer then.
 class JustAudioEngine implements AudioEngine {
   /// Wraps [player], or a new one that sends headers natively.
   ///
   /// `useProxyForRequestHeaders: false` makes ExoPlayer send yt-dlp's headers
   /// itself, so Android needs no cleartext-to-localhost exception. Web cannot
   /// send custom headers at all; YouTube is hidden there (desktop host).
-  new({AudioPlayer? player})
-    : _player = player ?? AudioPlayer(useProxyForRequestHeaders: false);
+  /// [newPlayer] builds the prepared ones (tests inject their own).
+  new({AudioPlayer? player, AudioPlayer Function()? newPlayer})
+    : _newPlayer = newPlayer ?? _fastPlayer,
+      _player = player ?? (newPlayer ?? _fastPlayer)() {
+    _bind();
+  }
 
-  final AudioPlayer _player;
+  /// Prepared players kept at once (each holds a decoder and a buffer).
+  static const int maxPrepared = 3;
+
+  /// Start-up-first buffering: ExoPlayer starts after 250 ms of audio instead
+  /// of its 2.5 s default; a stall still refills 3 s before resuming.
+  static const AudioLoadConfiguration fastStart = AudioLoadConfiguration(
+    androidLoadControl: AndroidLoadControl(
+      minBufferDuration: Duration(seconds: 30),
+      maxBufferDuration: Duration(seconds: 60),
+      bufferForPlaybackDuration: Duration(milliseconds: 250),
+      bufferForPlaybackAfterRebufferDuration: Duration(seconds: 3),
+    ),
+  );
+
+  static AudioPlayer _fastPlayer() => AudioPlayer(
+    useProxyForRequestHeaders: false,
+    audioLoadConfiguration: fastStart,
+  );
+
+  final AudioPlayer Function() _newPlayer;
+  AudioPlayer _player;
+  List<StreamSubscription<Object?>> _subs = const [];
+  double _volume = 1;
+  final Map<String, _Prepared> _prepared = {};
+  // First listener gets the current value, as just_audio's own streams do.
+  late final StreamController<EngineState> _state = StreamController.broadcast(
+    sync: true,
+    onListen: () => _state.add(_map(_player.processingState)),
+  );
+  late final StreamController<bool> _playing = StreamController.broadcast(
+    sync: true,
+    onListen: () => _playing.add(_player.playing),
+  );
+  final _position = StreamController<Duration>.broadcast(sync: true);
+  final _errors = StreamController<Object>.broadcast(sync: true);
+
+  void _bind() {
+    final p = _player;
+    _subs = [
+      p.processingStateStream.map(_map).listen(_state.add),
+      p.playingStream.listen(_playing.add),
+      p.positionStream.listen(_position.add),
+      p.errorStream.listen(_errors.add),
+    ];
+  }
+
+  Future<void> _unbind() async {
+    for (final s in _subs) {
+      await s.cancel();
+    }
+    _subs = const [];
+  }
 
   @override
-  Stream<EngineState> get stateStream =>
-      _player.processingStateStream.map(_map);
+  Stream<EngineState> get stateStream => _state.stream;
 
   @override
-  Stream<bool> get playingStream => _player.playingStream;
+  Stream<bool> get playingStream => _playing.stream;
 
   @override
-  Stream<Duration> get positionStream => _player.positionStream;
+  Stream<Duration> get positionStream => _position.stream;
 
   @override
-  Stream<Object> get errorStream => _player.errorStream;
+  Stream<Object> get errorStream => _errors.stream;
 
   @override
   Duration get position => _player.position;
@@ -45,13 +105,55 @@ class JustAudioEngine implements AudioEngine {
   @override
   bool get playing => _player.playing;
 
+  static AudioSource _source(Uri uri, Map<String, String> headers) =>
+      AudioSource.uri(uri, headers: headers.isEmpty ? null : headers);
+
+  @override
+  void preload(Uri uri, {Map<String, String> headers = const {}}) {
+    final key = '$uri';
+    if (_prepared.containsKey(key)) return;
+    final player = _newPlayer();
+    final loaded = player.setAudioSource(_source(uri, headers));
+    _prepared[key] = (player: player, loaded: loaded);
+    while (_prepared.length > maxPrepared) {
+      unawaited(_prepared.remove(_prepared.keys.first)!.player.dispose());
+    }
+    unawaited(
+      loaded.then<void>(
+        (_) {},
+        onError: (Object _) {
+          if (identical(_prepared[key]?.loaded, loaded)) _prepared.remove(key);
+          unawaited(player.dispose());
+        },
+      ),
+    );
+  }
+
   @override
   Future<Duration?> setSource(
     Uri uri, {
     Map<String, String> headers = const {},
-  }) => _player.setAudioSource(
-    AudioSource.uri(uri, headers: headers.isEmpty ? null : headers),
-  );
+  }) async {
+    if (_prepared.remove('$uri') case final _Prepared prepared) {
+      try {
+        final length = await prepared.loaded;
+        await _swapTo(prepared.player);
+        return length;
+      } on Object {
+        // The prepared copy failed after all: open it the normal way.
+      }
+    }
+    return await _player.setAudioSource(_source(uri, headers));
+  }
+
+  Future<void> _swapTo(AudioPlayer next) async {
+    final old = _player;
+    await _unbind();
+    _player = next;
+    if (_volume != 1) await next.setVolume(_volume);
+    _bind();
+    unawaited(old.dispose());
+  }
 
   @override
   Future<void> play() async {
@@ -66,11 +168,27 @@ class JustAudioEngine implements AudioEngine {
   Future<void> seek(Duration position) => _player.seek(position);
 
   @override
-  Future<void> setVolume(double volume) => _player.setVolume(volume);
+  Future<void> setVolume(double volume) {
+    _volume = volume;
+    return _player.setVolume(volume);
+  }
 
   @override
   Future<void> stop() => _player.stop();
 
   @override
-  Future<void> dispose() => _player.dispose();
+  Future<void> dispose() async {
+    await _unbind();
+    for (final p in _prepared.values) {
+      unawaited(p.player.dispose());
+    }
+    _prepared.clear();
+    await _player.dispose();
+    await Future.wait([
+      _state.close(),
+      _playing.close(),
+      _position.close(),
+      _errors.close(),
+    ]);
+  }
 }

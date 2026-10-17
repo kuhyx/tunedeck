@@ -41,6 +41,36 @@ void main() {
     expect(handler.playbackState.value.queueIndex, 1);
   });
 
+  test('a prefetched stream is also prepared in the engine', () async {
+    await handler.setItems(yt(2));
+    await pumpEventQueue();
+    expect(engine.preloads.map((u) => u.path), [endsWith('fake-2.m4a')]);
+  });
+
+  test('a shown row is warmed (fast path), a downloaded one is not', () async {
+    final copies = {'yt:${backend.tracks[1].videoId}': true};
+    final h = TunedeckAudioHandler(
+      backend,
+      FakeEngine(),
+      localUrlFor: (t) => Uri.file(t.path),
+      localCopyFor: (item) async => copies[item.id] == null
+          ? null
+          : const LocalTrack(
+              path: '/m/x.m4a',
+              title: 'x',
+              source: TrackSource.youtube,
+            ),
+    );
+    addTearDown(h.dispose);
+    h
+      ..trackShown(backend.tracks[0])
+      ..trackShown(backend.tracks[1]);
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+    expect(backend.extracted, ['fake-1']);
+    expect(backend.extractModes, [ExtractMode.fast]);
+    await pumpEventQueue();
+  });
+
   test('a prefetched stream the engine rejects is extracted again', () async {
     await handler.setItems(yt(2));
     await pumpEventQueue();
@@ -144,14 +174,23 @@ void main() {
       },
     );
 
-    test('only the newest prefetches are kept', () async {
+    test('prefetches are all kept; two run at a time', () async {
       resolver
         ..prefetch(item(0))
         ..prefetch(item(1))
         ..prefetch(item(2));
+      expect(backend.extracted, ['fake-1', 'fake-2']);
       await pumpEventQueue();
-      expect((await resolver.resolve(item(0))).uri.query, 'n=4');
-      expect((await resolver.resolve(item(2))).uri.query, 'n=3');
+      expect(backend.extracted, ['fake-1', 'fake-2', 'fake-3']);
+      expect(
+        (await resolver.resolve(item(0))).uri.path,
+        endsWith('fake-1.m4a'),
+      );
+      expect(
+        (await resolver.resolve(item(2))).uri.path,
+        endsWith('fake-3.m4a'),
+      );
+      expect(backend.extracted, hasLength(3));
     });
   });
 }
@@ -161,10 +200,13 @@ class _Gated extends ScriptedBackend {
   Completer<void>? gate = Completer<void>();
 
   @override
-  Future<StreamInfo> extractAudio(String videoId) async {
+  Future<StreamInfo> extractAudio(
+    String videoId, {
+    ExtractMode mode = ExtractMode.auto,
+  }) async {
     final wait = gate;
     gate = null;
-    final info = await super.extractAudio(videoId);
+    final info = await super.extractAudio(videoId, mode: mode);
     if (wait != null) await wait.future;
     return info;
   }

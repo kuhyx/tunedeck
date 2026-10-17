@@ -47,6 +47,10 @@ abstract interface class AudioEngine {
     Map<String, String> headers = const {},
   });
 
+  /// Prepares [uri] in the background (paused) so a later [setSource] of the
+  /// same [uri] opens at once. Best effort: failures are dropped.
+  void preload(Uri uri, {Map<String, String> headers = const {}});
+
   /// Starts playback; completes once the request is issued, not at the end.
   Future<void> play();
 

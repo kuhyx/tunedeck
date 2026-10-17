@@ -110,6 +110,10 @@ class PlayerController extends ChangeNotifier {
   Future<void> playItems(List<QueueItem> items, {int start = 0}) =>
       handler.setItems(items, start: start);
 
+  /// A track row became visible: lets the player warm its stream so a tap
+  /// starts quickly. Cheap and safe to call for every row.
+  void trackShown(Track track) => handler.trackShown(track);
+
   /// Appends to the queue.
   Future<void> enqueue(List<QueueItem> items) => handler.addItems(items);
 

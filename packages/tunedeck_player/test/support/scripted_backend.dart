@@ -8,6 +8,9 @@ class ScriptedBackend extends FakeBackend {
   /// Video ids passed to [extractAudio], in order.
   final List<String> extracted = [];
 
+  /// The [ExtractMode] of each [extractAudio] call, in order.
+  final List<ExtractMode> extractModes = [];
+
   /// Errors thrown by the next [extractAudio] calls, consumed in order.
   final List<Object> extractFailures = [];
 
@@ -37,16 +40,21 @@ class ScriptedBackend extends FakeBackend {
   }
 
   @override
-  Future<StreamInfo> extractAudio(String videoId) async {
+  Future<StreamInfo> extractAudio(
+    String videoId, {
+    ExtractMode mode = ExtractMode.auto,
+  }) async {
     extracted.add(videoId);
+    extractModes.add(mode);
     if (extractGate case final gate?) await gate;
     if (extractFailures.isNotEmpty) throw extractFailures.removeAt(0);
-    final info = await super.extractAudio(videoId);
+    final info = await super.extractAudio(videoId, mode: mode);
     return StreamInfo(
       url: '${info.url}?n=${extracted.length}',
       title: info.title,
       headers: const {'User-Agent': 'yt-dlp'},
       durationS: info.durationS,
+      source: mode == ExtractMode.ytdlp ? 'ytdlp' : 'innertube',
     );
   }
 

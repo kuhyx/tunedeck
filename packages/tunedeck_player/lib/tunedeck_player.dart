@@ -10,6 +10,7 @@ export 'src/audio_handler.dart';
 export 'src/history_tracker.dart';
 export 'src/init_player.dart';
 export 'src/just_audio_engine.dart';
+export 'src/latency.dart';
 export 'src/play_order.dart';
 export 'src/player_controller.dart';
 export 'src/queue_item.dart';

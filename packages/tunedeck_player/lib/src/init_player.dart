@@ -7,6 +7,7 @@ import 'package:tunedeck_backend/tunedeck_backend.dart';
 import 'package:tunedeck_player/src/audio_engine.dart';
 import 'package:tunedeck_player/src/audio_handler.dart';
 import 'package:tunedeck_player/src/just_audio_engine.dart';
+import 'package:tunedeck_player/src/latency.dart';
 import 'package:tunedeck_player/src/player_controller.dart';
 import 'package:tunedeck_player/src/source_resolver.dart';
 import 'package:tunedeck_player/src/sponsor_skipper.dart';
@@ -41,7 +42,8 @@ Future<void> configureMusicSession() async {
 /// Starts audio_service and returns the controller the UI listens to.
 ///
 /// [localCopyFor] finds downloads to play instead of streaming;
-/// [sponsorPrefs] reads the SponsorBlock switches.
+/// [sponsorPrefs] reads the SponsorBlock switches; [latency] receives one
+/// record per play (tap -> audible).
 /// [youtubeAvailable] defaults to `backend.capabilities()`; a failing
 /// capabilities call is treated as "no YouTube".
 Future<PlayerController> initPlayer(
@@ -50,6 +52,7 @@ Future<PlayerController> initPlayer(
   bool? youtubeAvailable,
   LocalCopyFor? localCopyFor,
   SponsorPrefs? sponsorPrefs,
+  LatencySink? latency,
   AudioEngine Function()? engine,
   AudioServiceInit? init,
   Future<void> Function() configureSession = configureMusicSession,
@@ -62,6 +65,7 @@ Future<PlayerController> initPlayer(
       engine?.call() ?? JustAudioEngine(),
       localUrlFor: localUrlFor,
       localCopyFor: localCopyFor,
+      latency: latency,
     ),
     config: kTunedeckAudioConfig,
   );

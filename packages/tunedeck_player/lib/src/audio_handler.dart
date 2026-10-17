@@ -8,6 +8,7 @@ import 'package:audio_service/audio_service.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
 import 'package:tunedeck_player/src/audio_engine.dart';
 import 'package:tunedeck_player/src/history_tracker.dart';
+import 'package:tunedeck_player/src/latency.dart';
 import 'package:tunedeck_player/src/play_order.dart';
 import 'package:tunedeck_player/src/playback_state.dart';
 import 'package:tunedeck_player/src/queue_item.dart';
@@ -27,6 +28,7 @@ class TunedeckAudioHandler extends _HandlerCore {
     super.engine, {
     required super.localUrlFor,
     super.localCopyFor,
+    super.latency,
     super.random,
     super.historyThreshold,
   });
@@ -74,6 +76,9 @@ class TunedeckAudioHandler extends _HandlerCore {
 
   /// Output volume (SponsorBlock mute segments).
   Future<void> setVolume(double volume) => _engine.setVolume(volume);
+
+  /// A track row is on screen: warm its stream (fast path, rate-limited).
+  void trackShown(Track track) => _resolver.hint(track);
 
   /// The URI [item] was last resolved to.
   Uri? resolvedUri(QueueItem item) => _resolver.resolvedUri(item);

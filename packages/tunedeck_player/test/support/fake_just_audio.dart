@@ -7,14 +7,31 @@ class FakeJustAudioPlatform extends JustAudioPlatform {
   /// The most recent player.
   late FakeAudioPlayerPlatform player;
 
+  /// Every player created, in order.
+  final List<FakeAudioPlayerPlatform> players = [];
+
+  /// Ids of players disposed through the platform (not their own channel).
+  final List<String> disposedIds = [];
+
+  /// The next player created fails its first load with this.
+  Object? nextPlayerFailsWith;
+
   @override
-  Future<AudioPlayerPlatform> init(InitRequest request) async =>
-      player = FakeAudioPlayerPlatform(request.id);
+  Future<AudioPlayerPlatform> init(InitRequest request) async {
+    player = FakeAudioPlayerPlatform(request.id)
+      ..failNextLoad = nextPlayerFailsWith;
+    nextPlayerFailsWith = null;
+    players.add(player);
+    return player;
+  }
 
   @override
   Future<DisposePlayerResponse> disposePlayer(
     DisposePlayerRequest request,
-  ) async => DisposePlayerResponse();
+  ) async {
+    disposedIds.add(request.id);
+    return DisposePlayerResponse();
+  }
 
   @override
   Future<DisposeAllPlayersResponse> disposeAllPlayers(

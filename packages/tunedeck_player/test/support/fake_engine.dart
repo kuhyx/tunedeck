@@ -18,6 +18,9 @@ class FakeEngine implements AudioEngine {
   /// Every seek, in order.
   final List<Duration> seeks = [];
 
+  /// Every URI the handler asked to prepare in the background.
+  final List<Uri> preloads = [];
+
   /// Errors to throw from the next `setSource` calls, consumed in order.
   final List<Object> loadFailures = [];
 
@@ -62,6 +65,10 @@ class FakeEngine implements AudioEngine {
     _state.add(EngineState.ready);
     return const Duration(minutes: 3);
   }
+
+  @override
+  void preload(Uri uri, {Map<String, String> headers = const {}}) =>
+      preloads.add(uri);
 
   @override
   Future<void> play() async {
