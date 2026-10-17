@@ -109,4 +109,27 @@ void main() {
     await pumpChannel(tester, FlakyBackend()..empty = true);
     expect(find.text('Nothing here yet'), findsOneWidget);
   });
+
+  testWidgets('scrolling after a failed page does not silently retry', (
+    tester,
+  ) async {
+    tester.view
+      ..physicalSize = const Size(400, 300)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final b = FlakyBackend()..failures['channel:$_id/videos/1'] = networkDown;
+    await pumpChannel(tester, b, settle: false);
+    await tester.pump();
+    await tester.drag(find.byType(ListView), const Offset(0, -2000));
+    await tester.pump();
+    await tester.pump();
+    b.failures.clear();
+    await tester.drag(find.byType(ListView), const Offset(0, 300));
+    await tester.pump();
+    await tester.drag(find.byType(ListView), const Offset(0, -2000));
+    await tester.pump();
+    await tester.pump();
+    expect(channelCalls(b), hasLength(2));
+    expect(find.text('Retry'), findsOneWidget);
+  });
 }

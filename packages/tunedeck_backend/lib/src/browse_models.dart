@@ -32,8 +32,11 @@ enum CollectionKind {
   String get label => this == ytPlaylist ? 'YouTube playlist' : wire;
 
   /// Maps a wire name.
-  static CollectionKind parse(String wire) =>
-      values.firstWhere((k) => k.wire == wire);
+  static CollectionKind parse(String wire) => tryParse(wire)!;
+
+  /// Maps a wire name; `null` for a kind this build does not know.
+  static CollectionKind? tryParse(Object? wire) =>
+      values.where((k) => k.wire == wire).firstOrNull;
 }
 
 /// A non-song hit: an album, artist, playlist, podcast or channel.
@@ -71,8 +74,11 @@ class Collection {
   /// Thumbnail URL.
   final String? thumbnail;
 
-  /// Parses a JSON list of collections.
-  static List<Collection> listFrom(Object? v) => listOf(v, Collection.fromJson);
+  /// Parses a JSON list of collections, dropping unknown kinds.
+  static List<Collection> listFrom(Object? v) => [
+    for (final j in (v as List<Object?>? ?? const []).cast<Json>())
+      if (CollectionKind.tryParse(j['kind']) != null) Collection.fromJson(j),
+  ];
 }
 
 /// One shelf of an artist page; the names are the wire keys.

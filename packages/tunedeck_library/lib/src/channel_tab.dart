@@ -117,7 +117,8 @@ class _ChannelTabViewState extends State<ChannelTabView> {
   }
 
   bool _onScroll(ScrollNotification n) {
-    if (n.metrics.extentAfter < _prefetchPx) {
+    // After a failure only Retry loads again: no silent retry per drag.
+    if (_error == null && n.metrics.extentAfter < _prefetchPx) {
       unawaited(_load());
     }
     return false;

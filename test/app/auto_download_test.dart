@@ -117,4 +117,13 @@ void main() {
     await settle(tester);
     expect(downloads.jobs, isEmpty);
   });
+
+  testWidgets('a live stream is never downloaded', (tester) async {
+    await rig(tester);
+    await player.playItems([
+      const YoutubeItem(Track(videoId: 'fake-1', title: 'On air', live: true)),
+    ]);
+    await settle(tester);
+    expect(downloads.jobs, isEmpty);
+  });
 }

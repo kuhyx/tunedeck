@@ -103,10 +103,6 @@ Future<void> openTrackArtist(
   );
 }
 
-/// Whether [openTrackArtist] has anywhere to go for [track].
-bool hasArtistLink(Track track) =>
-    track.artistLinks.isNotEmpty || track.channelId != null;
-
 Future<(String, String)?> _pickArtist(
   BuildContext context,
   List<(String, String)> links,
