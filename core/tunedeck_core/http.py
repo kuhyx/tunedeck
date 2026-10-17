@@ -5,6 +5,7 @@ from __future__ import annotations
 import contextlib
 from collections.abc import Callable, Mapping
 from pathlib import Path
+from typing import Any
 
 import certifi
 import requests
@@ -12,6 +13,7 @@ import requests
 from tunedeck_core.errors import NetworkError
 
 TIMEOUT_S = 30
+API_TIMEOUT_S = 10  # InnerTube answers in well under a second or not at all
 CHUNK = 64 * 1024
 USER_AGENT = "tunedeck/0.1 (+https://github.com/kuhyx/tunedeck)"
 
@@ -30,6 +32,20 @@ def http_get(url: str, params: Mapping[str, str] | None = None) -> bytes:
         answer = exc.response
         raise NetworkError(str(exc), answer.status_code if answer is not None else None) from exc
     return resp.content
+
+
+def http_post_json(
+    url: str, body: Mapping[str, Any], headers: Mapping[str, str]
+) -> Mapping[str, Any]:
+    """POST `body` as JSON and return the parsed JSON answer; any failure is NetworkError."""
+    try:
+        resp = _SESSION.post(url, json=body, headers=dict(headers), timeout=API_TIMEOUT_S)
+        resp.raise_for_status()
+        parsed: Mapping[str, Any] = resp.json()
+    except (requests.RequestException, ValueError) as exc:  # JSONDecodeError is both
+        answer = getattr(exc, "response", None)
+        raise NetworkError(str(exc), answer.status_code if answer is not None else None) from exc
+    return parsed
 
 
 def http_download(url: str, dest: Path, progress: Callable[[float], None]) -> None:

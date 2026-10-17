@@ -80,6 +80,10 @@ class FakeHttp:
 
     routes: dict[str, bytes | Exception] = field(default_factory=dict)
     requests: list[tuple[str, dict[str, str] | None]] = field(default_factory=list)
+    # InnerTube POSTs: an unrouted URL fails like an offline host, so tests
+    # that do not care fall straight through to the (fake) yt-dlp.
+    post_routes: dict[str, Any] = field(default_factory=dict)
+    posts: list[tuple[str, dict[str, Any], dict[str, str]]] = field(default_factory=list)
 
     def get(self, url: str, params: Mapping[str, str] | None = None) -> bytes:
         self.requests.append((url, dict(params) if params is not None else None))
@@ -90,6 +94,19 @@ class FakeHttp:
         if isinstance(body, Exception):
             raise body
         return body
+
+    def post(
+        self, url: str, body: Mapping[str, Any], headers: Mapping[str, str]
+    ) -> Mapping[str, Any]:
+        self.posts.append((url, dict(body), dict(headers)))
+        answer = self.post_routes.get(url)
+        if answer is None:
+            msg = f"unrouted POST {url}"
+            raise NetworkError(msg)
+        if isinstance(answer, Exception):
+            raise answer
+        result: Mapping[str, Any] = answer(body, headers) if callable(answer) else answer
+        return result
 
     def download(self, url: str, dest: Path, progress: Callable[[float], None]) -> None:
         dest.write_bytes(self.get(url))
@@ -123,6 +140,7 @@ class World:
     ydl: YdlState
     ytm: FakeYTMusic
     ytm_factory_calls: list[str | None] = field(default_factory=list)
+    latency: list[dict[str, Any]] = field(default_factory=list)
     load_calls: list[str | None] = field(default_factory=list)
 
     def deps(self) -> Deps:
@@ -138,6 +156,8 @@ class World:
         return Deps(
             http_get=self.http.get,
             http_download=self.http.download,
+            http_post_json=self.http.post,
+            latency_sink=self.latency.append,
             load_ytdlp=load,
             ytmusic_factory=ytm_factory,
             spawn=lambda fn: fn(),

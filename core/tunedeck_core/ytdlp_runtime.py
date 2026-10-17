@@ -35,6 +35,9 @@ class YtdlpConfig:
     js_runtime_path: str | None = None
     remote_components: tuple[str, ...] = ()
     cookiefile: str | None = None
+    # Where yt-dlp keeps solved player data (sig/n functions): without a
+    # writable dir every extraction downloads and re-solves the player JS.
+    cachedir: str | None = None
     http_headers: Mapping[str, str] = field(default_factory=dict)
     # yt-dlp logger object (debug/info/warning/error). Android keeps the
     # warnings so the host self-test can assert none said "no JS runtime".
@@ -94,6 +97,8 @@ def build_options(config: YtdlpConfig, fmt: str) -> dict[str, Any]:
         opts["remote_components"] = list(config.remote_components)
     if config.cookiefile:
         opts["cookiefile"] = config.cookiefile
+    if config.cachedir:
+        opts["cachedir"] = config.cachedir
     if config.http_headers:
         opts["http_headers"] = dict(config.http_headers)
     if config.logger is not None:
@@ -153,6 +158,8 @@ class YtdlpRuntime:
             "duration_s": int(duration) if duration is not None else None,
             "thumbnail": info.get("thumbnail"),
             "mime": MIME_BY_EXT.get(str(info.get("ext"))),
+            "live": bool(info.get("is_live")),
+            "source": "ytdlp",
         }
 
     def search_youtube(self, query: str, limit: int) -> list[dict[str, Any]]:

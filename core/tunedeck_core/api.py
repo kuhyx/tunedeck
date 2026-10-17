@@ -17,6 +17,7 @@ from typing import Any
 import requests
 from ytmusicapi.exceptions import YTMusicError, YTMusicServerError, YTMusicUserError
 
+from tunedeck_core import extract
 from tunedeck_core import handlers as h
 from tunedeck_core import handlers_prefs as prefs
 from tunedeck_core import ytmusic as m
@@ -87,7 +88,7 @@ METHODS: dict[str, Method] = {
     "add_playlist_items": _yt(m.add_playlist_items),
     "remove_playlist_items": _yt(m.remove_playlist_items),
     "add_history_item": _yt(m.add_history_item),
-    "extract_audio": _yt(h.extract_audio),
+    "extract_audio": _yt(extract.extract_audio),
     "download_start": Method(h.download_start, h.needs_youtube_for_download),
     "download_status": _local(h.download_status),
     "downloads_list": _local(h.downloads_list),

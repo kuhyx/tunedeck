@@ -77,17 +77,19 @@ def test_build_options_full_and_minimal() -> None:
         js_runtime_path="/lib/libqjs.so",
         remote_components=("ejs:github",),
         cookiefile="/state/c.txt",
+        cachedir="/state/cache",
         http_headers={"X-A": "1"},
     )
     opts = rt.build_options(cfg, rt.STREAM_FORMAT)
     assert opts["js_runtimes"] == {"quickjs": {"path": "/lib/libqjs.so"}}
     assert opts["remote_components"] == ["ejs:github"]
     assert opts["cookiefile"] == "/state/c.txt"
+    assert opts["cachedir"] == "/state/cache"
     assert opts["http_headers"] == {"X-A": "1"}
     assert opts["format"] == "bestaudio[ext=m4a]/bestaudio"
     bare = rt.build_options(rt.YtdlpConfig(js_runtime="deno"), rt.DOWNLOAD_FORMAT)
     assert bare["js_runtimes"] == {"deno": {}}
-    assert not {"cookiefile", "remote_components", "http_headers"} & bare.keys()
+    assert not {"cookiefile", "cachedir", "remote_components", "http_headers"} & bare.keys()
     assert "js_runtimes" not in rt.build_options(rt.YtdlpConfig(), "x")
 
 
@@ -114,6 +116,8 @@ def test_extract_audio_maps_stream_info() -> None:
         "duration_s": 61,
         "thumbnail": "https://i.ytimg.com/t.jpg",
         "mime": "audio/mp4",
+        "live": False,
+        "source": "ytdlp",
     }
     assert state.calls == [("https://www.youtube.com/watch?v=abc", False)]
     jar = {c.name: c.value for c in state.instances[0].cookiejar}
@@ -130,6 +134,8 @@ def test_extract_audio_sparse_info_and_no_cookie() -> None:
         "duration_s": None,
         "thumbnail": None,
         "mime": None,
+        "live": False,
+        "source": "ytdlp",
     }
     assert list(state.instances[0].cookiejar) == []
 

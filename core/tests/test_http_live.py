@@ -18,6 +18,11 @@ class _Session:
         self.body, self.status, self.length = body, status, length
         self.calls: list[tuple[str, dict[str, Any]]] = []
 
+    def post(self, url: str, **kwargs: Any) -> requests.Response:
+        resp = self.get(url, **kwargs)
+        resp._content = self.body
+        return resp
+
     def get(self, url: str, **kwargs: Any) -> requests.Response:
         self.calls.append((url, kwargs))
         resp = requests.Response()
@@ -37,6 +42,21 @@ def test_http_get_ok_and_error(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(http, "_SESSION", _Session(b"", status=503))
     with pytest.raises(NetworkError, match="503"):
         http.http_get("https://x")
+
+
+def test_http_post_json_ok_and_failures(monkeypatch: pytest.MonkeyPatch) -> None:
+    session = _Session(b'{"a": 1}')
+    monkeypatch.setattr(http, "_SESSION", session)
+    assert http.http_post_json("https://x", {"q": 1}, {"H": "v"}) == {"a": 1}
+    assert session.calls[0][1]["json"] == {"q": 1}
+    assert session.calls[0][1]["headers"] == {"H": "v"}
+    monkeypatch.setattr(http, "_SESSION", _Session(b"", status=429))
+    with pytest.raises(NetworkError, match="429") as err:
+        http.http_post_json("https://x", {}, {})
+    assert err.value.status == 429
+    monkeypatch.setattr(http, "_SESSION", _Session(b"<html>"))
+    with pytest.raises(NetworkError):
+        http.http_post_json("https://x", {}, {})
 
 
 def test_http_download_progress_and_atomic(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:

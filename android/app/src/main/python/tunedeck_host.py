@@ -18,6 +18,7 @@ import json
 import os
 import subprocess
 import threading
+import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -69,6 +70,13 @@ def _notify_download_finished() -> None:
         pass
 
 
+def _latency(record: dict[str, Any]) -> None:
+    """Core latency sink: stamp the record and hand it to Kotlin (logcat + file)."""
+    listener = _STATE["listener"]
+    if listener is not None:
+        listener.latency(json.dumps({"t": int(time.time() * 1000), **record}))
+
+
 def _spawn(fn: Callable[[], None]) -> None:
     """Core download executor: one thread per job, then tell Kotlin."""
 
@@ -105,13 +113,14 @@ def init(
             # App-private; Kotlin copies finished files to Music/tunedeck/.
             "downloads_dir": str(files / "downloads"),
             "ytdlp_path": str(store / ZIPAPP_NAME),
+            "ytdlp_cachedir": str(store / "cache"),
             "js_runtime": "quickjs",
             "js_runtime_path": _STATE["qjs"],
             "youtube_available": True,
             "cookies": cookies or None,
             "ytdlp_logger": _Logger(),
         },
-        Deps(spawn=_spawn),
+        Deps(spawn=_spawn, latency_sink=_latency),
     )
 
 

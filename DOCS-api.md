@@ -57,7 +57,7 @@ Every result is a JSON object. Failures are
 | `add_playlist_items` | `{playlist_id, video_ids: [str]}` | `{}` |
 | `remove_playlist_items` | `{playlist_id, video_ids: [str]}` | `{}` (core resolves set_video_id) |
 | `add_history_item` | `{video_id}` | `{}` |
-| `extract_audio` | `{video_id}` | `StreamInfo` |
+| `extract_audio` | `{video_id, mode?: "auto"\|"fast"\|"ytdlp"}` | `StreamInfo` |
 | `download_start` | `{source: "youtube", video_id}` or `{source: "rss", episode: Episode}` | `DownloadJob` |
 | `download_status` | `{job_id}` | `DownloadJob` |
 | `downloads_list` | — | `{items: [LocalTrack]}` |
@@ -77,9 +77,16 @@ tracks crediting `artist_id` together with at least one other artist, from
 the songs list plus a songs search on the artist's name (deduped by
 `video_id`). An unknown artist/channel is `not_found`.
 
-`extract_audio` tries a direct InnerTube `/player` request first and falls
-back to yt-dlp when that yields no playable audio URL; a live video answers
-its HLS manifest with `live: true`.
+`extract_audio` tries a direct InnerTube `/player` request first (clients
+`visionos`, then `android_vr`; ~60 ms) and falls back to yt-dlp when that
+yields no playable audio URL; a live video answers its HLS manifest with
+`live: true`. `mode` (default `auto`): `fast` = InnerTube only (speculative
+prefetch: a miss is an `extract_failed`, never a 20 s yt-dlp run), `ytdlp` =
+skip InnerTube (the retry after a player rejected the fast URL). HTTP 429 or a
+bot check pauses InnerTube for 5 minutes (`fast` answers `extract_failed`
+"rate limited ..." at once, `auto` goes straight to yt-dlp). Each extraction
+is timed and handed to the host's latency sink (`{side:"core", event:"extract",
+video_id, path, mode, ms, ok|error}`).
 
 When `youtube_available` is false, every YouTube/ytmusic method returns
 `youtube_unavailable` without touching the network. On Android the host

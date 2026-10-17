@@ -15,7 +15,9 @@ from typing import Any
 from tunedeck_core import params as p
 from tunedeck_core.downloads import DownloadManager, Spawn, spawn_thread
 from tunedeck_core.errors import YoutubeUnavailable
-from tunedeck_core.http import http_download, http_get
+from tunedeck_core.http import http_download, http_get, http_post_json
+from tunedeck_core.innertube import HttpPost, Innertube
+from tunedeck_core.latency import LatencySink, emit
 from tunedeck_core.rss_store import RssStore
 from tunedeck_core.rwlock import SharedExclusiveLock
 from tunedeck_core.settings import SettingsStore
@@ -33,6 +35,9 @@ class Deps:
 
     http_get: HttpGet = http_get
     http_download: HttpDownload = http_download
+    http_post_json: HttpPost = http_post_json
+    # Host hook for latency records (Android: logcat + capped file); None = off.
+    latency_sink: LatencySink | None = None
     load_ytdlp: Callable[[str | None], ModuleType] = load_ytdlp
     ytmusic_factory: Callable[[str | None, str], Any] = make_ytmusic
     spawn: Spawn = spawn_thread
@@ -71,6 +76,7 @@ class CoreConfig:
                 js_runtime_path=p.opt_str(raw, "js_runtime_path"),
                 remote_components=tuple(p.str_list(raw, "remote_components", required=False)),
                 cookiefile=p.opt_str(raw, "cookiefile"),
+                cachedir=p.opt_str(raw, "ytdlp_cachedir"),
                 http_headers=p.str_map(raw, "http_headers"),
                 logger=raw.get("ytdlp_logger"),
             ),
@@ -91,6 +97,7 @@ class Core:
         self.downloads = DownloadManager(config.state_dir, config.downloads_dir, deps.spawn)
         self.sponsor = SponsorBlock(deps.http_get, config.downloads_dir)
         self.settings = SettingsStore(config.state_dir)
+        self.innertube = Innertube(deps.http_post_json)
         self._lock = threading.RLock()
         # Shared by every yt-dlp use, exclusive while ytdlp_update swaps it.
         self.ytdlp_lock = SharedExclusiveLock()
@@ -99,6 +106,10 @@ class Core:
         self._cookie = config.cookies
         if self._cookie is None and config.cookies_path and config.cookies_path.is_file():
             self._cookie = config.cookies_path.read_text(encoding="utf-8").strip() or None
+
+    def latency(self, **fields: Any) -> None:
+        """Hand one latency record to the host sink (never raises)."""
+        emit(self.deps.latency_sink, **fields)
 
     @property
     def cookie(self) -> str | None:

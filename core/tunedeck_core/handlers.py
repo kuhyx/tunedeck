@@ -71,13 +71,6 @@ def search_youtube(core: Core, params: p.Params) -> JsonDict:
         return {"items": core.runtime().search_youtube(query, SEARCH_LIMIT)}
 
 
-def extract_audio(core: Core, params: p.Params) -> JsonDict:
-    """StreamInfo for a video id."""
-    video_id = p.req_str(params, "video_id")
-    with core.ytdlp_lock.shared():
-        return core.runtime().extract_audio(video_id)
-
-
 def _cover(core: Core, video_id: str) -> bytes | None:
     try:
         return core.deps.http_get(COVER_URL.format(video_id), None)
