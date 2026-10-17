@@ -46,8 +46,21 @@ class SponsorSkipper extends ChangeNotifier {
   bool _muted = false;
   List<SponsorSegment> _all = const [];
 
-  /// Skipped and not yet left (a lagging tick must not skip twice).
+  /// Skipped and not yet left (a lagging tick must not skip twice). Only
+  /// forgotten once the playhead is [_margin] clear of the segment, so the
+  /// player settling just short of the end cannot announce it again.
   final Set<SponsorSegment> _inside = Set.identity();
+
+  /// Skipped segments whose seek target the playhead has been seen at (the
+  /// seek landed): a tick inside one again means it landed short.
+  final Set<SponsorSegment> _landed = Set.identity();
+
+  /// Silent re-seeks per skipped segment; capped so a player that cannot
+  /// seek past the end does not loop.
+  final Map<SponsorSegment, int> _retries = Map.identity();
+
+  static const Duration _margin = Duration(seconds: 1);
+  static const int _maxRetries = 2;
 
   /// Undone by the user: left alone for the rest of this play.
   final Set<SponsorSegment> _suppressed = Set.identity();
@@ -105,6 +118,8 @@ class SponsorSkipper extends ChangeNotifier {
     _asked = false;
     _all = const [];
     _inside.clear();
+    _landed.clear();
+    _retries.clear();
     _suppressed.clear();
     _setMuted(false);
     notifyListeners();
@@ -141,14 +156,57 @@ class SponsorSkipper extends ChangeNotifier {
         mute = mute || inside;
       } else if (s.action != SegmentAction.skip) {
         continue;
-      } else if (!inside) {
-        _inside.remove(s);
-      } else if (_inside.add(s)) {
-        unawaited(_handler.seek(s.end));
-        _skips.add(SkipEvent(s));
+      } else if (inside) {
+        _skipFrom(s);
+      } else if (at >= s.end + _margin || at < s.start - _margin) {
+        _forget(s);
+      } else if (at >= s.end && _inside.contains(s)) {
+        _landed.add(s);
       }
     }
     _setMuted(mute);
+  }
+
+  /// The playhead is inside skip segment [s]: skip it (and every skip
+  /// segment overlapping it) with one seek and one notice.
+  void _skipFrom(SponsorSegment s) {
+    if (!_inside.contains(s)) {
+      final chain = _chain(s);
+      _inside.addAll(chain.segments);
+      unawaited(_handler.seek(chain.end));
+      _skips.add(SkipEvent(s));
+    } else if (_landed.remove(s)) {
+      // The seek landed short of the end: seek again, quietly, a few times.
+      final tries = _retries[s] = (_retries[s] ?? 0) + 1;
+      if (tries <= _maxRetries) unawaited(_handler.seek(_chain(s).end));
+    }
+  }
+
+  /// [s] plus the skip segments that overlap it, transitively, and where
+  /// the last of them ends.
+  ({Set<SponsorSegment> segments, Duration end}) _chain(SponsorSegment s) {
+    final found = Set<SponsorSegment>.identity()..add(s);
+    var end = s.end;
+    var grew = true;
+    while (grew) {
+      grew = false;
+      for (final o in segments) {
+        if (o.action != SegmentAction.skip || !o.category.autoSkip) continue;
+        if (_suppressed.contains(o) || found.contains(o)) continue;
+        if (o.start <= end && o.end > end) {
+          found.add(o);
+          end = o.end;
+          grew = true;
+        }
+      }
+    }
+    return (segments: found, end: end);
+  }
+
+  void _forget(SponsorSegment s) {
+    _inside.remove(s);
+    _landed.remove(s);
+    _retries.remove(s);
   }
 
   void _setMuted(bool mute) {
