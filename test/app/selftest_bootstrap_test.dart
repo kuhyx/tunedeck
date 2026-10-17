@@ -98,6 +98,20 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(LoginScreen), findsNothing);
 
+      // A whole Track (as a JSON string) keeps its artist links.
+      state = await send('play_youtube', {
+        'video_id': 'fake-4',
+        'track_json': jsonEncode({
+          'video_id': 'fake-4',
+          'title': 'Linked',
+          'artists': ['Fake Artist'],
+          'artist_ids': [FakeBackend.artistId],
+        }),
+      });
+      expect(state['title'], 'Linked');
+      final linked = (player.current! as YoutubeItem).track;
+      expect(linked.artistLinks.single.$2, FakeBackend.artistId);
+
       expect((await send('nope'))['error'], contains('unknown command'));
       expect((await send('play_youtube'))['error'], isNotNull);
     });

@@ -54,7 +54,8 @@ class SelfTestChannel {
     channel.setMethodCallHandler(handle);
   }
 
-  /// One command: `play_youtube {video_id}`, `play_episode {feed_url}`,
+  /// One command: `play_youtube {video_id, track_json?}`,
+  /// `play_episode {feed_url}`,
   /// `open_login`, `close_route`, `pause`, `seek {position_ms}`, `state`.
   /// Returns the state JSON, or
   /// `{"error": ...}`.
@@ -64,7 +65,13 @@ class SelfTestChannel {
       switch (call.method) {
         case 'play_youtube':
           final id = args['video_id']! as String;
-          await player.playItems([YoutubeItem(Track(videoId: id, title: id))]);
+          // `track_json` (a Track as a JSON string: the bridge passes flat
+          // values only) keeps artist ids for the artist-link check.
+          final track = switch (args['track_json']) {
+            final String raw => Track.fromJson(jsonDecode(raw) as Json),
+            _ => Track(videoId: id, title: id),
+          };
+          await player.playItems([YoutubeItem(track)]);
         case 'play_episode':
           final feed = args['feed_url']! as String;
           final episodes = await backend.rssEpisodes(feed);

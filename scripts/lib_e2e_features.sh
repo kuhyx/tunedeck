@@ -113,3 +113,6 @@ phase_offline() {
     echo "offline: extract_audio failed ($(jq -r .result.error.code <<<"$report"))," \
         "$id played from $(jq -r .source <<<"$state")"
 }
+
+# shellcheck source=scripts/lib_e2e_browse.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib_e2e_browse.sh"
