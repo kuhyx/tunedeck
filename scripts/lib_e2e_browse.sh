@@ -72,12 +72,13 @@ phase_artist_ui() {
     params="$(jq -nc --arg t "$track" '{video_id: ($t | fromjson).video_id, track_json: $t}')"
     ui play_youtube "$params" >/dev/null
     wait_playing 25 >/dev/null
+    # Paused first: a moving seek bar keeps uiautomator from ever going idle.
+    ui pause >/dev/null
     tap_text "$(jq -r .title <<<"$track")" # mini player -> now playing
     sleep 2
     tap_text 'Go to artist'
     sleep 3
     dump="$(ui_dump)"
-    ui pause >/dev/null
     ui close_route >/dev/null
     ui close_route >/dev/null
     grep -q 'subscribers' <<<"$dump" || fail "artist page did not open from now-playing"
