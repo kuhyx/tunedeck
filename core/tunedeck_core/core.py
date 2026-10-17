@@ -20,11 +20,14 @@ from tunedeck_core.rss_store import RssStore
 from tunedeck_core.rwlock import SharedExclusiveLock
 from tunedeck_core.settings import SettingsStore
 from tunedeck_core.sponsorblock import SponsorBlock
+from tunedeck_core.ttlcache import TtlCache
 from tunedeck_core.ytdlp_runtime import YtdlpConfig, YtdlpRuntime, load_ytdlp
 from tunedeck_core.ytm_auth import make_ytmusic
 
 HttpGet = Callable[[str, Mapping[str, str] | None], bytes]
 HttpDownload = Callable[[str, Path, Callable[[float], None]], None]
+# An artist page and its "more" lists are opened within seconds of each other.
+ARTIST_CACHE_TTL_S = 300.0
 
 
 @dataclass(frozen=True)
@@ -91,6 +94,8 @@ class Core:
         self.downloads = DownloadManager(config.state_dir, config.downloads_dir, deps.spawn)
         self.sponsor = SponsorBlock(deps.http_get, config.downloads_dir)
         self.settings = SettingsStore(config.state_dir)
+        # get_artist answers, shared by `artist` and the `artist_section` calls after it.
+        self.artist_cache: TtlCache[dict[str, Any]] = TtlCache(ARTIST_CACHE_TTL_S)
         self._lock = threading.RLock()
         # Shared by every yt-dlp use, exclusive while ytdlp_update swaps it.
         self.ytdlp_lock = SharedExclusiveLock()

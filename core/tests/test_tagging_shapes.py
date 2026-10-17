@@ -59,7 +59,7 @@ def test_track_from_song_result() -> None:
     item = {
         "videoId": "v1",
         "title": "Song",
-        "artists": [{"name": "A"}, {"name": "B"}, {}],
+        "artists": [{"name": "A", "id": "UCa"}, {"name": "B", "id": None}, {}],
         "album": {"name": "Alb"},
         "duration_seconds": 201,
         "thumbnails": [{"url": "s"}, {"url": "l"}],
@@ -70,11 +70,14 @@ def test_track_from_song_result() -> None:
         "video_id": "v1",
         "title": "Song",
         "artists": ["A", "B"],
+        "artist_ids": ["UCa", None],
         "album": "Alb",
         "duration_s": 201,
         "thumbnail": "l",
         "liked": True,
         "set_video_id": "S1",
+        "channel_id": None,
+        "live": None,
     }
 
 
@@ -85,13 +88,17 @@ def test_track_fallbacks_and_collections() -> None:
         "video_id": "v",
         "title": "",
         "artists": [],
+        "artist_ids": [],
         "album": None,
         "duration_s": 185,
         "thumbnail": None,
         "liked": False,
         "set_video_id": None,
+        "channel_id": None,
+        "live": None,
     }
-    assert shapes.track({"videoId": "v", "artist": "Solo"})["artists"] == ["Solo"]
+    solo = shapes.track({"videoId": "v", "artist": "Solo"})
+    assert (solo["artists"], solo["artist_ids"]) == (["Solo"], [None])
     assert "browse_id" not in shapes.track({"videoId": "v", "browseId": "MPRE1"})
     assert shapes.track({"videoId": "e", "duration": "1 hr 3 min"})["duration_s"] == 3780
     album = {

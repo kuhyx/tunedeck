@@ -21,13 +21,20 @@ def last_thumbnail(item: Mapping[str, Any]) -> str | None:
     return None
 
 
-def _artists(item: Mapping[str, Any]) -> list[str]:
-    names = [
-        a["name"] for a in item.get("artists") or [] if isinstance(a, Mapping) and a.get("name")
+def _credits(item: Mapping[str, Any]) -> list[tuple[str, str | None]]:
+    """(name, artist id) pairs, so Track.artists and artist_ids stay parallel."""
+    pairs = [
+        (str(a["name"]), a["id"] if isinstance(a.get("id"), str) else None)
+        for a in item.get("artists") or []
+        if isinstance(a, Mapping) and a.get("name")
     ]
-    if not names and isinstance(item.get("artist"), str):
-        names = [item["artist"]]
-    return names
+    if not pairs and isinstance(item.get("artist"), str):
+        pairs = [(item["artist"], None)]
+    return pairs
+
+
+def _artists(item: Mapping[str, Any]) -> list[str]:
+    return [name for name, _id in _credits(item)]
 
 
 def _album(item: Mapping[str, Any]) -> str | None:
@@ -49,15 +56,20 @@ def _duration(item: Mapping[str, Any]) -> int | None:
 
 def track(item: Mapping[str, Any]) -> JsonDict:
     """One Track (callers make sure `videoId` is present)."""
+    pairs = _credits(item)
+    channel = item.get("channelId")
     out: JsonDict = {
         "video_id": item.get("videoId"),
         "title": item.get("title") or "",
-        "artists": _artists(item),
+        "artists": [name for name, _id in pairs],
+        "artist_ids": [artist_id for _name, artist_id in pairs],
         "album": _album(item),
         "duration_s": _duration(item),
         "thumbnail": last_thumbnail(item),
         "liked": _liked(item),
         "set_video_id": item.get("setVideoId"),
+        "channel_id": channel if isinstance(channel, str) else None,
+        "live": None,  # YouTube Music rows carry no live flag
     }
     return out
 

@@ -17,7 +17,6 @@ from tunedeck_core.errors import CoreError, ExtractFailed
 from tunedeck_core.ytdlp_update import install_zipapp, latest_master
 
 JsonDict = dict[str, Any]
-SEARCH_LIMIT = 20
 COVER_URL = "https://i.ytimg.com/vi/{}/hqdefault.jpg"
 AUDIO_EXTS = {".mp3", ".m4a", ".aac", ".ogg", ".opus", ".oga"}
 EXT_BY_MIME = {
@@ -62,13 +61,6 @@ def ytdlp_update(core: Core, _params: p.Params) -> JsonDict:
         install_zipapp(core.deps.http_get, core.deps.http_download, release, Path(path))
         core.drop_module()
         return {"version": core.runtime().version(), "updated": True}
-
-
-def search_youtube(core: Core, params: p.Params) -> JsonDict:
-    """All of YouTube, audio-only playable."""
-    query = p.req_str(params, "query")
-    with core.ytdlp_lock.shared():
-        return {"items": core.runtime().search_youtube(query, SEARCH_LIMIT)}
 
 
 def extract_audio(core: Core, params: p.Params) -> JsonDict:
