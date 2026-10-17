@@ -73,6 +73,8 @@ void main() {
       expect(CollectionKind.parse(k.wire), k);
     }
     expect(CollectionKind.ytPlaylist.wire, 'yt_playlist');
+    expect(CollectionKind.ytPlaylist.label, 'YouTube playlist');
+    expect(CollectionKind.album.label, 'album');
   });
 
   test(

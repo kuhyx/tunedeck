@@ -28,6 +28,21 @@ Future<List<Played>> pumpArtist(
   return played;
 }
 
+/// Same artist page, but with a thumbnail URL.
+class _ThumbBackend extends FlakyBackend {
+  @override
+  Future<ArtistPage> artist(String artistId) async {
+    final p = await super.artist(artistId);
+    return ArtistPage(
+      id: p.id,
+      name: p.name,
+      thumbnail: 'http://localhost/artist.jpg',
+      subscribers: p.subscribers,
+      sections: p.sections,
+    );
+  }
+}
+
 Finder showAll(String section) => find.descendant(
   of: find.byKey(ValueKey('artist-section-$section')),
   matching: find.text('Show all'),
@@ -58,6 +73,26 @@ void main() {
     expect(showAll('albums'), findsNothing);
     expect(find.text('Fake album'), findsOneWidget);
     expect(find.text('Other Artist'), findsOneWidget);
+  });
+
+  testWidgets('a thumbnail becomes the avatar; a failed load is swallowed', (
+    tester,
+  ) async {
+    await pumpArtist(tester, _ThumbBackend());
+    // The test binding answers every HTTP request with 400, so the image
+    // fails to load; the avatar keeps its icon and nothing is thrown.
+    await tester.pumpAndSettle();
+    final avatar = tester.widget<CircleAvatar>(find.byType(CircleAvatar).first);
+    expect(avatar.foregroundImage, isA<NetworkImage>());
+    expect(avatar.onForegroundImageError, isNotNull);
+    expect(
+      find.descendant(
+        of: find.byType(CircleAvatar).first,
+        matching: find.byIcon(Icons.person),
+      ),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('a preview song plays its shelf as the queue', (tester) async {
