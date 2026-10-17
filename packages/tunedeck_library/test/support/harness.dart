@@ -9,7 +9,7 @@ import 'package:tunedeck_backend/tunedeck_backend.dart';
 class FlakyBackend extends FakeBackend {
   FlakyBackend({super.youtubeAvailable, super.loggedIn});
 
-  /// Method name -> error thrown by that method.
+  /// `method` or `method:arg` (as recorded in [calls]) -> error thrown.
   final Map<String, BackendException> failures = {};
 
   /// When true every list-returning method answers with an empty list.
@@ -26,7 +26,7 @@ class FlakyBackend extends FakeBackend {
 
   void _gate(String method, [String arg = '']) {
     calls.add('$method:$arg');
-    final f = failures[method];
+    final f = failures['$method:$arg'] ?? failures[method];
     if (f != null) {
       throw f;
     }
@@ -92,9 +92,38 @@ class FlakyBackend extends FakeBackend {
   }
 
   @override
-  Future<List<Track>> searchYoutube(String query) async {
-    _gate('searchYoutube', query);
-    return empty ? [] : super.searchMusic(query, MusicFilter.songs);
+  Future<Listing> searchYoutube(
+    String query, {
+    YoutubeFilter filter = YoutubeFilter.videos,
+  }) async {
+    _gate('searchYoutube', '$query/${filter.name}');
+    return empty ? const Listing() : super.searchYoutube(query, filter: filter);
+  }
+
+  @override
+  Future<ArtistPage> artist(String artistId) async {
+    _gate('artist', artistId);
+    return super.artist(artistId);
+  }
+
+  @override
+  Future<Listing> artistSection(
+    String artistId,
+    ArtistSectionKey section,
+  ) async {
+    _gate('artistSection', '$artistId/${section.name}');
+    return empty ? const Listing() : super.artistSection(artistId, section);
+  }
+
+  @override
+  Future<ChannelPage> channel(
+    String channelId,
+    ChannelTab tab, {
+    int page = 0,
+  }) async {
+    _gate('channel', '$channelId/${tab.name}/$page');
+    if (empty) return const ChannelPage(title: 'Empty');
+    return super.channel(channelId, tab, page: page);
   }
 
   @override

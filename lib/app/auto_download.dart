@@ -58,7 +58,8 @@ class AutoDownloader {
   // earlier session is not fetched again right after start-up.
   Future<void> _start(QueueItem item) async {
     switch (item) {
-      case YoutubeItem(:final track) when youtubeAvailable:
+      // A live stream has no end to download.
+      case YoutubeItem(:final track) when youtubeAvailable && !track.live:
         if (await library.copyFor(videoId: track.videoId) != null) return;
         await downloads.startTrack(track.videoId, title: track.title);
       case EpisodeItem(:final episode):

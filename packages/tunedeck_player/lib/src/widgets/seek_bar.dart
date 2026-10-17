@@ -31,6 +31,7 @@ class SeekBar extends StatelessWidget {
       listenable: Listenable.merge([controller.position, controller.sponsor]),
       builder: (context, _) {
         final pos = controller.position.value;
+        final live = controller.current?.live ?? false;
         final total = controller.duration ?? Duration.zero;
         final max = total.inMilliseconds.toDouble();
         final value = pos.inMilliseconds.clamp(0, max).toDouble();
@@ -41,7 +42,7 @@ class SeekBar extends StatelessWidget {
           label: formatDuration(pos),
           semanticFormatterCallback: (v) =>
               formatDuration(Duration(milliseconds: v.round())),
-          onChanged: max == 0
+          onChanged: max == 0 || live
               ? null
               : (v) => controller.seek(Duration(milliseconds: v.round())),
         );
@@ -55,7 +56,7 @@ class SeekBar extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(formatDuration(pos), style: muted),
-                Text(formatDuration(total), style: muted),
+                Text(live ? 'LIVE' : formatDuration(total), style: muted),
               ],
             ),
           ],

@@ -22,6 +22,9 @@ class Track {
     this.thumbnail,
     this.liked,
     this.setVideoId,
+    this.artistIds = const [],
+    this.channelId,
+    this.live = false,
   });
 
   /// Parses the contract's Track shape.
@@ -34,6 +37,9 @@ class Track {
     thumbnail: j['thumbnail'] as String?,
     liked: j['liked'] as bool?,
     setVideoId: j['set_video_id'] as String?,
+    artistIds: (j['artist_ids'] as List<Object?>? ?? const []).cast<String?>(),
+    channelId: j['channel_id'] as String?,
+    live: j['live'] as bool? ?? false,
   );
 
   /// YouTube video id.
@@ -59,6 +65,21 @@ class Track {
 
   /// Playlist-entry id (needed to remove from a playlist).
   final String? setVideoId;
+
+  /// YouTube Music artist ids, parallel to [artists]; `null` = no page.
+  final List<String?> artistIds;
+
+  /// The uploading YouTube channel (every all-of-YouTube row has one).
+  final String? channelId;
+
+  /// A stream that is live right now.
+  final bool live;
+
+  /// `(name, id)` of every artist with a page, paired by index.
+  List<(String, String)> get artistLinks => [
+    for (var i = 0; i < artists.length && i < artistIds.length; i++)
+      if (artistIds[i] case final String id) (artists[i], id),
+  ];
 
   /// Parses a JSON list of tracks.
   static List<Track> listFrom(Object? v) => listOf(v, Track.fromJson);
@@ -148,58 +169,4 @@ class AuthStatus {
 
   /// Account display name.
   final String? accountName;
-}
-
-/// What a [Collection] opens into.
-enum CollectionKind {
-  /// Album: tracks.
-  album,
-
-  /// Artist: top songs.
-  artist,
-
-  /// Playlist: tracks.
-  playlist,
-
-  /// YouTube Music podcast: episodes.
-  podcast,
-}
-
-/// A non-song search hit, opened with `Backend.browse`.
-class Collection {
-  /// Creates a collection.
-  const new({
-    required this.browseId,
-    required this.kind,
-    required this.title,
-    this.subtitle,
-    this.thumbnail,
-  });
-
-  /// Parses the contract's Collection shape.
-  factory fromJson(Json j) => Collection(
-    browseId: j['browse_id']! as String,
-    kind: CollectionKind.values.byName(j['kind']! as String),
-    title: j['title']! as String,
-    subtitle: j['subtitle'] as String?,
-    thumbnail: j['thumbnail'] as String?,
-  );
-
-  /// Browse id.
-  final String browseId;
-
-  /// Kind.
-  final CollectionKind kind;
-
-  /// Display title.
-  final String title;
-
-  /// Artist / author line.
-  final String? subtitle;
-
-  /// Thumbnail URL.
-  final String? thumbnail;
-
-  /// Parses a JSON list of collections.
-  static List<Collection> listFrom(Object? v) => listOf(v, Collection.fromJson);
 }

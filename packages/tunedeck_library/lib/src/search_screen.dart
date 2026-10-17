@@ -3,14 +3,15 @@ library;
 
 import 'dart:async';
 
-import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
 import 'package:tunedeck_library/src/async_loader.dart';
 import 'package:tunedeck_library/src/callbacks.dart';
 import 'package:tunedeck_library/src/collection_screen.dart';
 import 'package:tunedeck_library/src/error_views.dart';
+import 'package:tunedeck_library/src/search_parts.dart';
 import 'package:tunedeck_library/src/track_tile.dart';
+import 'package:tunedeck_library/src/youtube_search_tab.dart';
 
 /// Two-tab search with a debounced input field.
 class SearchScreen extends StatefulWidget {
@@ -85,7 +86,7 @@ class _SearchScreenState extends State<SearchScreen> {
 
   Widget _results(Future<List<Track>> Function() load, Object key) {
     if (_query.isEmpty) {
-      return _prompt();
+      return const SearchPrompt();
     }
     return AsyncLoader<List<Track>>(
       key: ValueKey(key),
@@ -106,7 +107,7 @@ class _SearchScreenState extends State<SearchScreen> {
 
   Widget _collections() {
     if (_query.isEmpty) {
-      return _prompt();
+      return const SearchPrompt();
     }
     return AsyncLoader<List<Collection>>(
       key: ValueKey(('collections', _query, _filter)),
@@ -130,33 +131,12 @@ class _SearchScreenState extends State<SearchScreen> {
     );
   }
 
-  Widget _prompt() => const EmptyState(
-    icon: Icons.search,
-    title: 'Search',
-    message: 'Type a song, artist or video to start.',
-  );
-
   Widget _musicTab() => Column(
     children: [
-      SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.md,
-          vertical: AppSpacing.sm,
-        ),
-        child: Row(
-          children: [
-            for (final f in MusicFilter.values)
-              Padding(
-                padding: const EdgeInsets.only(right: AppSpacing.sm),
-                child: ChoiceChip(
-                  label: Text(f.name[0].toUpperCase() + f.name.substring(1)),
-                  selected: f == _filter,
-                  onSelected: (_) => setState(() => _filter = f),
-                ),
-              ),
-          ],
-        ),
+      FilterChips(
+        values: MusicFilter.values,
+        selected: _filter,
+        onSelected: (f) => setState(() => _filter = f),
       ),
       Expanded(
         child: _filter == MusicFilter.songs
@@ -201,38 +181,18 @@ class _SearchScreenState extends State<SearchScreen> {
         ),
         body: TabBarView(
           children: [
-            _KeepAlive(child: _musicTab()),
-            _KeepAlive(
-              child: _results(() => widget.backend.searchYoutube(_query), (
-                'youtube',
-                _query,
-              )),
+            TabKeepAlive(child: _musicTab()),
+            TabKeepAlive(
+              child: YoutubeSearchTab(
+                backend: widget.backend,
+                query: _query,
+                onPlayTracks: widget.onPlayTracks,
+                onLogin: widget.onLogin,
+              ),
             ),
           ],
         ),
       ),
     );
-  }
-}
-
-/// Keeps an offscreen tab's state so switching tabs does not re-search.
-class _KeepAlive extends StatefulWidget {
-  const new({required this.child});
-
-  final Widget child;
-
-  @override
-  State<_KeepAlive> createState() => _KeepAliveState();
-}
-
-class _KeepAliveState extends State<_KeepAlive>
-    with AutomaticKeepAliveClientMixin {
-  @override
-  bool get wantKeepAlive => true;
-
-  @override
-  Widget build(BuildContext context) {
-    super.build(context);
-    return widget.child;
   }
 }

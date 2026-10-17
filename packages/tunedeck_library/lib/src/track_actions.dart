@@ -1,10 +1,13 @@
-/// The per-track action sheet: play, add to playlist, remove, download.
+/// The per-track action sheet: play, add to playlist, remove, download,
+/// go to artist / channel.
 library;
 
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
 import 'package:tunedeck_library/src/add_to_playlist.dart';
+import 'package:tunedeck_library/src/artist_links.dart';
+import 'package:tunedeck_library/src/callbacks.dart';
 import 'package:tunedeck_library/src/feedback_text.dart';
 import 'package:tunedeck_library/src/track_downloader.dart';
 
@@ -39,7 +42,8 @@ Future<void> downloadWithFeedback(
 /// Opens the action sheet for [track].
 ///
 /// [onRemove] is offered only inside a playlist; the caller performs the
-/// actual removal.
+/// actual removal. "Go to artist" / "Go to channel" need [onPlayTracks]
+/// (playback from the opened page) and a link on the track.
 Future<void> showTrackActions(
   BuildContext context, {
   required Backend backend,
@@ -47,7 +51,9 @@ Future<void> showTrackActions(
   required VoidCallback onPlay,
   VoidCallback? onRemove,
   VoidCallback? onLogin,
+  PlayTracks? onPlayTracks,
 }) {
+  final channel = track.channelId;
   return showModalBottomSheet<void>(
     context: context,
     builder: (sheet) {
@@ -56,44 +62,75 @@ Future<void> showTrackActions(
         action();
       }
 
+      // Up to seven entries: scroll rather than overflow a short screen.
       return SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              title: Text(track.title, maxLines: 1),
-              subtitle: Text(trackSubtitle(track), maxLines: 1),
-            ),
-            ListTile(
-              leading: const Icon(Icons.play_arrow),
-              title: const Text('Play'),
-              onTap: () => run(onPlay),
-            ),
-            ListTile(
-              leading: const Icon(Icons.playlist_add),
-              title: const Text('Add to playlist'),
-              onTap: () => run(
-                () => showAddToPlaylist(
-                  context,
-                  backend: backend,
-                  track: track,
-                  onLogin: onLogin,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                title: Text(track.title, maxLines: 1),
+                subtitle: Text(trackSubtitle(track), maxLines: 1),
+              ),
+              ListTile(
+                leading: const Icon(Icons.play_arrow),
+                title: const Text('Play'),
+                onTap: () => run(onPlay),
+              ),
+              ListTile(
+                leading: const Icon(Icons.playlist_add),
+                title: const Text('Add to playlist'),
+                onTap: () => run(
+                  () => showAddToPlaylist(
+                    context,
+                    backend: backend,
+                    track: track,
+                    onLogin: onLogin,
+                  ),
                 ),
               ),
-            ),
-            if (onRemove != null)
+              if (onRemove != null)
+                ListTile(
+                  leading: const Icon(Icons.remove_circle_outline),
+                  title: const Text('Remove from playlist'),
+                  onTap: () => run(onRemove),
+                ),
               ListTile(
-                leading: const Icon(Icons.remove_circle_outline),
-                title: const Text('Remove from playlist'),
-                onTap: () => run(onRemove),
+                leading: const Icon(Icons.download),
+                title: const Text('Download'),
+                onTap: () =>
+                    run(() => downloadWithFeedback(context, backend, track)),
               ),
-            ListTile(
-              leading: const Icon(Icons.download),
-              title: const Text('Download'),
-              onTap: () =>
-                  run(() => downloadWithFeedback(context, backend, track)),
-            ),
-          ],
+              if (onPlayTracks != null && track.artistLinks.isNotEmpty)
+                ListTile(
+                  leading: const Icon(Icons.person),
+                  title: const Text('Go to artist'),
+                  onTap: () => run(
+                    () => goToArtist(
+                      context,
+                      backend: backend,
+                      track: track,
+                      onPlayTracks: onPlayTracks,
+                      onLogin: onLogin,
+                    ),
+                  ),
+                ),
+              if (onPlayTracks != null && channel != null)
+                ListTile(
+                  leading: const Icon(Icons.subscriptions),
+                  title: const Text('Go to channel'),
+                  onTap: () => run(
+                    () => openChannel(
+                      context,
+                      backend: backend,
+                      channelId: channel,
+                      onPlayTracks: onPlayTracks,
+                      onLogin: onLogin,
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
       );
     },

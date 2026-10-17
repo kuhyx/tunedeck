@@ -152,48 +152,6 @@ def test_extract_without_url_and_ytdlp_error_fail() -> None:
         _runtime(YdlState(extractor=boom)).extract_audio("v")
 
 
-def test_search_youtube_flat_entries() -> None:
-    entries = [
-        {
-            "id": "a1",
-            "title": "One",
-            "duration": 200,
-            "channel": "Chan",
-            "thumbnails": [{"url": "s"}, {"url": "big"}],
-        },
-        {"id": "b2", "title": "Two", "uploader": "Up"},
-        {"title": "no id"},
-    ]
-    state = YdlState(extractor=lambda _y, _u, _d: {"entries": entries})
-    items = _runtime(state).search_youtube("lofi", 5)
-    assert state.calls == [("ytsearch5:lofi", False)]
-    assert state.instances[0].params["extract_flat"] == "in_playlist"
-    assert items == [
-        {
-            "video_id": "a1",
-            "title": "One",
-            "artists": ["Chan"],
-            "album": None,
-            "duration_s": 200,
-            "thumbnail": "big",
-            "liked": None,
-            "set_video_id": None,
-        },
-        {
-            "video_id": "b2",
-            "title": "Two",
-            "artists": ["Up"],
-            "album": None,
-            "duration_s": None,
-            "thumbnail": None,
-            "liked": None,
-            "set_video_id": None,
-        },
-    ]
-    empty = YdlState(extractor=lambda _y, _u, _d: {})
-    assert _runtime(empty).search_youtube("x", 1) == []
-
-
 def _downloader(path: Path, ext_ok: bool = True) -> YdlState:
     def extract(ydl: FakeYDL, _url: str, download: bool) -> dict[str, Any]:
         assert download

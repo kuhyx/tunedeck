@@ -168,4 +168,22 @@ void main() {
     expect(job.jobId, isNotEmpty);
     expect(downloads.jobs.single.title, 'Fake song 1');
   });
+
+  testWidgets('now playing: the artist line opens the artist page', (
+    tester,
+  ) async {
+    await pumpShell(tester);
+    await player.playItems([YoutubeItem(backend.tracks[1])]);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Fake song 2').first); // mini player
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('now-playing-artist')));
+    await tester.pumpAndSettle();
+    expect(find.byType(ArtistScreen), findsOneWidget);
+    expect(find.text('1.2M subscribers'), findsOneWidget);
+    // A song played from the artist page reaches the one player.
+    await tester.tap(find.text('Fake song 3'));
+    await tester.pumpAndSettle();
+    expect(player.current?.title, 'Fake song 3');
+  });
 }

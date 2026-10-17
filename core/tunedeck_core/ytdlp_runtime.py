@@ -16,7 +16,7 @@ from typing import Any
 
 from tunedeck_core.cookies import inject_cookies
 from tunedeck_core.errors import ExtractFailed
-from tunedeck_core.shapes import last_thumbnail
+from tunedeck_core.ytflat import flat_tracks
 
 STREAM_FORMAT = "bestaudio[ext=m4a]/bestaudio"
 # Downloads must be AAC-in-MP4: WebM/Opus cannot be tagged without ffmpeg (SPEC).
@@ -162,12 +162,18 @@ class YtdlpRuntime:
             "source": "ytdlp",
         }
 
-    def search_youtube(self, query: str, limit: int) -> list[dict[str, Any]]:
-        """All of YouTube (not just Music), flat results mapped to Track."""
+    def flat(self, url: str, items: str | None = None) -> dict[str, Any]:
+        """Flat listing (search, channel tab, playlist); `items` is yt-dlp's "1-50" syntax."""
         opts = build_options(self._config, STREAM_FORMAT)
         opts["extract_flat"] = "in_playlist"
-        info = self._run(f"ytsearch{limit}:{query}", opts, download=False)
-        return [_flat_track(e) for e in info.get("entries") or [] if e.get("id")]
+        if items is not None:
+            opts["playlist_items"] = items
+        return self._run(url, opts, download=False)
+
+    def search_youtube(self, query: str, limit: int) -> list[dict[str, Any]]:
+        """All of YouTube (not just Music), flat results mapped to Track."""
+        info = self.flat(f"ytsearch{limit}:{query}")
+        return flat_tracks(info.get("entries") or [])
 
     def download(
         self, video_id: str, dest_dir: Path, progress: Callable[[float], None]
@@ -192,18 +198,3 @@ class YtdlpRuntime:
             msg = f"expected .m4a, got {path.name}"
             raise ExtractFailed(msg)
         return path, info
-
-
-def _flat_track(entry: Mapping[str, Any]) -> dict[str, Any]:
-    channel = entry.get("channel") or entry.get("uploader")
-    duration = entry.get("duration")
-    return {
-        "video_id": entry["id"],
-        "title": entry.get("title") or "",
-        "artists": [channel] if channel else [],
-        "album": None,
-        "duration_s": int(duration) if duration is not None else None,
-        "thumbnail": last_thumbnail(entry),
-        "liked": None,
-        "set_video_id": None,
-    }

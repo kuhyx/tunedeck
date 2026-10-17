@@ -51,6 +51,7 @@ class HomeScreen extends StatelessWidget {
                     track: s.items[i],
                     onPlay: () => onPlayTracks(s.items, i),
                     onLogin: onLogin,
+                    onPlayTracks: onPlayTracks,
                   ),
               ],
           ],

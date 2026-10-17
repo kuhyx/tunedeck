@@ -77,9 +77,20 @@ class _AppShellState extends State<AppShell> {
     if ((loggedIn ?? false) && mounted) setState(() => _generation++);
   }
 
+  // Pushed with the now-playing context: the artist page (or the picker
+  // sheet) lands above now-playing, and back returns to it.
+  void _openArtist(BuildContext context, Track track) => openTrackArtist(
+    context,
+    backend: widget.backend,
+    track: track,
+    onPlayTracks: _playTracks,
+    onLogin: _login,
+  );
+
   void _openNowPlaying() => Navigator.of(context).push(
     MaterialPageRoute<void>(
-      builder: (_) => NowPlayingScreen(controller: _player),
+      builder: (_) =>
+          NowPlayingScreen(controller: _player, onOpenArtist: _openArtist),
     ),
   );
 

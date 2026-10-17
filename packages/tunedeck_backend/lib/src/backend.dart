@@ -1,6 +1,7 @@
 /// The `Backend` interface (one method per DOCS-api.md row) and errors.
 library;
 
+import 'package:tunedeck_backend/src/browse_models.dart';
 import 'package:tunedeck_backend/src/local_models.dart';
 import 'package:tunedeck_backend/src/music_models.dart';
 import 'package:tunedeck_backend/src/sponsor_models.dart';
@@ -71,6 +72,18 @@ enum MusicFilter {
   podcasts,
 }
 
+/// `search_youtube` filter.
+enum YoutubeFilter {
+  /// Videos (tracks).
+  videos,
+
+  /// Channels.
+  channels,
+
+  /// Playlists.
+  playlists,
+}
+
 /// `rate_song` value.
 enum Rating {
   /// Thumbs up.
@@ -109,11 +122,24 @@ abstract interface class Backend {
   /// Non-song hits for [filter] (albums, artists, playlists, podcasts).
   Future<List<Collection>> searchCollections(String query, MusicFilter filter);
 
-  /// Open a [Collection]: its title and tracks.
+  /// Open a browsable [Collection] (not artist / channel): title, tracks.
   Future<(String, List<Track>)> browse(String browseId, CollectionKind kind);
 
-  /// Search all of YouTube (played audio-only).
-  Future<List<Track>> searchYoutube(String query);
+  /// Search all of YouTube (videos play audio-only): videos -> items,
+  /// channels / playlists -> collections.
+  Future<Listing> searchYoutube(
+    String query, {
+    YoutubeFilter filter = YoutubeFilter.videos,
+  });
+
+  /// A YouTube Music artist page (shelf previews).
+  Future<ArtistPage> artist(String artistId);
+
+  /// The whole list behind one artist shelf.
+  Future<Listing> artistSection(String artistId, ArtistSectionKey section);
+
+  /// One page (0-based, 50 each) of a YouTube channel tab, newest first.
+  Future<ChannelPage> channel(String channelId, ChannelTab tab, {int page = 0});
 
   /// Home feed rows.
   Future<List<Section>> home();

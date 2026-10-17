@@ -17,9 +17,11 @@ from typing import Any
 import requests
 from ytmusicapi.exceptions import YTMusicError, YTMusicServerError, YTMusicUserError
 
+from tunedeck_core import artist as art
 from tunedeck_core import extract
 from tunedeck_core import handlers as h
 from tunedeck_core import handlers_prefs as prefs
+from tunedeck_core import youtube as yt
 from tunedeck_core import ytmusic as m
 from tunedeck_core.core import Core, CoreConfig, Deps
 from tunedeck_core.errors import (
@@ -78,7 +80,10 @@ METHODS: dict[str, Method] = {
     "auth_logout": _local(m.auth_logout),
     "search_music": _yt(m.search_music),
     "browse": _yt(m.browse),
-    "search_youtube": _yt(h.search_youtube),
+    "artist": _yt(art.artist),
+    "artist_section": _yt(art.artist_section),
+    "channel": _yt(yt.channel),
+    "search_youtube": _yt(yt.search_youtube),
     "home": _yt(m.home),
     "liked_songs": _yt(m.liked_songs),
     "library_playlists": _yt(m.library_playlists),

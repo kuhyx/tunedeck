@@ -17,8 +17,8 @@
 #   login     the login screen loads accounts.google.com without Google's
 #             "browser or app may not be secure" block (screenshot saved)
 #   login_probe  (not in `all`) made-up identifier: blocked at that step?
-#   sponsor / autodl / offline  SponsorBlock skip, auto-download, offline
-#             playback of the download (scripts/lib_e2e_features.sh)
+#   sponsor / autodl / offline (scripts/lib_e2e_features.sh), artist[_ui]
+#   / channel / ytsearch / browse (scripts/lib_e2e_browse.sh): see there
 # Usage: scripts/check_android_e2e.sh [<phase>|all]  (a phase < 60 s each)
 # Needs: adb, jq. Exit: 0 pass | 1 check failed | 2 usage/setup error.
 # ============================================================================
@@ -236,11 +236,11 @@ main() {
     require_tools
     case "$phase" in
         launch | search | play | download | rss | login | login_probe | sponsor | autodl \
-            | offline) "phase_$phase" ;;
+            | offline | artist | artist_ui | channel | ytsearch | browse) "phase_$phase" ;;
         all) phase_launch && phase_search && phase_play && phase_download && phase_rss \
-            && phase_login && phase_sponsor && phase_autodl && phase_offline ;;
+            && phase_login && phase_sponsor && phase_autodl && phase_offline && phase_browse ;;
         *)
-            echo "Usage: $(basename "$0") [launch|search|play|download|rss|login|login_probe|sponsor|autodl|offline|all]" >&2
+            echo "Usage: $(basename "$0") [launch|search|play|download|rss|login|login_probe|sponsor|autodl|offline|artist|artist_ui|channel|ytsearch|browse|all]" >&2
             exit 2
             ;;
     esac

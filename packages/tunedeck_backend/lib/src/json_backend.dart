@@ -2,6 +2,7 @@
 library;
 
 import 'package:tunedeck_backend/src/backend.dart';
+import 'package:tunedeck_backend/src/json_browse.dart';
 import 'package:tunedeck_backend/src/local_models.dart';
 import 'package:tunedeck_backend/src/music_models.dart';
 import 'package:tunedeck_backend/src/sponsor_models.dart';
@@ -14,11 +15,15 @@ abstract interface class Transport {
 }
 
 /// The real backend: names and shapes exactly as DOCS-api.md.
-class JsonBackend implements Backend {
+class JsonBackend with JsonBrowse implements Backend {
   /// Wraps [transport].
   new(this._transport);
 
   final Transport _transport;
+
+  @override
+  Future<Json> request(String method, [Json params = const {}]) =>
+      _call(method, params);
 
   Future<Json> _call(String method, [Json params = const {}]) async {
     final r = await _transport.call(method, params);
@@ -55,40 +60,6 @@ class JsonBackend implements Backend {
 
   @override
   Future<void> authLogout() => _call('auth_logout');
-
-  @override
-  Future<List<Track>> searchMusic(String query, MusicFilter filter) async =>
-      Track.listFrom(
-        (await _call('search_music', {
-          'query': query,
-          'filter': filter.name,
-        }))['items'],
-      );
-
-  @override
-  Future<List<Collection>> searchCollections(
-    String query,
-    MusicFilter filter,
-  ) async => Collection.listFrom(
-    (await _call('search_music', {
-      'query': query,
-      'filter': filter.name,
-    }))['collections'],
-  );
-
-  @override
-  Future<(String, List<Track>)> browse(
-    String browseId,
-    CollectionKind kind,
-  ) async {
-    final r = await _call('browse', {'browse_id': browseId, 'kind': kind.name});
-    return (r['title']! as String, Track.listFrom(r['items']));
-  }
-
-  @override
-  Future<List<Track>> searchYoutube(String query) async => Track.listFrom(
-    (await _call('search_youtube', {'query': query}))['items'],
-  );
 
   @override
   Future<List<Section>> home() async =>

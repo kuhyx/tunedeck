@@ -54,10 +54,10 @@ class SelfTestChannel {
     channel.setMethodCallHandler(handle);
   }
 
-  /// One command: `play_youtube {video_id | video_ids}`, `next`,
-  /// `shown {video_id}` (a row came into view: prefetch), `play_episode
-  /// {feed_url}`, `open_login`, `close_route`, `pause`, `seek {position_ms}`,
-  /// `state`.
+  /// One command: `play_youtube {video_id | video_ids, track_json?}`,
+  /// `next`, `shown {video_id}` (a row came into view: prefetch),
+  /// `play_episode {feed_url}`, `open_login`, `close_route`, `pause`,
+  /// `seek {position_ms}`, `state`.
   /// Returns the state JSON, or
   /// `{"error": ...}`.
   Future<String> handle(MethodCall call) async {
@@ -65,12 +65,18 @@ class SelfTestChannel {
     try {
       switch (call.method) {
         case 'play_youtube':
-          final ids =
-              (args['video_ids'] as List<Object?>?)?.cast<String>() ??
-              [args['video_id']! as String];
-          await player.playItems([
-            for (final id in ids) YoutubeItem(Track(videoId: id, title: id)),
-          ]);
+          // `track_json` (a Track as a JSON string: the bridge passes flat
+          // values only) keeps artist ids for the artist-link check.
+          final tracks = switch (args['track_json']) {
+            final String raw => [Track.fromJson(jsonDecode(raw) as Json)],
+            _ => [
+              for (final id
+                  in (args['video_ids'] as List<Object?>?)?.cast<String>() ??
+                      [args['video_id']! as String])
+                Track(videoId: id, title: id),
+            ],
+          };
+          await player.playItems([for (final t in tracks) YoutubeItem(t)]);
         case 'next':
           await player.next();
         case 'shown':
