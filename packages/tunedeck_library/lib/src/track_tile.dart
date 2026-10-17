@@ -7,6 +7,7 @@ import 'package:tunedeck_backend/tunedeck_backend.dart';
 import 'package:tunedeck_library/src/callbacks.dart';
 import 'package:tunedeck_library/src/feedback_text.dart';
 import 'package:tunedeck_library/src/like_button.dart';
+import 'package:tunedeck_library/src/shown_track.dart';
 import 'package:tunedeck_library/src/track_actions.dart';
 
 const double _thumbSize = 48;
@@ -75,7 +76,10 @@ class TrackTile extends StatelessWidget {
   final VoidCallback? onLogin;
 
   @override
-  Widget build(BuildContext context) => ListTile(
+  Widget build(BuildContext context) =>
+      ShownTrack(track: track, child: _row(context));
+
+  Widget _row(BuildContext context) => ListTile(
     leading: TrackThumb(track.thumbnail),
     title: Text(track.title, maxLines: 1, overflow: TextOverflow.ellipsis),
     subtitle: Text(
