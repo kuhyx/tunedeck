@@ -237,3 +237,14 @@ flutter build apk --debug                 # Android (watch the 60 s action cap)
   item is prefetched with the full (yt-dlp fallback) path as before.
 - `latency.jsonl` lives in `files/` (read with `run-as`, debug builds) and in
   `/sdcard/Android/data/<pkg>/files/` (readable on release builds too).
+- **SponsorBlock notice spam, root cause:** `_load` does not stop the engine,
+  so the previous track keeps playing for the whole resolve (seconds) while
+  the new item's segments (answered in ~0.3 s) arrive; `SponsorSkipper` then
+  checked the OLD source's playhead against the NEW item's segments (seek +
+  notice on the old audio, again when the new one reached the section).
+  Fixed by ignoring ticks while `handler.resolving`. Secondary: a skipped
+  segment was forgotten as soon as the playhead left it, so a player landing
+  short of the seek target, or overlapping non-music submissions, announced
+  the same skip again; skips are now chained (one seek, one notice) and a
+  short landing re-seeks silently (max 2). Device check: fresh process,
+  `check_android_e2e.sh sponsor` -> `skips 1`.
