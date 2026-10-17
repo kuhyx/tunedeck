@@ -1,8 +1,10 @@
-/// Non-song search hits (albums, artists, playlists, podcasts) and their page.
+/// Non-song hits (albums, artists, playlists, podcasts, channels) and the
+/// browse page behind the browsable ones.
 library;
 
 import 'package:flutter/material.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
+import 'package:tunedeck_library/src/artist_links.dart';
 import 'package:tunedeck_library/src/async_loader.dart';
 import 'package:tunedeck_library/src/callbacks.dart';
 import 'package:tunedeck_library/src/track_tile.dart';
@@ -12,9 +14,12 @@ IconData _iconFor(CollectionKind kind) => switch (kind) {
   CollectionKind.artist => Icons.person,
   CollectionKind.playlist => Icons.queue_music,
   CollectionKind.podcast => Icons.podcasts,
+  CollectionKind.channel => Icons.subscriptions,
+  CollectionKind.ytPlaylist => Icons.playlist_play,
 };
 
-/// A search-result row for a [Collection]; tapping opens [CollectionScreen].
+/// A row for a [Collection]: artists open their artist page, channels their
+/// channel page, everything else [CollectionScreen].
 class CollectionTile extends StatelessWidget {
   /// Creates the row.
   const new({
@@ -49,16 +54,34 @@ class CollectionTile extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
           ),
     trailing: Icon(_iconFor(collection.kind)),
-    onTap: () => Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => CollectionScreen(
-          backend: backend,
-          collection: collection,
-          onPlayTracks: onPlayTracks,
-          onLogin: onLogin,
+    onTap: () => switch (collection.kind) {
+      CollectionKind.artist => openArtist(
+        context,
+        backend: backend,
+        artistId: collection.browseId,
+        name: collection.title,
+        onPlayTracks: onPlayTracks,
+        onLogin: onLogin,
+      ),
+      CollectionKind.channel => openChannel(
+        context,
+        backend: backend,
+        channelId: collection.browseId,
+        title: collection.title,
+        onPlayTracks: onPlayTracks,
+        onLogin: onLogin,
+      ),
+      _ => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => CollectionScreen(
+            backend: backend,
+            collection: collection,
+            onPlayTracks: onPlayTracks,
+            onLogin: onLogin,
+          ),
         ),
       ),
-    ),
+    },
   );
 }
 
@@ -94,7 +117,7 @@ class CollectionScreen extends StatelessWidget {
       isEmpty: (d) => d.$2.isEmpty,
       emptyIcon: _iconFor(collection.kind),
       emptyTitle: 'Nothing to play here',
-      emptyMessage: 'This ${collection.kind.name} has no tracks.',
+      emptyMessage: 'This ${collection.kind.label} has no tracks.',
       builder: (_, data, _, _) => TrackListView(
         backend: backend,
         tracks: data.$2,

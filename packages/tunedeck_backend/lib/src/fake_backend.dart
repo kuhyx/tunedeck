@@ -2,13 +2,14 @@
 library;
 
 import 'package:tunedeck_backend/src/backend.dart';
+import 'package:tunedeck_backend/src/fake_browse.dart';
 import 'package:tunedeck_backend/src/fake_prefs.dart';
 import 'package:tunedeck_backend/src/fake_rss.dart';
 import 'package:tunedeck_backend/src/local_models.dart';
 import 'package:tunedeck_backend/src/music_models.dart';
 
 /// Deterministic fake: a few tracks, one playlist, one feed, instant jobs.
-class FakeBackend with FakeRss, FakePrefs implements Backend {
+class FakeBackend with FakeRss, FakePrefs, FakeBrowse implements Backend {
   /// Creates the fake; [youtubeAvailable] false mimics the desktop host.
   new({this.youtubeAvailable = true, this.loggedIn = true});
 
@@ -18,13 +19,22 @@ class FakeBackend with FakeRss, FakePrefs implements Backend {
   /// Whether library calls succeed.
   bool loggedIn;
 
+  /// The artist every seed track credits (`artist` answers it).
+  static const String artistId = fakeArtistId;
+
+  /// The channel every seed track comes from (`channel` answers it).
+  static const String channelId = fakeChannelId;
+
   /// Seed catalogue; ids are `fake-<n>`.
+  @override
   final List<Track> tracks = [
     for (var i = 1; i <= 5; i++)
       Track(
         videoId: 'fake-$i',
         title: 'Fake song $i',
         artists: const ['Fake Artist'],
+        artistIds: const [fakeArtistId],
+        channelId: fakeChannelId,
         durationS: 180 + i,
       ),
   ];
@@ -82,44 +92,6 @@ class FakeBackend with FakeRss, FakePrefs implements Backend {
 
   @override
   Future<void> authLogout() async => loggedIn = false;
-
-  @override
-  Future<List<Track>> searchMusic(String query, MusicFilter filter) async {
-    _needYoutube();
-    return [
-      for (final t in tracks)
-        if (t.title.contains(query)) t,
-    ];
-  }
-
-  @override
-  Future<List<Collection>> searchCollections(
-    String query,
-    MusicFilter filter,
-  ) async {
-    _needYoutube();
-    return [
-      const Collection(
-        browseId: 'MPRE-fake',
-        kind: CollectionKind.album,
-        title: 'Fake album',
-        subtitle: 'Fake Artist',
-      ),
-    ];
-  }
-
-  @override
-  Future<(String, List<Track>)> browse(
-    String browseId,
-    CollectionKind kind,
-  ) async {
-    _needYoutube();
-    return (browseId == 'MPRE-fake' ? 'Fake album' : browseId, tracks);
-  }
-
-  @override
-  Future<List<Track>> searchYoutube(String query) =>
-      searchMusic(query, MusicFilter.songs);
 
   @override
   Future<List<Section>> home() async {

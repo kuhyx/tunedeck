@@ -1,0 +1,61 @@
+/// Title and artist line of the now-playing panel; the artist line can link.
+library;
+
+import 'package:flutter/material.dart';
+import 'package:tunedeck_backend/tunedeck_backend.dart';
+
+/// Opens the artist / channel page of [track] above [context].
+typedef OpenArtist = void Function(BuildContext context, Track track);
+
+/// Big title plus the artists; tapping the artists calls [onArtist].
+class TrackHeading extends StatelessWidget {
+  /// Creates the heading.
+  const new({
+    required this.title,
+    required this.artists,
+    this.onArtist,
+    super.key,
+  });
+
+  /// Track title.
+  final String title;
+
+  /// Artist names.
+  final List<String> artists;
+
+  /// Opens the artist; `null` leaves the line plain text.
+  final VoidCallback? onArtist;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final names = artists.join(', ');
+    final line = Text(
+      names,
+      style: theme.textTheme.bodyMedium?.copyWith(
+        color: onArtist == null
+            ? theme.colorScheme.onSurfaceVariant
+            : theme.colorScheme.primary,
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: theme.textTheme.titleLarge),
+        if (onArtist case final open?)
+          Semantics(
+            button: true,
+            label: 'Go to artist $names',
+            excludeSemantics: true,
+            child: InkWell(
+              key: const ValueKey('now-playing-artist'),
+              onTap: open,
+              child: line,
+            ),
+          )
+        else
+          line,
+      ],
+    );
+  }
+}

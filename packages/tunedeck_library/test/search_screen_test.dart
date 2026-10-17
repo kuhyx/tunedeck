@@ -133,7 +133,7 @@ void main() {
     await afterDebounce(tester);
     await tester.tap(find.text('YouTube'));
     await tester.pumpAndSettle();
-    expect(searches(b, 'searchYoutube'), ['searchYoutube:Fake song 2']);
+    expect(searches(b, 'searchYoutube'), ['searchYoutube:Fake song 2/videos']);
     expect(find.widgetWithText(ListTile, 'Fake song 2'), findsOneWidget);
     await tester.tap(find.text('Music'));
     await tester.pumpAndSettle();

@@ -87,7 +87,7 @@ void main() {
     expect(await b.ytdlpUpdate(), '2');
     expect((await b.authStatus()).accountName, 'K');
     expect((await b.authSetCookies('c')).loggedIn, isFalse);
-    expect((await b.searchYoutube('q')).single.videoId, 'v1');
+    expect((await b.searchYoutube('q')).items.single.videoId, 'v1');
     expect((await b.home()).single.items.single.title, 'Song');
     expect(await b.likedSongs(limit: 3), hasLength(1));
     expect((await b.libraryPlaylists()).single.count, 2);
@@ -130,7 +130,7 @@ void main() {
     expect(await b.ytdlpUpdate(), isNotEmpty);
     expect((await b.authSetCookies('SAPISID=1')).loggedIn, isTrue);
     expect(await b.searchMusic('song 2', MusicFilter.songs), hasLength(1));
-    expect(await b.searchYoutube('Fake'), hasLength(5));
+    expect((await b.searchYoutube('Fake')).items, hasLength(5));
     expect((await b.home()).single.items, hasLength(5));
     expect(await b.likedSongs(limit: 1), hasLength(1));
     expect(await b.libraryPlaylists(), hasLength(1));

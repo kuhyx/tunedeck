@@ -5,11 +5,13 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:tunedeck_player/src/player_controller.dart';
+import 'package:tunedeck_player/src/queue_item.dart';
 import 'package:tunedeck_player/src/widgets/artwork.dart';
 import 'package:tunedeck_player/src/widgets/player_controls.dart';
 import 'package:tunedeck_player/src/widgets/queue_list.dart';
 import 'package:tunedeck_player/src/widgets/seek_bar.dart';
 import 'package:tunedeck_player/src/widgets/sponsor_row.dart';
+import 'package:tunedeck_player/src/widgets/track_heading.dart';
 
 /// Side-by-side player and queue at and above this width.
 const double _wideBreakpoint = 840;
@@ -33,10 +35,14 @@ class _PreviousIntent extends Intent {
 /// The now-playing route. Escape goes back; media keys drive playback.
 class NowPlayingScreen extends StatelessWidget {
   /// Creates the screen.
-  const new({required this.controller, super.key});
+  const new({required this.controller, this.onOpenArtist, super.key});
 
   /// The player.
   final PlayerController controller;
+
+  /// Opens the artist / channel of the playing YouTube track (the app wires
+  /// it to the library pages); `null` leaves the artist line plain.
+  final OpenArtist? onOpenArtist;
 
   @override
   Widget build(BuildContext context) => Shortcuts(
@@ -84,7 +90,12 @@ class NowPlayingScreen extends StatelessWidget {
 
   Widget _narrow(BuildContext context) => CustomScrollView(
     slivers: [
-      SliverToBoxAdapter(child: _NowPlayingPanel(controller: controller)),
+      SliverToBoxAdapter(
+        child: _NowPlayingPanel(
+          controller: controller,
+          onOpenArtist: onOpenArtist,
+        ),
+      ),
       _queueHeader(),
       QueueSliver(controller: controller),
     ],
@@ -94,7 +105,10 @@ class NowPlayingScreen extends StatelessWidget {
     children: [
       Expanded(
         child: SingleChildScrollView(
-          child: _NowPlayingPanel(controller: controller),
+          child: _NowPlayingPanel(
+            controller: controller,
+            onOpenArtist: onOpenArtist,
+          ),
         ),
       ),
       const VerticalDivider(width: 1),
@@ -111,15 +125,21 @@ class NowPlayingScreen extends StatelessWidget {
 }
 
 class _NowPlayingPanel extends StatelessWidget {
-  const new({required this.controller});
+  const new({required this.controller, this.onOpenArtist});
 
   final PlayerController controller;
+
+  final OpenArtist? onOpenArtist;
 
   @override
   Widget build(BuildContext context) {
     final item = controller.current;
-    final theme = Theme.of(context);
     final short = MediaQuery.sizeOf(context).height < 700;
+    final open = onOpenArtist;
+    final track = item is YoutubeItem ? item.track : null;
+    final linked =
+        track != null &&
+        (track.artistLinks.isNotEmpty || track.channelId != null);
     return Padding(
       padding: const EdgeInsets.all(AppSpacing.lg),
       child: Column(
@@ -133,20 +153,12 @@ class _NowPlayingPanel extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      item?.title ?? 'Nothing playing',
-                      style: theme.textTheme.titleLarge,
-                    ),
-                    Text(
-                      item?.artists.join(', ') ?? '',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
+                child: TrackHeading(
+                  title: item?.title ?? 'Nothing playing',
+                  artists: item?.artists ?? const [],
+                  onArtist: open != null && linked
+                      ? () => open(context, track)
+                      : null,
                 ),
               ),
               LikeButton(controller: controller),

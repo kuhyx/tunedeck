@@ -32,12 +32,12 @@ void main() {
       tester,
       FlakyBackend()..emptyPlaylist = true,
       collection: const Collection(
-        browseId: 'UC1',
-        kind: CollectionKind.artist,
+        browseId: 'PL1',
+        kind: CollectionKind.playlist,
         title: 'Someone',
       ),
     );
-    expect(find.text('This artist has no tracks.'), findsOneWidget);
+    expect(find.text('This playlist has no tracks.'), findsOneWidget);
   });
 
   testWidgets('youtube_unavailable', (tester) async {
@@ -51,6 +51,8 @@ void main() {
       (CollectionKind.artist, Icons.person),
       (CollectionKind.playlist, Icons.queue_music),
       (CollectionKind.podcast, Icons.podcasts),
+      (CollectionKind.channel, Icons.subscriptions),
+      (CollectionKind.ytPlaylist, Icons.playlist_play),
     ]) {
       await pumpApp(
         tester,
@@ -67,5 +69,18 @@ void main() {
       );
       expect(find.byIcon(icon), findsOneWidget);
     }
+  });
+
+  testWidgets('a YouTube playlist names itself when empty', (tester) async {
+    await pumpCollection(
+      tester,
+      FlakyBackend()..emptyPlaylist = true,
+      collection: const Collection(
+        browseId: 'PLyt',
+        kind: CollectionKind.ytPlaylist,
+        title: 'Uploads',
+      ),
+    );
+    expect(find.text('This YouTube playlist has no tracks.'), findsOneWidget);
   });
 }

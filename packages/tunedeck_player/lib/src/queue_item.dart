@@ -29,6 +29,9 @@ sealed class QueueItem {
   /// The YouTube video id, for history and likes; `null` otherwise.
   String? get videoId => null;
 
+  /// A stream that is live right now: no length, no seeking.
+  bool get live => false;
+
   /// The video id SponsorBlock segments are looked up by (YouTube items and
   /// downloads of them); `null` for RSS and foreign files.
   String? get sponsorVideoId => videoId;
@@ -77,6 +80,9 @@ final class YoutubeItem extends QueueItem {
 
   @override
   String get videoId => track.videoId;
+
+  @override
+  bool get live => track.live;
 }
 
 /// An RSS episode played straight from its enclosure URL.

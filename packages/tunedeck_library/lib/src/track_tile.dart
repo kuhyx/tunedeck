@@ -53,6 +53,7 @@ class TrackTile extends StatelessWidget {
     this.initiallyLiked,
     this.onRemove,
     this.onLogin,
+    this.onPlayTracks,
     super.key,
   });
 
@@ -74,10 +75,25 @@ class TrackTile extends StatelessWidget {
   /// Opens login from a logged-out sub-state.
   final VoidCallback? onLogin;
 
+  /// Playback for pages the menu opens ("Go to artist" / "Go to channel");
+  /// without it the menu offers neither.
+  final PlayTracks? onPlayTracks;
+
   @override
   Widget build(BuildContext context) => ListTile(
     leading: TrackThumb(track.thumbnail),
-    title: Text(track.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+    title: Row(
+      children: [
+        if (track.live) const LiveBadge(),
+        Flexible(
+          child: Text(
+            track.title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ],
+    ),
     subtitle: Text(
       trackSubtitle(track),
       maxLines: 1,
@@ -102,11 +118,36 @@ class TrackTile extends StatelessWidget {
             onPlay: onPlay,
             onRemove: onRemove,
             onLogin: onLogin,
+            onPlayTracks: onPlayTracks,
           ),
         ),
       ],
     ),
   );
+}
+
+/// The red "LIVE" tag on a stream that is live right now.
+class LiveBadge extends StatelessWidget {
+  /// Creates the badge.
+  const new({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      margin: const EdgeInsets.only(right: AppSpacing.sm),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+      decoration: BoxDecoration(
+        color: scheme.error,
+        borderRadius: BorderRadius.circular(AppRadius.sm),
+      ),
+      child: Text(
+        'LIVE',
+        style: Theme.of(context).textTheme.labelSmall
+            ?.copyWith(color: scheme.onError),
+      ),
+    );
+  }
 }
 
 /// Scrollable list of [tracks]; tapping row `i` plays the list from `i`.
@@ -156,6 +197,7 @@ class TrackListView extends StatelessWidget {
         onPlay: () => onPlayTracks(tracks, i),
         onRemove: remove == null ? null : () => remove(t),
         onLogin: onLogin,
+        onPlayTracks: onPlayTracks,
       );
     },
   );
