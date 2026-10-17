@@ -56,8 +56,11 @@ class TunedeckApp extends StatelessWidget {
     title: 'tunedeck',
     theme: buildDarkTheme(),
     // Above every route, below the ScaffoldMessenger MaterialApp provides.
-    builder: (context, child) =>
-        SponsorSkipSnackbars(controller: player, child: child!),
+    builder: (context, child) => TrackShownScope(
+      // Any TrackTile on any route warms its stream (a tap then starts fast).
+      onShown: player.trackShown,
+      child: SponsorSkipSnackbars(controller: player, child: child!),
+    ),
     home: AppShell(
       backend: backend,
       player: player,

@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:tunedeck/host/channel_cookie_reader.dart';
+import 'package:tunedeck/host/channel_latency.dart';
 import 'package:tunedeck/host/host_io.dart';
 import 'package:tunedeck/host/http_transport.dart';
 import 'package:tunedeck/host/method_channel_transport.dart';
@@ -88,6 +89,24 @@ void main() {
     expect(await reader.cookiesFor('https://music.youtube.com'), isNull);
     jar = null;
     expect(await reader.cookiesFor('https://music.youtube.com'), isNull);
+  });
+
+  test('ChannelLatency sends one JSON line and survives no listener', () async {
+    const sink = ChannelLatency();
+    sink.log({'ignored': true}); // no handler yet: dropped, not thrown
+    await pumpEventQueue();
+    const channel = MethodChannel(ChannelLatency.name);
+    final lines = <Object?>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      expect(call.method, 'log');
+      lines.add(call.arguments);
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    sink.log({'event': 'play', 'play_ms': 12});
+    await pumpEventQueue();
+    expect(lines, ['{"event":"play","play_ms":12}']);
+    expect(createHost().latency, isNotNull);
   });
 
   group('HttpTransport', () {

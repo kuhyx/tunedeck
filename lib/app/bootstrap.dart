@@ -15,6 +15,7 @@ typedef PlayerInit = Future<PlayerController> Function(
   bool? youtubeAvailable,
   LocalCopyFor? localCopyFor,
   SponsorPrefs? sponsorPrefs,
+  LatencySink? latency,
 });
 
 /// Builds the services once and returns the root widget.
@@ -38,6 +39,7 @@ Future<Widget> bootstrap(
     youtubeAvailable: youtube,
     localCopyFor: localCopyFor(library),
     sponsorPrefs: () => settings.value,
+    latency: host.latency,
   );
   // Lives as long as the app (one player, one downloads controller).
   AutoDownloader(
@@ -84,6 +86,7 @@ Future<PlayerController> _initPlayer(
   bool? youtubeAvailable,
   LocalCopyFor? localCopyFor,
   SponsorPrefs? sponsorPrefs,
+  LatencySink? latency,
 }) {
   // coverage:ignore-line -- needs the platform audio service
   return initPlayer(
@@ -92,5 +95,6 @@ Future<PlayerController> _initPlayer(
     youtubeAvailable: youtubeAvailable,
     localCopyFor: localCopyFor,
     sponsorPrefs: sponsorPrefs,
+    latency: latency,
   );
 }

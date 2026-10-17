@@ -24,12 +24,18 @@ object CoreHost {
     @Volatile
     private var appContext: Context? = null
 
-    /** Called by the Python download executor after every finished job. */
+    /** Called by the Python host: finished downloads, latency records. */
     object DownloadListener {
         @JvmStatic
         fun downloadFinished() {
             val app = appContext ?: return
             executor.execute { MediaStoreExport.sync(app) }
+        }
+
+        @JvmStatic
+        fun latency(line: String) {
+            val app = appContext ?: return
+            LatencyLog.write(app, line)
         }
     }
 

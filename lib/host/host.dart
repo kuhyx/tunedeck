@@ -10,6 +10,7 @@ class Host {
     required this.transport,
     required this.localUrlFor,
     this.cookieReader,
+    this.latency,
   });
 
   /// MethodChannel on Android, HTTP to the desktop wrapper on web.
@@ -20,4 +21,7 @@ class Host {
 
   /// Null where in-app login does not exist (web: YouTube is unavailable).
   final CookieReader? cookieReader;
+
+  /// Where tap-to-audible records go (Android: logcat + a capped file).
+  final LatencySink? latency;
 }

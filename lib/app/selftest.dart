@@ -54,8 +54,10 @@ class SelfTestChannel {
     channel.setMethodCallHandler(handle);
   }
 
-  /// One command: `play_youtube {video_id}`, `play_episode {feed_url}`,
-  /// `open_login`, `close_route`, `pause`, `seek {position_ms}`, `state`.
+  /// One command: `play_youtube {video_id | video_ids}`, `next`,
+  /// `shown {video_id}` (a row came into view: prefetch), `play_episode
+  /// {feed_url}`, `open_login`, `close_route`, `pause`, `seek {position_ms}`,
+  /// `state`.
   /// Returns the state JSON, or
   /// `{"error": ...}`.
   Future<String> handle(MethodCall call) async {
@@ -63,8 +65,17 @@ class SelfTestChannel {
     try {
       switch (call.method) {
         case 'play_youtube':
+          final ids =
+              (args['video_ids'] as List<Object?>?)?.cast<String>() ??
+              [args['video_id']! as String];
+          await player.playItems([
+            for (final id in ids) YoutubeItem(Track(videoId: id, title: id)),
+          ]);
+        case 'next':
+          await player.next();
+        case 'shown':
           final id = args['video_id']! as String;
-          await player.playItems([YoutubeItem(Track(videoId: id, title: id))]);
+          player.trackShown(Track(videoId: id, title: id));
         case 'play_episode':
           final feed = args['feed_url']! as String;
           final episodes = await backend.rssEpisodes(feed);

@@ -82,6 +82,14 @@ void main() {
       expect(state['segments'], hasLength(1));
       expect(state['skips'], greaterThanOrEqualTo(1));
 
+      state = await send('play_youtube', {
+        'video_ids': ['fake-1', 'fake-2'],
+      });
+      expect(player.items, hasLength(2));
+      await send('next');
+      expect(player.index, 1);
+      expect(await send('shown', {'video_id': 'fake-4'}), contains('playing'));
+
       state = await send('play_episode', {'feed_url': 'https://fake/feed'});
       expect(player.current, isA<EpisodeItem>());
 
@@ -122,6 +130,7 @@ void main() {
               youtubeAvailable,
               localCopyFor,
               sponsorPrefs,
+              latency,
             }) async {
               expect(localUrlFor(localTrack), Uri.file('/music/a.m4a'));
               expect(sponsorPrefs!().autoDownload, isTrue);

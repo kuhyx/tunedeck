@@ -33,6 +33,15 @@ class MainActivity : AudioServiceActivity() {
                 mainThread.post { result.success(json) }
             }
         }
+        // Tap-to-audible records from Dart: logcat + the capped latency.jsonl.
+        MethodChannel(messenger, LATENCY_CHANNEL).setMethodCallHandler { call, result ->
+            if (call.method == "log") {
+                LatencyLog.write(app, call.arguments as? String ?: "")
+                result.success(null)
+            } else {
+                result.notImplemented()
+            }
+        }
         // The login WebView's jar: httpOnly cookies (SAPISID, ...) are only
         // readable natively. Same Cookie-header form the core expects.
         MethodChannel(messenger, COOKIE_CHANNEL).setMethodCallHandler { call, result ->
@@ -48,5 +57,6 @@ class MainActivity : AudioServiceActivity() {
     private companion object {
         const val CORE_CHANNEL = "tunedeck/core"
         const val COOKIE_CHANNEL = "tunedeck/cookies"
+        const val LATENCY_CHANNEL = "tunedeck/latency"
     }
 }
