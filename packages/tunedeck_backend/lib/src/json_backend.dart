@@ -142,8 +142,12 @@ class JsonBackend implements Backend {
       _call('add_history_item', {'video_id': videoId});
 
   @override
-  Future<StreamInfo> extractAudio(String videoId) async =>
-      StreamInfo.fromJson(await _call('extract_audio', {'video_id': videoId}));
+  Future<StreamInfo> extractAudio(
+    String videoId, {
+    ExtractMode mode = ExtractMode.auto,
+  }) async => StreamInfo.fromJson(
+    await _call('extract_audio', {'video_id': videoId, 'mode': mode.name}),
+  );
 
   @override
   Future<DownloadJob> downloadTrack(String videoId) async =>

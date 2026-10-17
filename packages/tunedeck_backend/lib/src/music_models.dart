@@ -1,6 +1,8 @@
 /// YouTube-side value types mirroring the shapes in DOCS-api.md.
 library;
 
+export 'package:tunedeck_backend/src/stream_info.dart';
+
 /// A decoded JSON object.
 typedef Json = Map<String, Object?>;
 
@@ -110,48 +112,6 @@ class Section {
 
   /// Row contents.
   final List<Track> items;
-}
-
-/// A resolved audio stream; [headers] must be sent with every request.
-class StreamInfo {
-  /// Creates stream info.
-  const new({
-    required this.url,
-    required this.title,
-    this.headers = const {},
-    this.durationS,
-    this.thumbnail,
-    this.mime,
-  });
-
-  /// Parses the contract's StreamInfo shape.
-  factory fromJson(Json j) => StreamInfo(
-    url: j['url']! as String,
-    title: j['title']! as String,
-    headers: (j['headers'] as Map<String, Object?>? ?? const {})
-        .cast<String, String>(),
-    durationS: j['duration_s'] as int?,
-    thumbnail: j['thumbnail'] as String?,
-    mime: j['mime'] as String?,
-  );
-
-  /// Direct media URL.
-  final String url;
-
-  /// Display title.
-  final String title;
-
-  /// HTTP headers the media server expects.
-  final Map<String, String> headers;
-
-  /// Length in seconds.
-  final int? durationS;
-
-  /// Thumbnail URL.
-  final String? thumbnail;
-
-  /// MIME type.
-  final String? mime;
 }
 
 /// Feature availability reported by the host.

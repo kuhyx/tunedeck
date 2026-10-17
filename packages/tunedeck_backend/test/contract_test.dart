@@ -62,6 +62,8 @@ void main() {
         'duration_s': 3,
         'thumbnail': 'th',
         'mime': 'audio/mp4',
+        'live': true,
+        'source': 'innertube',
       },
       'download_start': _job,
       'download_status': _job,
@@ -98,11 +100,13 @@ void main() {
     await b.addPlaylistItems('PL', ['v1']);
     await b.removePlaylistItems('PL', ['v1']);
     await b.addHistoryItem('v1');
-    final info = await b.extractAudio('v1');
+    final info = await b.extractAudio('v1', mode: ExtractMode.fast);
     expect(
       (info.headers['User-Agent'], info.mime, info.durationS),
       ('x', 'audio/mp4', 3),
     );
+    expect((info.live, info.source), (true, 'innertube'));
+    expect(t.calls.last.$2, {'video_id': 'v1', 'mode': 'fast'});
     expect((await b.downloadTrack('v1')).path, '/m');
     expect((await b.downloadStatus('j')).state, JobState.done);
     expect((await b.downloadsList()).single.durationS, 9);

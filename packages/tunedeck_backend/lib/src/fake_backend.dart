@@ -191,11 +191,11 @@ class FakeBackend with FakeRss, FakePrefs implements Backend {
   }
 
   @override
-  Future<StreamInfo> extractAudio(String videoId) async {
+  Future<StreamInfo> extractAudio(String id, {ExtractMode mode = .auto}) async {
     _needYoutube();
-    final t = _track(videoId);
+    final t = _track(id);
     return StreamInfo(
-      url: 'https://example.invalid/$videoId.m4a',
+      url: 'https://example.invalid/$id.m4a',
       title: t.title,
       durationS: t.durationS,
       mime: 'audio/mp4',

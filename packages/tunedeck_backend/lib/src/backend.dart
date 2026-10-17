@@ -143,7 +143,10 @@ abstract interface class Backend {
   Future<void> addHistoryItem(String videoId);
 
   /// Resolve the best audio stream for a video.
-  Future<StreamInfo> extractAudio(String videoId);
+  Future<StreamInfo> extractAudio(
+    String videoId, {
+    ExtractMode mode = ExtractMode.auto,
+  });
 
   /// Start downloading a YouTube track.
   Future<DownloadJob> downloadTrack(String videoId);
