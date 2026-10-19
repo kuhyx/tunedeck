@@ -1,6 +1,8 @@
-/// The per-track action sheet: play, add to playlist, remove, download,
-/// go to artist / channel.
+/// The per-track action sheet: play, play next, add to queue, start radio,
+/// add to playlist, remove, download, go to artist / channel.
 library;
+
+import 'dart:async';
 
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
@@ -9,6 +11,7 @@ import 'package:tunedeck_library/src/add_to_playlist.dart';
 import 'package:tunedeck_library/src/artist_links.dart';
 import 'package:tunedeck_library/src/callbacks.dart';
 import 'package:tunedeck_library/src/feedback_text.dart';
+import 'package:tunedeck_library/src/queue_actions.dart';
 import 'package:tunedeck_library/src/track_downloader.dart';
 
 /// Starts a download for [track] and reports the outcome in a snackbar.
@@ -43,7 +46,8 @@ Future<void> downloadWithFeedback(
 ///
 /// [onRemove] is offered only inside a playlist; the caller performs the
 /// actual removal. "Go to artist" / "Go to channel" need [onPlayTracks]
-/// (playback from the opened page) and a link on the track.
+/// (playback from the opened page) and a link on the track. The queue
+/// entries come from the app's [QueueActions], when there is one.
 Future<void> showTrackActions(
   BuildContext context, {
   required Backend backend,
@@ -54,6 +58,8 @@ Future<void> showTrackActions(
   PlayTracks? onPlayTracks,
 }) {
   final channel = track.channelId;
+  final queue = QueueActions.maybeOf(context);
+  final radio = queue?.startRadio;
   return showModalBottomSheet<void>(
     context: context,
     builder: (sheet) {
@@ -62,7 +68,7 @@ Future<void> showTrackActions(
         action();
       }
 
-      // Up to seven entries: scroll rather than overflow a short screen.
+      // Up to ten entries: scroll rather than overflow a short screen.
       return SafeArea(
         child: SingleChildScrollView(
           child: Column(
@@ -77,6 +83,30 @@ Future<void> showTrackActions(
                 title: const Text('Play'),
                 onTap: () => run(onPlay),
               ),
+              if (queue != null) ...[
+                ListTile(
+                  leading: const Icon(Icons.playlist_play),
+                  title: const Text('Play next'),
+                  onTap: () => run(() {
+                    unawaited(queue.playNext(track));
+                    showToast(context, 'Playing "${track.title}" next');
+                  }),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.add_to_queue),
+                  title: const Text('Add to queue'),
+                  onTap: () => run(() {
+                    unawaited(queue.addToQueue(track));
+                    showToast(context, 'Added "${track.title}" to the queue');
+                  }),
+                ),
+              ],
+              if (radio != null)
+                ListTile(
+                  leading: const Icon(Icons.radio),
+                  title: const Text('Start radio'),
+                  onTap: () => run(() => radio(context, track)),
+                ),
               ListTile(
                 leading: const Icon(Icons.playlist_add),
                 title: const Text('Add to playlist'),

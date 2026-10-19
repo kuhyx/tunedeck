@@ -2,6 +2,7 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:tunedeck/app/ai_dub_notices.dart';
 import 'package:tunedeck/app/launch_audit.dart';
+import 'package:tunedeck/app/radio.dart';
 import 'package:tunedeck/app/shell.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
 import 'package:tunedeck_library/tunedeck_library.dart';
@@ -46,11 +47,24 @@ class TunedeckApp extends StatelessWidget {
   Future<DownloadJob> _download(Track track) async =>
       (await downloads.startTrack(track.videoId, title: track.title)).job;
 
+  Future<void> _playNext(Track track) =>
+      player.insertNext([YoutubeItem(track)]);
+
+  Future<void> _addToQueue(Track track) => player.enqueue([YoutubeItem(track)]);
+
+  Future<void> _startRadio(BuildContext context, Track track) =>
+      startRadioWithFeedback(context, player, backend, track);
+
   @override
   Widget build(BuildContext context) => TrackDownloader(
-    // Above MaterialApp so action sheets and pushed routes see it too.
+    // Both above MaterialApp so action sheets and pushed routes see them.
     start: _download,
-    child: _app(),
+    child: QueueActions(
+      playNext: _playNext,
+      addToQueue: _addToQueue,
+      startRadio: youtubeAvailable ? _startRadio : null,
+      child: _app(),
+    ),
   );
 
   Widget _app() => MaterialApp(
