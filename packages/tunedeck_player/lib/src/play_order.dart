@@ -32,7 +32,7 @@ class PlayOrder {
   void reset(int length, int start) {
     _order = List.generate(length, (i) => i);
     _pos = start;
-    if (_shuffled) _shuffleKeeping(start);
+    if (_shuffled && length > 0) _shuffleKeeping(start);
   }
 
   /// Turns shuffle on (current item stays first) or off (natural order).

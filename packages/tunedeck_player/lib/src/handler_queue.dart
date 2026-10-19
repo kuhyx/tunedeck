@@ -16,6 +16,7 @@ mixin _QueueEditing on _Persistence {
     Duration? at,
   }) async {
     _q.replace(items, start: start);
+    _queueSet = true;
     _failStreak = 0;
     _publishQueue();
     if (items.isEmpty) return await _emptied();

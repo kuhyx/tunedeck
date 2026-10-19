@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:audio_service/audio_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
 import 'package:tunedeck_player/tunedeck_player.dart';
@@ -60,6 +61,32 @@ void main() {
     expect(upNext().sublist(6), ['s6', 's7']);
     await handler.skipToNext();
     expect(asked, ['s5', 's7']);
+  });
+
+  test('turning shuffle off can bring the end near: extends', () async {
+    await handler.setShuffleMode(AudioServiceShuffleMode.all);
+    await handler.setItems(songs(0, 8), start: 5, extender: extender);
+    expect(asked, isEmpty); // shuffled: 7 follow
+    await handler.setShuffleMode(AudioServiceShuffleMode.none);
+    expect(asked, ['s7']); // natural order: 2 follow
+  });
+
+  test('a download of a queued video counts as queued', () async {
+    const local = LocalItem(
+      LocalTrack(
+        path: '/m/v1.m4a',
+        title: 'v1',
+        source: TrackSource.youtube,
+        videoId: 'v1',
+      ),
+    );
+    await handler.setItems([local], extender: extender);
+    pending.single.complete([
+      const YoutubeItem(Track(videoId: 'v1', title: 'v1')),
+      const YoutubeItem(Track(videoId: 'v2', title: 'v2')),
+    ]);
+    await pumpEventQueue();
+    expect(upNext(), ['v1', 'v2']);
   });
 
   test('an extender error is swallowed and retried later', () async {

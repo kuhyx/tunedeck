@@ -134,6 +134,7 @@ class TunedeckAudioHandler extends _HandlerCore
     _q.setShuffle(on: shuffleMode != AudioServiceShuffleMode.none);
     if (_ready) _prefetchNext();
     _broadcast();
+    _maybeExtend();
     _persistSoon();
   }
 

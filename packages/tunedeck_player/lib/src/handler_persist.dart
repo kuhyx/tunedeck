@@ -13,6 +13,10 @@ mixin _Persistence on _AutoExtend {
   /// The playhead a restore is still opening at.
   Duration? _restoredAt;
 
+  /// No save until a queue was set or restored: just_audio replays
+  /// `playing == false` at startup, which must not wipe the saved queue.
+  bool _queueSet = false;
+
   /// The queue as [_QueueEditing.restore] takes it back: play order, the
   /// current position, playhead (zero while a new item resolves), radio tag.
   QueueSnapshot get snapshot => QueueSnapshot(
@@ -24,7 +28,7 @@ mixin _Persistence on _AutoExtend {
 
   @override
   void _persistSoon() {
-    if (_store == null) return;
+    if (_store == null || !_queueSet) return;
     _saveTimer?.cancel();
     _saveTimer = Timer(_saveDelay, () => unawaited(_persistNow()));
   }
@@ -32,7 +36,7 @@ mixin _Persistence on _AutoExtend {
   @override
   Future<void> _persistNow() {
     final store = _store;
-    if (store == null) return _saved;
+    if (store == null || !_queueSet) return _saved;
     _saveTimer?.cancel();
     final snap = snapshot;
     return _saved = _saved

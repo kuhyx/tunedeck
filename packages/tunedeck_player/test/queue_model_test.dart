@@ -123,6 +123,15 @@ void main() {
       expect([for (final i in q.items) i.title], ['a', 'b', 'c', 'd']);
     });
 
+    test('replace with nothing while shuffled leaves the order empty', () {
+      // Shrunk by glados: [toggle shuffle, replace with 0 items].
+      final q = QueueModel()
+        ..setShuffle(on: true)
+        ..replace(const [], start: 0);
+      expect(q.current, isNull);
+      expect(q.order.order, isEmpty);
+    });
+
     test('removeAt drops the entry and its id', () {
       final q = QueueModel()
         ..replace(songs(['a', 'b', 'c']), start: 1)
@@ -136,7 +145,8 @@ void main() {
     });
   });
 
-  // Ops: 0 insertNext, 1 add, 2 move, 3 remove, 4 toggle shuffle. Each int
+  // Ops: 0 insertNext, 1 add, 2 move, 3 remove, 4 toggle shuffle, 5 replace
+  // with 0-2 items. Each int
   // is decoded against the current length so shrinking stays meaningful.
   Glados(
     any.list(any.intInRange(0, 1000)),
@@ -146,8 +156,8 @@ void main() {
       ..replace(songs(['s0', 's1', 's2']), start: 1);
     var serial = 0;
     for (final op in ops) {
-      final kind = op % 5;
-      final arg = op ~/ 5;
+      final kind = op % 6;
+      final arg = op ~/ 6;
       final n = q.length;
       final cur = q.current == null ? null : q.ids[q.current!];
       var removedCurrent = false;
@@ -168,8 +178,13 @@ void main() {
             removedCurrent = pos == q.order.position;
             q.removeAt(pos);
           }
-        case _:
+        case 4:
           q.setShuffle(on: !q.order.shuffled);
+        case _:
+          final fresh = [for (var i = 0; i < arg % 3; i++) song('r$i')];
+          q.replace(fresh, start: 0);
+          removedCurrent = true;
+          expect(q.current, fresh.isEmpty ? isNull : 0);
       }
       expect(isPermutation(q), isTrue, reason: 'op $op');
       expect(q.ids.toSet(), hasLength(q.length));

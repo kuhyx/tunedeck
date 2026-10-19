@@ -51,10 +51,10 @@ mixin _AutoExtend on _HandlerCore {
     try {
       final more = await extender(last);
       if (gen != _radioGen || _items.isEmpty) return;
-      final seen = {for (final i in _items) i.id};
+      final seen = {for (final i in _items) _trackKey(i)};
       final fresh = [
         for (final m in more)
-          if (seen.add(m.id)) m,
+          if (seen.add(_trackKey(m))) m,
       ];
       if (fresh.isEmpty) return;
       final before = _upcoming();
@@ -67,6 +67,10 @@ mixin _AutoExtend on _HandlerCore {
       if (_extendingGen == gen) _extendingGen = null;
     }
   }
+
+  /// The underlying track: the YouTube video id for YouTube items and
+  /// downloads of them, so a radio does not re-add a downloaded seed.
+  static String _trackKey(QueueItem item) => item.sponsorVideoId ?? item.id;
 
   @override
   Future<void> dispose() async {

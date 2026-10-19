@@ -50,6 +50,14 @@ void main() {
 
   tearDown(() => handler.dispose());
 
+  test('nothing is saved before a queue is set', () async {
+    // just_audio replays `playing == false` to a new listener at startup;
+    // saving then would overwrite the stored queue with an empty one.
+    await engine.pause();
+    await pumpEventQueue();
+    expect(store.saves, isEmpty);
+  });
+
   test('queue changes are saved (debounced) in play order', () async {
     await handler.setItems(yt(3), start: 1, radioTag: 'ignored');
     await handler.insertNext([YoutubeItem(backend.tracks[4])]);

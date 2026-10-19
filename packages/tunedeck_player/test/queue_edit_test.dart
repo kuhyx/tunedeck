@@ -62,6 +62,17 @@ void main() {
     expect(title(), backend.tracks[0].title);
   });
 
+  test('clearing a shuffled queue leaves nothing current', () async {
+    await handler.setItems(yt(2));
+    await handler.setShuffleMode(AudioServiceShuffleMode.all);
+    await handler.setItems(const []);
+    expect(handler.currentItem, isNull);
+    expect(handler.entries, isEmpty);
+    expect(idx(), isNull);
+    await handler.insertNext(const []);
+    expect(handler.currentItem, isNull);
+  });
+
   test('addItems with shuffle on appends at the end of play order', () async {
     await handler.setItems(yt(3));
     await handler.setShuffleMode(AudioServiceShuffleMode.all);
