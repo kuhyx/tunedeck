@@ -71,6 +71,8 @@ Every result is a JSON object. Failures are
 | `sponsor_segments` | `{video_id}` | `{segments: [Segment]}` |
 | `settings_get` | — | `Settings` |
 | `settings_set` | any subset of `Settings` (`sponsor_categories` may be partial) | `Settings` |
+| `queue_get` | — | `{snapshot?: object}` (the player queue `queue_set` last stored; `null` when none or unreadable) |
+| `queue_set` | `{snapshot: object}` | `{}` (replaces the stored snapshot) |
 
 `artist_section` lists: `songs` = the artist's whole "Songs" playlist,
 `albums`/`singles` = `get_artist_albums` without a limit, `videos` = the
@@ -177,3 +179,11 @@ in memory; after a YouTube download finishes, its list is also written to
 the network, so offline playback of a download skips the same segments.
 A SponsorBlock failure never fails the download. Settings live in
 `<state_dir>/settings.json`.
+
+`queue_get` / `queue_set` persist the player queue for the next launch (a
+separate store because `settings_set` rejects unknown keys). The core keeps
+the snapshot opaque in `<state_dir>/queue.json` (atomic write); its shape is
+the app's `QueueSnapshot.toJson`: `{items: [{type: "youtube"|"episode"|"local",
+...}], index, position_us, radio_tag?}` with `items` in play order and
+`radio_tag` = the radio's `playlist_id` while a radio runs. Neither method
+needs YouTube.

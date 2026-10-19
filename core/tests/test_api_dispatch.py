@@ -52,6 +52,8 @@ CONTRACT = {
     "rss_episodes",
     "settings_get",
     "settings_set",
+    "queue_get",
+    "queue_set",
 }
 
 

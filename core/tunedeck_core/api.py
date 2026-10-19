@@ -107,6 +107,8 @@ METHODS: dict[str, Method] = {
     "sponsor_segments": _yt(prefs.sponsor_segments),
     "settings_get": _local(prefs.settings_get),
     "settings_set": _local(prefs.settings_set),
+    "queue_get": _local(prefs.queue_get),
+    "queue_set": _local(prefs.queue_set),
 }
 
 _core: Core | None = None
