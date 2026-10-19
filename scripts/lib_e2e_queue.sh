@@ -46,6 +46,7 @@ phase_queue() {
     state="$(ui state)"
     report="$(selftest queue_get '{}' e2e_queue_get)"
     no_error "$report" queue_get
+    jq -e '.result.snapshot' >/dev/null <<<"$report" || fail "core has no saved queue after pause"
     saved="$(jq -c '.result.snapshot | {queue: [.items[].track.video_id], pos: .index, radio: .radio_tag}' <<<"$report")"
     jq -e --argjson s "$saved" '.queue == $s.queue and .queue_pos == $s.pos' >/dev/null <<<"$state" \
         || fail "core saved $saved, UI shows $(jq -c '[.queue_pos, .queue]' <<<"$state")"
