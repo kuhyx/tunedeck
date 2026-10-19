@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:tunedeck/app/app.dart';
 import 'package:tunedeck/app/auto_download.dart';
+import 'package:tunedeck/app/queue_store.dart';
 import 'package:tunedeck/app/selftest.dart';
 import 'package:tunedeck/host/host.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
@@ -16,6 +17,7 @@ typedef PlayerInit = Future<PlayerController> Function(
   LocalCopyFor? localCopyFor,
   SponsorPrefs? sponsorPrefs,
   LatencySink? latency,
+  QueueStore? store,
 });
 
 /// Builds the services once and returns the root widget.
@@ -33,6 +35,7 @@ Future<Widget> bootstrap(
   await settings.load();
   final downloads = DownloadsController(backend);
   final library = LocalLibrary(backend, downloads);
+  final queue = BackendQueueStore(backend);
   final player = await startPlayer(
     backend,
     localUrlFor: host.localUrlFor,
@@ -40,7 +43,9 @@ Future<Widget> bootstrap(
     localCopyFor: localCopyFor(library),
     sponsorPrefs: () => settings.value,
     latency: host.latency,
+    store: queue,
   );
+  await restoreSavedQueue(player, backend, queue, youtube: youtube);
   // Lives as long as the app (one player, one downloads controller).
   AutoDownloader(
     player: player,
@@ -87,6 +92,7 @@ Future<PlayerController> _initPlayer(
   LocalCopyFor? localCopyFor,
   SponsorPrefs? sponsorPrefs,
   LatencySink? latency,
+  QueueStore? store,
 }) {
   // coverage:ignore-line -- needs the platform audio service
   return initPlayer(
@@ -96,5 +102,6 @@ Future<PlayerController> _initPlayer(
     localCopyFor: localCopyFor,
     sponsorPrefs: sponsorPrefs,
     latency: latency,
+    store: store,
   );
 }

@@ -13,6 +13,7 @@ export 'src/collection_screen.dart';
 export 'src/cookie_reader.dart';
 export 'src/error_views.dart'
     show BackendErrorView, LoggedOutBanner, YoutubeUnavailableView;
+export 'src/feedback_text.dart' show errorText;
 export 'src/google_web_view.dart'
     show GoogleWebView, LoginWebViewBuilder, googleWebView, loginUserAgent;
 export 'src/home_screen.dart';

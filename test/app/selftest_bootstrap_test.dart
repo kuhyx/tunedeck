@@ -146,6 +146,7 @@ void main() {
               localCopyFor,
               sponsorPrefs,
               latency,
+              store,
             }) async {
               expect(localUrlFor(localTrack), Uri.file('/music/a.m4a'));
               expect(sponsorPrefs!().autoDownload, isTrue);
