@@ -186,6 +186,11 @@ abstract interface class Backend {
   /// Finished downloads.
   Future<List<LocalTrack>> downloadsList();
 
+  /// Re-checks every YouTube download's audio track (and title); replaces
+  /// AI dubs in place where an original exists. With [once] the core runs
+  /// it only the first time (its own marker) and answers `skipped` after.
+  Future<AuditResult> auditDownloads({bool once = false});
+
   /// Podcast directory search (iTunes).
   Future<List<Feed>> rssSearch(String query);
 

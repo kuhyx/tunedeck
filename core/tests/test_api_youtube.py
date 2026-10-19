@@ -201,6 +201,7 @@ def test_youtube_download_tags_file(world: World) -> None:
         "source": "youtube",
         "video_id": "vid",
         "guid": None,
+        **dict.fromkeys(("itag", "audio_track_id", "acont", "filesize", "ai_dub")),
     }
 
 

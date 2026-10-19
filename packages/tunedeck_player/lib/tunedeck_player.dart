@@ -16,6 +16,7 @@ export 'src/player_controller.dart';
 export 'src/queue_item.dart';
 export 'src/source_resolver.dart';
 export 'src/sponsor_skipper.dart';
+export 'src/widgets/ai_dub_badge.dart';
 export 'src/widgets/artwork.dart';
 export 'src/widgets/mini_player.dart';
 export 'src/widgets/now_playing_screen.dart';

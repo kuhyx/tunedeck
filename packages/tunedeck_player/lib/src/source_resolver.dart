@@ -15,11 +15,15 @@ typedef LocalUrlFor = Uri Function(LocalTrack track);
 /// The downloaded copy of a YouTube track / RSS episode, if there is one.
 typedef LocalCopyFor = Future<LocalTrack?> Function(QueueItem item);
 
-/// A playable URI, the headers its server requires, and where it came from.
+/// A playable URI, the headers its server requires, where it came from, and
+/// whether its audio is an AI dub (the only track YouTube had), and the
+/// untranslated title a stream resolved to (null for files and episodes).
 typedef ResolvedSource = ({
   Uri uri,
   Map<String, String> headers,
   SourceLabel label,
+  bool aiDub,
+  String? title,
 });
 
 /// A playback failure surfaced to the UI.
@@ -124,6 +128,8 @@ class SourceResolver {
           uri: _localUrlFor(copy),
           headers: _noHeaders,
           label: (source: 'local', origin: null),
+          aiDub: copy.aiDub,
+          title: null,
         );
       }
     }
@@ -135,12 +141,16 @@ class SourceResolver {
           uri: Uri.parse(episode.audioUrl),
           headers: _noHeaders,
           label: (source: 'episode', origin: null),
+          aiDub: false,
+          title: null,
         );
       case LocalItem(:final track):
         return (
           uri: _localUrlFor(track),
           headers: _noHeaders,
           label: (source: 'local', origin: null),
+          aiDub: track.aiDub,
+          title: null,
         );
     }
   }
@@ -171,6 +181,8 @@ class SourceResolver {
       source: prefetched ? 'prefetched' : info.source ?? 'ytdlp',
       origin: prefetched ? info.source : null,
     ),
+    aiDub: info.aiDub,
+    title: info.title,
   );
 
   /// Stops the pending hint timer.

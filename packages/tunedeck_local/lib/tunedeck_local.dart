@@ -6,6 +6,7 @@ library;
 
 export 'src/add_feed_sheet.dart';
 export 'src/common.dart';
+export 'src/downloads_audit.dart';
 export 'src/downloads_controller.dart';
 export 'src/downloads_screen.dart';
 export 'src/feed_screen.dart';

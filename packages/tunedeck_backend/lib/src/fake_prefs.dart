@@ -2,6 +2,7 @@
 library;
 
 import 'package:tunedeck_backend/src/backend.dart';
+import 'package:tunedeck_backend/src/local_models.dart';
 import 'package:tunedeck_backend/src/sponsor_models.dart';
 
 /// In-memory settings and per-video segments.
@@ -16,6 +17,30 @@ mixin FakePrefs implements Backend {
 
   /// When set, [sponsorSegments] throws it (e.g. a `network` failure).
   BackendException? sponsorError;
+
+  /// What [auditDownloads] answers.
+  AuditResult auditResult = AuditResult.none;
+
+  /// When set, [auditDownloads] throws it (e.g. an old core's bad_params).
+  BackendException? auditError;
+
+  /// When set, [auditDownloads] waits for it first.
+  Future<void>? auditGate;
+
+  /// Number of [auditDownloads] calls.
+  int audits = 0;
+
+  /// The `once` flag of each [auditDownloads] call, in order.
+  final List<bool> auditModes = [];
+
+  @override
+  Future<AuditResult> auditDownloads({bool once = false}) async {
+    audits++;
+    auditModes.add(once);
+    await auditGate;
+    if (auditError case final BackendException e) throw e;
+    return auditResult;
+  }
 
   @override
   Future<List<SponsorSegment>> sponsorSegments(String videoId) async {

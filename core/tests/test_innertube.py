@@ -66,7 +66,10 @@ def test_picks_m4a_without_cipher_or_n(world: World) -> None:
         "mime": "audio/mp4",
         "live": False,
         "source": "innertube",
+        "ai_dub": False,
+        "audio_track": info["audio_track"],
     }
+    assert info["audio_track"]["chosen"]["acont"] is None  # single-track video
     assert "Safari" in info["headers"]["User-Agent"]
     url, body, headers = world.http.posts[0]
     assert (url, body["videoId"], body["context"]["client"]["clientName"]) == (

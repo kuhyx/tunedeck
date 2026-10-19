@@ -29,6 +29,9 @@ class ScriptedBackend extends FakeBackend {
   /// When set, [sponsorSegments] waits for it before answering.
   Future<void>? segmentsGate;
 
+  /// Untranslated titles [extractAudio] answers instead of the row title.
+  final Map<String, String> titles = {};
+
   /// When set, [extractAudio] waits for it before answering (a slow resolve).
   Future<void>? extractGate;
 
@@ -51,10 +54,11 @@ class ScriptedBackend extends FakeBackend {
     final info = await super.extractAudio(videoId, mode: mode);
     return StreamInfo(
       url: '${info.url}?n=${extracted.length}',
-      title: info.title,
+      title: titles[videoId] ?? info.title,
       headers: const {'User-Agent': 'yt-dlp'},
       durationS: info.durationS,
       source: mode == ExtractMode.ytdlp ? 'ytdlp' : 'innertube',
+      aiDub: info.aiDub,
     );
   }
 

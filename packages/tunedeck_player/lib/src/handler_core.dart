@@ -48,6 +48,7 @@ abstract class _HandlerCore extends BaseAudioHandler {
   late final HistoryTracker _history;
   late final List<StreamSubscription<Object?>> _subs;
   final _errors = StreamController<PlayerError>.broadcast();
+  final _dubs = AiDubTracker();
 
   List<QueueItem> _items = [];
   int? _index;
@@ -109,6 +110,7 @@ abstract class _HandlerCore extends BaseAudioHandler {
     if (!retry) {
       _retried = false;
       _history.start(item.videoId);
+      _dubs.start();
     }
     mediaItem.add(item.toMediaItem());
     _loading = true;
@@ -139,6 +141,7 @@ abstract class _HandlerCore extends BaseAudioHandler {
     final src = await _resolver.resolve(item, fresh: fresh);
     if (token != _token) return;
     trace?.resolved(src.label);
+    final shown = _retitle(item, src.title);
     final Duration? length;
     try {
       length = await _engine.setSource(src.uri, headers: src.headers);
@@ -148,7 +151,8 @@ abstract class _HandlerCore extends BaseAudioHandler {
     }
     if (token != _token) return;
     trace?.opened();
-    if (length != null) mediaItem.add(item.toMediaItem(duration: length));
+    _dubs.opened(shown, src);
+    if (length != null) mediaItem.add(shown.toMediaItem(duration: length));
     if (at != null) await _engine.seek(at);
     _failStreak = 0;
     if (play) unawaited(_engine.play());
@@ -208,19 +212,6 @@ abstract class _HandlerCore extends BaseAudioHandler {
     await _engine.seek(Duration.zero);
   }
 
-  void _reportHistory(String videoId) => unawaited(_sendHistory(videoId));
-
-  Future<void> _sendHistory(String videoId) async {
-    try {
-      await _backend.addHistoryItem(videoId);
-    } on BackendException catch (e) {
-      if (e.code == ErrorCode.notLoggedIn) return;
-      if (e.code == ErrorCode.youtubeUnavailable) return;
-      if (e.code == ErrorCode.network) return; // offline: a local copy played
-      _errors.add(PlayerError(currentItem, e));
-    }
-  }
-
   void _broadcast() => playbackState.add(
     buildPlaybackState(
       playing: _engine.playing,
@@ -241,6 +232,7 @@ abstract class _HandlerCore extends BaseAudioHandler {
     }
     _resolver.dispose();
     await _errors.close();
+    await _dubs.close();
     await _engine.dispose();
   }
 }

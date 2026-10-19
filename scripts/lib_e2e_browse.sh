@@ -74,7 +74,9 @@ phase_artist_ui() {
     wait_playing 25 >/dev/null
     # Paused first: a moving seek bar keeps uiautomator from ever going idle.
     ui pause >/dev/null
-    tap_text "$(jq -r .title <<<"$track")" # mini player -> now playing
+    # Mini player -> now playing, by its fixed semantics label: the title it
+    # shows is the resolved one and may differ from the search row's.
+    tap_text 'Open now playing'
     sleep 2
     tap_text 'Go to artist'
     sleep 3

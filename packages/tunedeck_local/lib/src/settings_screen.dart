@@ -7,6 +7,7 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
 import 'package:tunedeck_local/src/common.dart';
+import 'package:tunedeck_local/src/downloads_audit.dart';
 import 'package:tunedeck_local/src/settings_controller.dart';
 import 'package:tunedeck_local/src/sponsor_settings.dart';
 
@@ -229,6 +230,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             title: Text(youtubeDisabledText),
           ),
         if (yt) ..._ytdlp(),
+        if (yt) RecheckDownloadsTile(backend: widget.backend),
         if (info.auth != null) ..._account(info.auth!),
         if (widget.settings case final SettingsController s when yt)
           SponsorBlockSettings(settings: s),

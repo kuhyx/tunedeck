@@ -47,6 +47,9 @@ class FakeBackend with FakeRss, FakePrefs, FakeBrowse implements Backend {
   final Map<String, DownloadJob> _jobs = {};
   final List<LocalTrack> _downloads = [];
 
+  /// Video ids whose only audio is an AI dub (streams and downloads say so).
+  final Set<String> aiDubbed = {};
+
   /// Every video id reported via [addHistoryItem], in order.
   final List<String> history = [];
 
@@ -171,6 +174,7 @@ class FakeBackend with FakeRss, FakePrefs, FakeBrowse implements Backend {
       title: t.title,
       durationS: t.durationS,
       mime: 'audio/mp4',
+      aiDub: aiDubbed.contains(id),
     );
   }
 
@@ -180,6 +184,7 @@ class FakeBackend with FakeRss, FakePrefs, FakeBrowse implements Backend {
     String? videoId,
     String? guid,
   }) {
+    final dub = aiDubbed.contains(videoId);
     final id = 'job-${_jobs.length + 1}';
     final path = '/fake/music/$id.m4a';
     _downloads.add(
@@ -189,6 +194,8 @@ class FakeBackend with FakeRss, FakePrefs, FakeBrowse implements Backend {
         source: source,
         videoId: videoId,
         guid: guid,
+        acont: dub ? 'dubbed-auto' : null,
+        aiDub: dub,
       ),
     );
     return _jobs[id] = DownloadJob(

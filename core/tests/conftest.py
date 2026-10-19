@@ -61,7 +61,18 @@ class FakeYDL:
     def extract_info(self, url: str, *, download: bool = False) -> dict[str, Any]:
         self.state.calls.append((url, download))
         assert self.state.extractor is not None
-        return self.state.extractor(self, url, download)
+        return _select(self.params.get("format"), self.state.extractor(self, url, download))
+
+
+def _select(fmt: Any, info: dict[str, Any]) -> dict[str, Any]:
+    """Like yt-dlp: a callable `format` picks from `formats`; the pick is merged in."""
+    if not callable(fmt) or "formats" not in info:
+        return info
+    chosen = list(fmt({"formats": info["formats"]}))
+    if not chosen:
+        msg = "Requested format is not available"
+        raise FakeYtdlpError(msg)
+    return {**info, **chosen[0]}
 
 
 def make_fake_module(state: YdlState, version: str = "2026.10.15.1") -> types.ModuleType:
@@ -142,6 +153,8 @@ class World:
     ytm_factory_calls: list[str | None] = field(default_factory=list)
     latency: list[dict[str, Any]] = field(default_factory=list)
     load_calls: list[str | None] = field(default_factory=list)
+    # How often the core told the host that files on disk changed (MediaStore re-sync).
+    files_changed: int = 0
 
     def deps(self) -> Deps:
         def load(path: str | None) -> types.ModuleType:
@@ -161,7 +174,12 @@ class World:
             load_ytdlp=load,
             ytmusic_factory=ytm_factory,
             spawn=lambda fn: fn(),
+            lookup_spawn=lambda fn: fn(),
+            files_changed=self._files_changed,
         )
+
+    def _files_changed(self) -> None:
+        self.files_changed += 1
 
     def configure(self, **overrides: Any) -> None:
         config: dict[str, Any] = {

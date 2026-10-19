@@ -99,4 +99,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byIcon(Icons.music_note), findsOneWidget);
   });
+
+  testWidgets('opens by a stable label, whatever the title', (tester) async {
+    init();
+    var opened = 0;
+    await tester.pumpWidget(_bar(rig, onOpen: () => opened++));
+    await rig.playAll(tester);
+    expect(find.byKey(const ValueKey('mini-player')), findsOneWidget);
+    final handle = tester.ensureSemantics();
+    expect(find.bySemanticsLabel(RegExp('^Open now playing')), findsOneWidget);
+    handle.dispose();
+    await tester.tap(find.byKey(const ValueKey('mini-player')));
+    expect(opened, 1);
+  });
 }

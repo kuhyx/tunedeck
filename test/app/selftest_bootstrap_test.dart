@@ -61,7 +61,8 @@ void main() {
         MaterialApp(navigatorKey: navigator, home: const SizedBox()),
       );
       var state = await send('play_youtube', {'video_id': 'fake-3'});
-      expect(state['title'], 'fake-3');
+      // No channel_id (a YouTube Music row): the row title stays.
+      expect((state['title'], state['video_id']), ('fake-3', 'fake-3'));
       expect(state.keys, containsAll(['playing', 'position_ms', 'processing']));
       expect(state['source'], contains('fake-3'));
       expect(state['segments'], isEmpty);

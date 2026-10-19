@@ -4,6 +4,7 @@ library;
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:tunedeck_player/src/player_controller.dart';
+import 'package:tunedeck_player/src/widgets/ai_dub_badge.dart';
 import 'package:tunedeck_player/src/widgets/artwork.dart';
 import 'package:tunedeck_player/src/widgets/now_playing_screen.dart';
 
@@ -44,6 +45,7 @@ class MiniPlayer extends StatelessWidget {
           children: [
             _Progress(controller: controller),
             InkWell(
+              key: const ValueKey('mini-player'),
               onTap: () => _open(context),
               child: Padding(
                 padding: const EdgeInsets.all(AppSpacing.sm),
@@ -52,24 +54,28 @@ class MiniPlayer extends StatelessWidget {
                     Artwork(url: item.artwork, size: AppSpacing.xxl),
                     const SizedBox(width: AppSpacing.md),
                     Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            item.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.bodyLarge,
-                          ),
-                          Text(
-                            item.artists.join(', '),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.labelMedium?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
+                      // A stable handle for device checks: the title text
+                      // changes (row title -> resolved original title).
+                      child: Semantics(
+                        label: 'Open now playing',
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            BadgedTitle(
+                              item.title,
+                              aiDub: controller.isAiDub(item),
+                              style: theme.textTheme.bodyLarge,
                             ),
-                          ),
-                        ],
+                            Text(
+                              item.artists.join(', '),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                     IconButton(

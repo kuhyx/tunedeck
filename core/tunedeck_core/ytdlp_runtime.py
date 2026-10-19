@@ -14,14 +14,16 @@ from pathlib import Path
 from types import ModuleType
 from typing import Any
 
+from tunedeck_core.audiotrack import Choice
 from tunedeck_core.cookies import inject_cookies
 from tunedeck_core.errors import ExtractFailed
+from tunedeck_core.ytdlp_select import TrackSelector
 from tunedeck_core.ytflat import flat_tracks
 
-STREAM_FORMAT = "bestaudio[ext=m4a]/bestaudio"
-# Downloads must be AAC-in-MP4: WebM/Opus cannot be tagged without ffmpeg (SPEC).
-DOWNLOAD_FORMAT = "bestaudio[ext=m4a]"
+# Flat listings select no stream; streams and downloads use TrackSelector.
+LISTING_FORMAT = "bestaudio/best"
 WATCH_URL = "https://www.youtube.com/watch?v="
+HLS_MIME = "application/x-mpegURL"  # live: yt-dlp falls back to muxed HLS
 MIME_BY_EXT = {"m4a": "audio/mp4", "mp4": "audio/mp4", "webm": "audio/webm", "opus": "audio/ogg"}
 
 _loaded_zipapp: str | None = None
@@ -81,8 +83,8 @@ def module_version(module: ModuleType) -> str:
     return str(module.version.__version__)
 
 
-def build_options(config: YtdlpConfig, fmt: str) -> dict[str, Any]:
-    """Build the YoutubeDL params shared by every call."""
+def build_options(config: YtdlpConfig, fmt: str | TrackSelector) -> dict[str, Any]:
+    """Build the YoutubeDL params shared by every call (`fmt` may be a selector)."""
     opts: dict[str, Any] = {
         "quiet": True,
         "no_warnings": True,
@@ -144,8 +146,9 @@ class YtdlpRuntime:
         return info
 
     def extract_audio(self, video_id: str) -> dict[str, Any]:
-        """StreamInfo for the best audio format; headers must be sent with the URL."""
-        opts = build_options(self._config, STREAM_FORMAT)
+        """StreamInfo for the classifier's audio format; headers must be sent with the URL."""
+        selector = TrackSelector(m4a_only=False)
+        opts = build_options(self._config, selector)
         info = self._run(WATCH_URL + video_id, opts, download=False)
         if not info.get("url"):
             msg = f"no stream url for {video_id}"
@@ -157,14 +160,23 @@ class YtdlpRuntime:
             "title": info.get("title") or "",
             "duration_s": int(duration) if duration is not None else None,
             "thumbnail": info.get("thumbnail"),
-            "mime": MIME_BY_EXT.get(str(info.get("ext"))),
+            "mime": HLS_MIME
+            if str(info.get("protocol", "")).startswith("m3u8")
+            else MIME_BY_EXT.get(str(info.get("ext"))),
             "live": bool(info.get("is_live")),
             "source": "ytdlp",
+            **selector.stream_fields(),
         }
+
+    def probe(self, video_id: str) -> Choice | None:
+        """Return the track `download` would save, without downloading (audit_downloads)."""
+        selector = TrackSelector(m4a_only=True)
+        self._run(WATCH_URL + video_id, build_options(self._config, selector), download=False)
+        return selector.choice
 
     def flat(self, url: str, items: str | None = None) -> dict[str, Any]:
         """Flat listing (search, channel tab, playlist); `items` is yt-dlp's "1-50" syntax."""
-        opts = build_options(self._config, STREAM_FORMAT)
+        opts = build_options(self._config, LISTING_FORMAT)
         opts["extract_flat"] = "in_playlist"
         if items is not None:
             opts["playlist_items"] = items
@@ -177,15 +189,16 @@ class YtdlpRuntime:
 
     def download(
         self, video_id: str, dest_dir: Path, progress: Callable[[float], None]
-    ) -> tuple[Path, dict[str, Any]]:
-        """Download `video_id` as .m4a into dest_dir; returns (path, info)."""
+    ) -> tuple[Path, dict[str, Any], Choice | None]:
+        """Download `video_id`'s chosen .m4a track into dest_dir; returns (path, info, choice)."""
 
         def hook(event: dict[str, Any]) -> None:
             fraction = _fraction(event)
             if fraction is not None:
                 progress(fraction)
 
-        opts = build_options(self._config, DOWNLOAD_FORMAT)
+        selector = TrackSelector(m4a_only=True)
+        opts = build_options(self._config, selector)
         opts["outtmpl"] = {"default": str(dest_dir / "%(id)s.%(ext)s")}
         opts["progress_hooks"] = [hook]
         info = self._run(WATCH_URL + video_id, opts, download=True)
@@ -197,4 +210,4 @@ class YtdlpRuntime:
         if path.suffix != ".m4a":
             msg = f"expected .m4a, got {path.name}"
             raise ExtractFailed(msg)
-        return path, info
+        return path, info, selector.choice

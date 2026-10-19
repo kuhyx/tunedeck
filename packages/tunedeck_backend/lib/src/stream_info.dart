@@ -15,6 +15,7 @@ class StreamInfo {
     this.mime,
     this.live = false,
     this.source,
+    this.aiDub = false,
   });
 
   /// Parses the contract's StreamInfo shape.
@@ -28,6 +29,7 @@ class StreamInfo {
     mime: j['mime'] as String?,
     live: j['live'] as bool? ?? false,
     source: j['source'] as String?,
+    aiDub: j['ai_dub'] as bool? ?? false,
   );
 
   /// Direct media URL.
@@ -53,6 +55,10 @@ class StreamInfo {
 
   /// Which extractor answered: `innertube` or `ytdlp` (latency logs).
   final String? source;
+
+  /// The only audio YouTube offered was an AI voice-over
+  /// (`acont=dubbed-auto`); it plays anyway and the UI says so.
+  final bool aiDub;
 }
 
 /// How `extract_audio` may answer.

@@ -6,6 +6,7 @@ import 'dart:math';
 
 import 'package:audio_service/audio_service.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
+import 'package:tunedeck_player/src/ai_dub_tracker.dart';
 import 'package:tunedeck_player/src/audio_engine.dart';
 import 'package:tunedeck_player/src/history_tracker.dart';
 import 'package:tunedeck_player/src/latency.dart';
@@ -15,6 +16,7 @@ import 'package:tunedeck_player/src/queue_item.dart';
 import 'package:tunedeck_player/src/source_resolver.dart';
 
 part 'handler_core.dart';
+part 'handler_extras.dart';
 
 /// "Previous" restarts the track instead when past this point.
 const Duration _restartWindow = Duration(seconds: 3);
@@ -79,6 +81,12 @@ class TunedeckAudioHandler extends _HandlerCore {
 
   /// A track row is on screen: warm its stream (fast path, rate-limited).
   void trackShown(Track track) => _resolver.hint(track);
+
+  /// Items that just started streaming an AI dub (once per playback start).
+  Stream<QueueItem> get aiDubs => _dubs.events;
+
+  /// Whether [item] plays (or last played) an AI-dubbed audio track.
+  bool isAiDub(QueueItem item) => _dubs.isAiDub(item);
 
   /// The URI [item] was last resolved to.
   Uri? resolvedUri(QueueItem item) => _resolver.resolvedUri(item);

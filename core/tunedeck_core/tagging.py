@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+import struct
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import IO, Any
 
 import mutagen
 from mutagen import MutagenError
@@ -15,6 +16,8 @@ from tunedeck_core.errors import Internal
 JPEG_MAGIC = b"\xff\xd8\xff"
 PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
 _FIELDS = {"title": "\xa9nam", "artist": "\xa9ART", "album": "\xa9alb"}
+_BOX = struct.Struct(">I4s")  # MP4 box header: 32-bit size, type
+Box = tuple[int, int]  # (offset, size)
 
 
 @dataclass(frozen=True)
@@ -44,12 +47,17 @@ def _open(path: Path) -> MP4:
         raise Internal(msg) from exc
 
 
-def tag_m4a(path: Path, tags: Tags) -> None:
-    """Write `tags` into the MP4 at `path` (replacing earlier values)."""
+def _writable(path: Path) -> tuple[MP4, Any]:
+    """Open the file and return it with its tag store (created when the file has none)."""
     audio = _open(path)
     if audio.tags is None:
         audio.add_tags()
-    store: Any = audio.tags
+    return audio, audio.tags
+
+
+def tag_m4a(path: Path, tags: Tags) -> None:
+    """Write `tags` into the MP4 at `path` (replacing earlier values)."""
+    audio, store = _writable(path)
     values = {"title": tags.title, "artist": tags.artist, "album": tags.album}
     for name, atom in _FIELDS.items():
         if values[name]:
@@ -62,6 +70,56 @@ def tag_m4a(path: Path, tags: Tags) -> None:
     else:
         store.pop("covr", None)
     audio.save()
+
+
+def retitle_m4a(path: Path, title: str) -> None:
+    """Replace only the title atom (artist, album and cover stay as they are)."""
+    audio, store = _writable(path)
+    store[_FIELDS["title"]] = [title]
+    audio.save()
+
+
+def _boxes(fh: IO[bytes], start: int, end: int) -> dict[bytes, Box]:
+    """Boxes in [start, end) by type; ValueError on a truncated or 64-bit/to-EOF size."""
+    found: dict[bytes, Box] = {}
+    off = start
+    while off < end:
+        fh.seek(off)
+        head = fh.read(_BOX.size)
+        size, kind = _BOX.unpack(head) if len(head) == _BOX.size else (0, b"")
+        if size < _BOX.size or off + size > end:
+            msg = f"bad MP4 box at {off}"
+            raise ValueError(msg)
+        found[kind] = (off, size)
+        off += size
+    return found
+
+
+def _tag_bytes(fh: IO[bytes], total: int) -> int:
+    off, size = _boxes(fh, 0, total)[b"moov"]
+    udta = _boxes(fh, off + _BOX.size, off + size).get(b"udta")
+    if udta is None:
+        return 0
+    kids = _boxes(fh, udta[0] + _BOX.size, udta[0] + udta[1])
+    meta = kids.get(b"meta")
+    if meta is None:
+        return 0
+    # mutagen adds the udta itself when the file had none (a YouTube DASH m4a).
+    return udta[1] if len(kids) == 1 else meta[1]
+
+
+def untagged_size(path: Path) -> int | None:
+    """Byte size of an .m4a before tag_m4a: the total minus the `moov.udta.meta` tag box.
+
+    Compared with YouTube's format size by audit_downloads. None when the file
+    is not a plain 32-bit-sized MP4 (the caller then treats it as a mismatch).
+    """
+    try:
+        with path.open("rb") as fh:
+            total = path.stat().st_size
+            return total - _tag_bytes(fh, total)
+    except OSError, ValueError, KeyError:
+        return None
 
 
 def read_m4a(path: Path) -> dict[str, Any]:

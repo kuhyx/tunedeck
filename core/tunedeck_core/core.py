@@ -18,6 +18,7 @@ from tunedeck_core.errors import YoutubeUnavailable
 from tunedeck_core.http import http_download, http_get, http_post_json
 from tunedeck_core.innertube import HttpPost, Innertube
 from tunedeck_core.latency import LatencySink, emit
+from tunedeck_core.oembed import Original
 from tunedeck_core.rss_store import RssStore
 from tunedeck_core.rwlock import SharedExclusiveLock
 from tunedeck_core.settings import SettingsStore
@@ -30,6 +31,14 @@ HttpGet = Callable[[str, Mapping[str, str] | None], bytes]
 HttpDownload = Callable[[str, Path, Callable[[float], None]], None]
 # An artist page and its "more" lists are opened within seconds of each other.
 ARTIST_CACHE_TTL_S = 300.0
+# Original (untranslated) titles rarely change; a queue prefetches many ids.
+ORIGINAL_CACHE_TTL_S = 6 * 3600.0
+ORIGINAL_CACHE_ENTRIES = 512
+
+
+def spawn_lookup(fn: Callable[[], None]) -> None:
+    """Default executor for short side lookups (one daemon thread each)."""
+    threading.Thread(target=fn, name="tunedeck-lookup", daemon=True).start()
 
 
 @dataclass(frozen=True)
@@ -44,6 +53,11 @@ class Deps:
     load_ytdlp: Callable[[str | None], ModuleType] = load_ytdlp
     ytmusic_factory: Callable[[str | None, str], Any] = make_ytmusic
     spawn: Spawn = spawn_thread
+    # Not `spawn`: the Android host's spawn reports every job as a finished download.
+    lookup_spawn: Spawn = spawn_lookup
+    # Host hook: files already on disk changed outside a spawned job (audit_downloads
+    # swapped or retagged them), so Android re-syncs its MediaStore copies.
+    files_changed: Callable[[], None] = lambda: None
 
     def replace(self, **changes: Any) -> Deps:
         """Copy with some dependencies swapped."""
@@ -103,6 +117,8 @@ class Core:
         self.innertube = Innertube(deps.http_post_json)
         # get_artist answers, shared by `artist` and the `artist_section` calls after it.
         self.artist_cache: TtlCache[dict[str, Any]] = TtlCache(ARTIST_CACHE_TTL_S)
+        # oEmbed answers per video id (original_title.py).
+        self.originals: TtlCache[Original] = TtlCache(ORIGINAL_CACHE_TTL_S, ORIGINAL_CACHE_ENTRIES)
         self._lock = threading.RLock()
         # Shared by every yt-dlp use, exclusive while ytdlp_update swaps it.
         self.ytdlp_lock = SharedExclusiveLock()

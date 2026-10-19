@@ -18,7 +18,7 @@ import requests
 from ytmusicapi.exceptions import YTMusicError, YTMusicServerError, YTMusicUserError
 
 from tunedeck_core import artist as art
-from tunedeck_core import extract
+from tunedeck_core import audit, extract
 from tunedeck_core import handlers as h
 from tunedeck_core import handlers_prefs as prefs
 from tunedeck_core import youtube as yt
@@ -97,6 +97,7 @@ METHODS: dict[str, Method] = {
     "download_start": Method(h.download_start, h.needs_youtube_for_download),
     "download_status": _local(h.download_status),
     "downloads_list": _local(h.downloads_list),
+    "audit_downloads": _yt(audit.audit_downloads),
     "rss_search": _local(h.rss_search),
     "rss_subscribe": _local(h.rss_subscribe),
     "rss_unsubscribe": _local(h.rss_unsubscribe),

@@ -36,6 +36,10 @@ sealed class QueueItem {
   /// downloads of them); `null` for RSS and foreign files.
   String? get sponsorVideoId => videoId;
 
+  /// A copy shown as [title] (YouTube items take the core's untranslated
+  /// title once their stream resolves); null when nothing changes.
+  QueueItem? retitled(String title) => null;
+
   /// Metadata for the media notification / lock screen.
   MediaItem toMediaItem({Duration? duration}) => MediaItem(
     id: id,
@@ -54,17 +58,28 @@ Duration? _seconds(int? s) => s == null ? null : Duration(seconds: s);
 
 /// A YouTube / YouTube Music track, resolved via `extract_audio` at play time.
 final class YoutubeItem extends QueueItem {
-  /// Wraps [track].
-  const new(this.track);
+  /// Wraps [track]; [originalTitle] overrides its (maybe translated) title.
+  const new(this.track, {this.originalTitle});
 
   /// The track.
   final Track track;
+
+  /// The untranslated title `extract_audio` answered, once known.
+  final String? originalTitle;
 
   @override
   String get id => 'yt:${track.videoId}';
 
   @override
-  String get title => track.title;
+  String get title => originalTitle ?? track.title;
+
+  /// Only all-of-YouTube rows (with a `channel_id`): a YouTube Music row
+  /// already has the clean YTM title, the video's may add "(Official Video)".
+  @override
+  YoutubeItem? retitled(String title) =>
+      title == this.title || track.channelId == null
+      ? null
+      : YoutubeItem(track, originalTitle: title);
 
   @override
   List<String> get artists => track.artists;

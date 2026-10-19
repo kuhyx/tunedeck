@@ -3,6 +3,8 @@ library;
 
 import 'package:tunedeck_backend/src/music_models.dart';
 
+export 'package:tunedeck_backend/src/local_track.dart';
+
 /// An RSS podcast feed.
 class Feed {
   /// Creates a feed.
@@ -98,72 +100,6 @@ class Episode {
 
   /// Parses a JSON list of episodes.
   static List<Episode> listFrom(Object? v) => listOf(v, Episode.fromJson);
-}
-
-/// Where a local file came from.
-enum TrackSource {
-  /// Downloaded from YouTube.
-  youtube,
-
-  /// Downloaded from an RSS enclosure.
-  rss,
-
-  /// Any other audio file found in the downloads directory.
-  local,
-}
-
-/// A finished download on local storage.
-class LocalTrack {
-  /// Creates a local track.
-  const new({
-    required this.path,
-    required this.title,
-    required this.source,
-    this.artist,
-    this.album,
-    this.durationS,
-    this.videoId,
-    this.guid,
-  });
-
-  /// Parses the contract's LocalTrack shape.
-  factory fromJson(Json j) => LocalTrack(
-    path: j['path']! as String,
-    title: j['title']! as String,
-    source: TrackSource.values.byName(j['source']! as String),
-    artist: j['artist'] as String?,
-    album: j['album'] as String?,
-    durationS: j['duration_s'] as int?,
-    videoId: j['video_id'] as String?,
-    guid: j['guid'] as String?,
-  );
-
-  /// Absolute file path.
-  final String path;
-
-  /// Display title.
-  final String title;
-
-  /// Origin.
-  final TrackSource source;
-
-  /// Artist tag.
-  final String? artist;
-
-  /// Album tag.
-  final String? album;
-
-  /// Length in seconds.
-  final int? durationS;
-
-  /// YouTube video id, for YouTube downloads.
-  final String? videoId;
-
-  /// Episode guid, for RSS downloads.
-  final String? guid;
-
-  /// Parses a JSON list of local tracks.
-  static List<LocalTrack> listFrom(Object? v) => listOf(v, LocalTrack.fromJson);
 }
 
 /// Lifecycle of a download job.

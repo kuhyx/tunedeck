@@ -35,6 +35,7 @@ class PlayerController extends ChangeNotifier {
       handler.queue.listen((_) => notifyListeners()),
       handler.playbackState.listen(_onState),
       handler.positionStream.listen((p) => position.value = p),
+      handler.aiDubs.listen((_) => notifyListeners()),
     ];
   }
 
@@ -70,6 +71,12 @@ class PlayerController extends ChangeNotifier {
 
   /// Failures to show (e.g. via `showError`).
   Stream<PlayerError> get errors => handler.errors;
+
+  /// Items that just started streaming an AI dub (toast once per start).
+  Stream<QueueItem> get aiDubs => handler.aiDubs;
+
+  /// Whether [item] plays an AI-dubbed audio track ("AI dub" badge).
+  bool isAiDub(QueueItem item) => handler.isAiDub(item);
 
   /// The item playing now.
   QueueItem? get current => handler.currentItem;

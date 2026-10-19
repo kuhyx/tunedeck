@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from tunedeck_core.audiotrack import LOCAL_FIELDS
 from tunedeck_core.errors import CoreError, NotFound
 from tunedeck_core.jsonfile import read_json, write_json
 from tunedeck_core.tagging import read_any
@@ -21,10 +22,13 @@ LOCAL_EXTS = {".m4a", ".mp3", ".opus", ".ogg", ".flac", ".wav"}
 
 
 def _keyed(track: JsonDict) -> JsonDict:
-    """Index entries from before video_id/guid existed: yt-dlp names files `<id>.m4a`."""
+    """Index entries from before video_id/guid existed: yt-dlp names files `<id>.m4a`.
+
+    Entries from before the track fields existed read them as null (not recorded).
+    """
     youtube = track.get("source") == "youtube"
     stem = Path(str(track["path"])).stem if youtube else None
-    return {"video_id": stem, "guid": None} | track
+    return {"video_id": stem, "guid": None} | dict.fromkeys(LOCAL_FIELDS) | track
 
 
 def spawn_thread(fn: Callable[[], None]) -> None:
@@ -101,6 +105,12 @@ class DownloadManager:
         items.append(track)
         write_json(self._index, items)
 
+    def update(self, track: JsonDict) -> None:
+        """Replace the index entry with `track`'s path in place (no entry: no-op)."""
+        with self._lock:
+            items = [track if t.get("path") == track["path"] else t for t in self._load()]
+            write_json(self._index, items)
+
     def _load(self) -> list[JsonDict]:
         data: list[JsonDict] = read_json(self._index, [], list)
         return data
@@ -121,6 +131,7 @@ class DownloadManager:
         found = sorted(self._dir.rglob("*")) if self._dir.is_dir() else []
         foreign = [
             {"path": str(f), **read_any(f), "source": "local", "video_id": None, "guid": None}
+            | dict.fromkeys(LOCAL_FIELDS)
             for f in found
             if f.suffix.lower() in LOCAL_EXTS and f.is_file() and f.resolve() not in known
         ]

@@ -147,6 +147,12 @@ class JsonBackend with JsonBrowse implements Backend {
       LocalTrack.listFrom((await _call('downloads_list'))['items']);
 
   @override
+  Future<AuditResult> auditDownloads({bool once = false}) async =>
+      AuditResult.fromJson(
+        await _call('audit_downloads', {if (once) 'once': true}),
+      );
+
+  @override
   Future<List<Feed>> rssSearch(String query) async =>
       Feed.listFrom((await _call('rss_search', {'query': query}))['items']);
 

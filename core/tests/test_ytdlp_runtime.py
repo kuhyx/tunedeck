@@ -13,6 +13,7 @@ from tests.conftest import COOKIE, FakeYDL, FakeYtdlpError, YdlState, make_fake_
 from tunedeck_core import ytdlp_runtime as rt
 from tunedeck_core.errors import ExtractFailed
 
+NO_TRACK: dict[str, Any] = {"chosen": None, "offered": [], "ai_dub": False}
 FAKE_INIT = "class YoutubeDL:\n    def __init__(self, params):\n        self.params = params\n"
 
 
@@ -80,14 +81,14 @@ def test_build_options_full_and_minimal() -> None:
         cachedir="/state/cache",
         http_headers={"X-A": "1"},
     )
-    opts = rt.build_options(cfg, rt.STREAM_FORMAT)
+    opts = rt.build_options(cfg, rt.LISTING_FORMAT)
     assert opts["js_runtimes"] == {"quickjs": {"path": "/lib/libqjs.so"}}
     assert opts["remote_components"] == ["ejs:github"]
     assert opts["cookiefile"] == "/state/c.txt"
     assert opts["cachedir"] == "/state/cache"
     assert opts["http_headers"] == {"X-A": "1"}
-    assert opts["format"] == "bestaudio[ext=m4a]/bestaudio"
-    bare = rt.build_options(rt.YtdlpConfig(js_runtime="deno"), rt.DOWNLOAD_FORMAT)
+    assert opts["format"] == "bestaudio/best"
+    bare = rt.build_options(rt.YtdlpConfig(js_runtime="deno"), rt.LISTING_FORMAT)
     assert bare["js_runtimes"] == {"deno": {}}
     assert not {"cookiefile", "cachedir", "remote_components", "http_headers"} & bare.keys()
     assert "js_runtimes" not in rt.build_options(rt.YtdlpConfig(), "x")
@@ -118,6 +119,8 @@ def test_extract_audio_maps_stream_info() -> None:
         "mime": "audio/mp4",
         "live": False,
         "source": "ytdlp",
+        "ai_dub": False,
+        "audio_track": NO_TRACK,
     }
     assert state.calls == [("https://www.youtube.com/watch?v=abc", False)]
     jar = {c.name: c.value for c in state.instances[0].cookiejar}
@@ -136,6 +139,8 @@ def test_extract_audio_sparse_info_and_no_cookie() -> None:
         "mime": None,
         "live": False,
         "source": "ytdlp",
+        "ai_dub": False,
+        "audio_track": NO_TRACK,
     }
     assert list(state.instances[0].cookiejar) == []
 
@@ -170,12 +175,12 @@ def _downloader(path: Path, ext_ok: bool = True) -> YdlState:
 def test_download_reports_progress_and_path(tmp_path: Path) -> None:
     seen: list[float] = []
     state = _downloader(tmp_path / "abc.m4a")
-    path, info = _runtime(state).download("abc", tmp_path, seen.append)
+    path, info, _choice = _runtime(state).download("abc", tmp_path, seen.append)
     assert path == tmp_path / "abc.m4a"
     assert info["title"] == "T"
     assert seen == [0.5, 0.25, 1.0]
     params = state.instances[0].params
-    assert params["format"] == "bestaudio[ext=m4a]"
+    assert callable(params["format"])  # the classifier picks, not bestaudio
     assert params["outtmpl"] == {"default": str(tmp_path / "%(id)s.%(ext)s")}
 
 

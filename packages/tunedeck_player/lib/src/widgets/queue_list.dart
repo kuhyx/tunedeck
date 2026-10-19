@@ -4,6 +4,7 @@ library;
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:tunedeck_player/src/player_controller.dart';
+import 'package:tunedeck_player/src/widgets/ai_dub_badge.dart';
 import 'package:tunedeck_player/src/widgets/artwork.dart';
 
 /// One focusable [ListTile] per queue entry; activating it jumps there.
@@ -28,7 +29,7 @@ class QueueSliver extends StatelessWidget {
           selected: isCurrent,
           selectedColor: scheme.primary,
           leading: Artwork(url: item.artwork, size: AppSpacing.xxl),
-          title: Text(item.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+          title: BadgedTitle(item.title, aiDub: controller.isAiDub(item)),
           subtitle: Text(
             item.artists.join(', '),
             maxLines: 1,

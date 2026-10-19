@@ -120,7 +120,7 @@ def init(
             "cookies": cookies or None,
             "ytdlp_logger": _Logger(),
         },
-        Deps(spawn=_spawn, latency_sink=_latency),
+        Deps(spawn=_spawn, latency_sink=_latency, files_changed=_notify_download_finished),
     )
 
 

@@ -3,6 +3,7 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
+import 'package:tunedeck_player/src/widgets/ai_dub_badge.dart';
 
 /// Opens the artist / channel page of [track] above [context].
 typedef OpenArtist = void Function(BuildContext context, Track track);
@@ -14,6 +15,7 @@ class TrackHeading extends StatelessWidget {
     required this.title,
     required this.artists,
     this.onArtist,
+    this.aiDub = false,
     super.key,
   });
 
@@ -25,6 +27,9 @@ class TrackHeading extends StatelessWidget {
 
   /// Opens the artist; `null` leaves the line plain text.
   final VoidCallback? onArtist;
+
+  /// Leads the title with an "AI dub" badge.
+  final bool aiDub;
 
   @override
   Widget build(BuildContext context) {
@@ -41,7 +46,12 @@ class TrackHeading extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title, style: theme.textTheme.titleLarge),
+        Row(
+          children: [
+            if (aiDub) const AiDubBadge(),
+            Flexible(child: Text(title, style: theme.textTheme.titleLarge)),
+          ],
+        ),
         if (onArtist case final open?)
           Semantics(
             button: true,

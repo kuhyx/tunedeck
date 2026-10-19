@@ -156,6 +156,7 @@ class _NowPlayingPanel extends StatelessWidget {
                 child: TrackHeading(
                   title: item?.title ?? 'Nothing playing',
                   artists: item?.artists ?? const [],
+                  aiDub: item != null && controller.isAiDub(item),
                   onArtist: open != null && linked
                       ? () => open(context, track)
                       : null,

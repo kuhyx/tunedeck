@@ -4,7 +4,8 @@ A yt-dlp extraction builds a YoutubeDL, fetches pages and may solve JS
 challenges (~20 s on a phone). Some InnerTube clients answer with plain
 playable audio URLs that need neither JS nor a PO token; one POST (~0.3 s)
 is enough. Anything unusual (cipher-only formats, `n` throttling, login,
-age gate, live without HLS) is a *miss* and the caller falls back to yt-dlp.
+age gate, live without HLS, only AI-dubbed audio) is a *miss* and the caller
+falls back to yt-dlp.
 Bot checks and HTTP 429 are *rate limits*: the extractor stops talking to
 YouTube for a while.
 """
@@ -17,6 +18,7 @@ from collections.abc import Callable, Mapping
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 
+from tunedeck_core import audiotrack as at
 from tunedeck_core.errors import ExtractFailed, NetworkError
 from tunedeck_core.innertube_clients import DEFAULT_CLIENTS, Client, client_for
 
@@ -32,6 +34,15 @@ class FastPathMiss(ExtractFailed):
     """InnerTube had no usable audio URL; yt-dlp may still have one."""
 
 
+class OnlyAiDub(FastPathMiss):
+    """Every track this client offered is banned (AI dub / descriptive); `info` plays it."""
+
+    def __init__(self, message: str, info: dict[str, Any]) -> None:
+        """Keep the dub's StreamInfo: rule 4 still plays it when nothing else exists."""
+        super().__init__(message)
+        self.info = info
+
+
 class RateLimited(ExtractFailed):
     """HTTP 429 / bot check: stop asking for a while (message starts `rate limited`)."""
 
@@ -42,8 +53,12 @@ def _is_bot_check(status: Mapping[str, Any]) -> bool:
     return AGE_GATE not in reason and any(marker in reason for marker in BOT_MARKERS)
 
 
-def _pick(formats: list[Mapping[str, Any]]) -> Mapping[str, Any] | None:
-    """Best audio-only stream with a plain, unthrottled URL: m4a first, then by bitrate."""
+def _quality(_index: int, fmt: Mapping[str, Any]) -> tuple[bool, int]:
+    return str(fmt["mimeType"]).startswith("audio/mp4"), int(fmt.get("bitrate") or 0)
+
+
+def _pick(formats: list[Mapping[str, Any]]) -> at.Choice | None:
+    """Audio-only streams with a plain, unthrottled URL, chosen by the track classifier."""
     usable = []
     for fmt in formats:
         mime = str(fmt.get("mimeType", ""))
@@ -52,13 +67,8 @@ def _pick(formats: list[Mapping[str, Any]]) -> Mapping[str, Any] | None:
             continue
         if "n" in parse_qs(urlparse(url).query):  # throttled without JS: yt-dlp's job
             continue
-        usable.append(fmt)
-    if not usable:
-        return None
-    return max(
-        usable,
-        key=lambda f: (str(f["mimeType"]).startswith("audio/mp4"), int(f.get("bitrate") or 0)),
-    )
+        usable.append((fmt, at.innertube_track(fmt)))
+    return at.choose(usable, _quality)
 
 
 def _thumbnail(details: Mapping[str, Any]) -> str | None:
@@ -103,12 +113,15 @@ class Innertube:
             msg = "rate limited: innertube is cooling down"
             raise RateLimited(msg)
         last: ExtractFailed = FastPathMiss("no innertube client configured")
+        dub: OnlyAiDub | None = None
         for name in self._clients if clients is None else clients:
             try:
                 return self._extract_with(client_for(name), video_id)
+            except OnlyAiDub as only:  # another client may still have the original
+                dub = dub or only
             except FastPathMiss as miss:
                 last = miss
-        raise last
+        raise dub or last
 
     def _extract_with(self, client: Client, video_id: str) -> dict[str, Any]:
         if self._visitor is not None:
@@ -176,6 +189,8 @@ class Innertube:
             "thumbnail": _thumbnail(details),
             "source": "innertube",
         }
+        # Only a running live stream takes the HLS manifest (it has no dubs); a
+        # VOD always goes through the track classifier below.
         if details.get("isLive"):
             if not streaming.get("hlsManifestUrl"):
                 msg = f"innertube {client.name}: live without an HLS manifest"
@@ -185,10 +200,17 @@ class Innertube:
                 "url": streaming["hlsManifestUrl"],
                 "mime": "application/x-mpegURL",
                 "live": True,
+                "ai_dub": False,
+                at.AUDIO_TRACK: at.no_track_event(),
             }
-        fmt = _pick(streaming.get("adaptiveFormats") or [])
-        if fmt is None:
+        choice = _pick(streaming.get("adaptiveFormats") or [])
+        if choice is None:
             msg = f"innertube {client.name}: no plain audio URL for {video_id}"
             raise FastPathMiss(msg)
-        mime = str(fmt["mimeType"]).split(";")[0]
-        return {**info, "url": fmt["url"], "mime": mime, "live": False}
+        fmt = choice.fmt
+        info |= {"url": fmt["url"], "mime": str(fmt["mimeType"]).split(";")[0], "live": False}
+        info |= {"ai_dub": choice.ai_dub, at.AUDIO_TRACK: choice.event()}
+        if choice.banned:
+            msg = f"innertube {client.name}: only AI-dubbed audio for {video_id}"
+            raise OnlyAiDub(msg, info)
+        return info

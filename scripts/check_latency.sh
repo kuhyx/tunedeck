@@ -30,14 +30,15 @@ ui() {
     selftest "$1" "${params:-"{}"}" "ui_$1" false true
 }
 
-# wait_audible <id> <seconds>: poll until <id> (the title) plays with a
+# wait_audible <id> <seconds>: poll until <id> (video id, or the title of a
+# local file) plays with a
 # moving playhead; the previous track keeps playing while the new one loads.
 wait_audible() {
     local id="$1" limit="$2" waited=0 state="{}"
     while ((waited < limit)); do
         state="$(ui state)"
         if jq -e --arg id "$id" \
-            '.title == $id and .playing and .processing == "ready" and .position_ms > 0' \
+            '(.video_id == $id or .title == $id) and .playing and .processing == "ready" and .position_ms > 0' \
             >/dev/null <<<"$state"; then
             jq -r '"  playing from \(.source | split("/")[2])"' <<<"$state"
             return 0

@@ -1,5 +1,7 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
+import 'package:tunedeck/app/ai_dub_notices.dart';
+import 'package:tunedeck/app/launch_audit.dart';
 import 'package:tunedeck/app/shell.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
 import 'package:tunedeck_library/tunedeck_library.dart';
@@ -59,7 +61,16 @@ class TunedeckApp extends StatelessWidget {
     builder: (context, child) => TrackShownScope(
       // Any TrackTile on any route warms its stream (a tap then starts fast).
       onShown: player.trackShown,
-      child: SponsorSkipSnackbars(controller: player, child: child!),
+      child: SponsorSkipSnackbars(
+        controller: player,
+        child: AiDubNotices(
+          player: player,
+          downloads: downloads,
+          child: youtubeAvailable
+              ? LaunchAudit(backend: backend, child: child!)
+              : child!,
+        ),
+      ),
     ),
     home: AppShell(
       backend: backend,

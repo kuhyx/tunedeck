@@ -124,6 +124,7 @@ class SelfTestChannel {
       'position_ms': player.handler.playbackState.value.position.inMilliseconds,
       'processing': player.handler.playbackState.value.processingState.name,
       'title': item?.title,
+      'video_id': item?.videoId,
       'source': item == null ? null : '${player.handler.resolvedUri(item)}',
       'segments': [
         for (final s in player.sponsor.segments)

@@ -9,8 +9,8 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 from urllib.parse import urlparse
 
+from tunedeck_core import audiotrack, original_title, rss, tagging
 from tunedeck_core import params as p
-from tunedeck_core import rss, tagging
 from tunedeck_core.core import Core
 from tunedeck_core.downloads import Progress
 from tunedeck_core.errors import CoreError, ExtractFailed
@@ -70,31 +70,38 @@ def _cover(core: Core, video_id: str) -> bytes | None:
         return None
 
 
+def fetch_youtube(core: Core, video_id: str, dest: Path, progress: Progress) -> JsonDict:
+    """Download + tag `video_id` into `dest`; returns its LocalTrack (not indexed yet)."""
+    dest.mkdir(parents=True, exist_ok=True)
+    with core.ytdlp_lock.shared():
+        path, info, choice = core.runtime().download(video_id, dest, lambda f: progress(f * 0.95))
+    event = choice.event() if choice else audiotrack.no_track_event()
+    core.latency(event="audio_track", video_id=video_id, path="download", **event)
+    original = original_title.lookup(core, video_id)  # rule 8: never tag a translation
+    title, artist = original_title.download_names(info, original, video_id)
+    album = info.get("album")
+    tagging.tag_m4a(path, tagging.Tags(title, artist, album, _cover(core, video_id)))
+    with contextlib.suppress(CoreError):  # offline: the download still counts
+        core.sponsor.save_sidecar(video_id)
+    duration = info.get("duration")
+    return {
+        "path": str(path),
+        "title": title,
+        "artist": artist,
+        "album": album,
+        "duration_s": int(duration) if duration is not None else None,
+        "source": "youtube",
+        "video_id": video_id,
+        "guid": None,
+        **(choice.local_fields() if choice else dict.fromkeys(audiotrack.LOCAL_FIELDS)),
+    }
+
+
 def _youtube_runner(core: Core, video_id: str) -> Any:
     core.runtime()  # fail fast (ExtractFailed) before a job is queued
 
     def run(progress: Progress) -> JsonDict:
-        dest = core.config.downloads_dir
-        dest.mkdir(parents=True, exist_ok=True)
-        with core.ytdlp_lock.shared():
-            path, info = core.runtime().download(video_id, dest, lambda f: progress(f * 0.95))
-        title = info.get("track") or info.get("title") or video_id
-        artist = info.get("artist") or info.get("uploader") or info.get("channel")
-        album = info.get("album")
-        tagging.tag_m4a(path, tagging.Tags(title, artist, album, _cover(core, video_id)))
-        with contextlib.suppress(CoreError):  # offline: the download still counts
-            core.sponsor.save_sidecar(video_id)
-        duration = info.get("duration")
-        return {
-            "path": str(path),
-            "title": title,
-            "artist": artist,
-            "album": album,
-            "duration_s": int(duration) if duration is not None else None,
-            "source": "youtube",
-            "video_id": video_id,
-            "guid": None,
-        }
+        return fetch_youtube(core, video_id, core.config.downloads_dir, progress)
 
     return run
 

@@ -20,8 +20,13 @@ class DownloadsScreen extends StatefulWidget {
     required this.downloads,
     required this.onPlayLocal,
     this.settings,
+    this.trackBadge,
     super.key,
   });
+
+  /// A tag to lead a finished file's title with (the app's "AI dub"
+  /// badge); null builds or returns none.
+  final Widget? Function(LocalTrack track)? trackBadge;
 
   /// App settings; "Download everything I play" sits on top when set.
   final SettingsController? settings;
@@ -117,7 +122,12 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
               ? Icons.podcasts
               : Icons.music_note,
         ),
-        title: Text(files[i].title),
+        title: Row(
+          children: [
+            ?widget.trackBadge?.call(files[i]),
+            Flexible(child: Text(files[i].title)),
+          ],
+        ),
         subtitle: Text(
           joinMeta([files[i].artist, formatDuration(files[i].durationS)]),
         ),

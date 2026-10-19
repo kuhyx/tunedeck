@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:tunedeck/app/ai_dub_notices.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
 import 'package:tunedeck_library/tunedeck_library.dart';
 import 'package:tunedeck_local/tunedeck_local.dart';
@@ -94,6 +95,7 @@ List<AppTab> buildTabs(TabDeps d, {required bool youtubeAvailable}) {
         downloads: d.downloads,
         settings: d.settings,
         onPlayLocal: d.onPlayLocal,
+        trackBadge: aiDubBadgeFor,
       ),
     ),
     (

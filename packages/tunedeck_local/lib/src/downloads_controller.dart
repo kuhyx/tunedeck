@@ -56,12 +56,18 @@ class DownloadsController extends ChangeNotifier {
 
   final PollTimer _timer;
   final List<DownloadEntry> _jobs = [];
+  final _aiDubs = StreamController<LocalTrack>.broadcast();
   Timer? _pending;
   bool _disposed = false;
 
   /// Number of jobs that reached `done`; listeners reload the file list
   /// when it changes.
   int finished = 0;
+
+  /// Finished YouTube downloads saved with only an AI-dubbed track (their
+  /// `ai_dub`; the title is the core's untranslated one). Each finished job
+  /// is checked once.
+  Stream<LocalTrack> get aiDubs => _aiDubs.stream;
 
   /// Every tracked job, oldest first.
   List<DownloadEntry> get jobs => List.unmodifiable(_jobs);
@@ -164,14 +170,31 @@ class DownloadsController extends ChangeNotifier {
     if (_disposed) return;
     final wasDone = e.job.state == JobState.done;
     e.job = job;
-    if (job.state == JobState.done && !wasDone) finished++;
+    if (job.state == JobState.done && !wasDone) {
+      finished++;
+      if (e.key.startsWith('yt:')) unawaited(_checkDub(e, job.path));
+    }
     notifyListeners();
+  }
+
+  /// `DownloadJob` carries no `ai_dub`: the finished file's LocalTrack does.
+  Future<void> _checkDub(DownloadEntry e, String? path) async {
+    final videoId = e.key.substring('yt:'.length);
+    try {
+      for (final f in await backend.downloadsList()) {
+        final mine = f.path == path || f.videoId == videoId;
+        if (mine && f.aiDub && !_disposed) return _aiDubs.add(f);
+      }
+    } on Object {
+      // Unlisted for now: the Downloads badge still shows it later.
+    }
   }
 
   @override
   void dispose() {
     _disposed = true;
     _pending?.cancel();
+    unawaited(_aiDubs.close());
     super.dispose();
   }
 }
