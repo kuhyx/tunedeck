@@ -79,6 +79,13 @@ def tracks(items: Iterable[Mapping[str, Any]]) -> list[JsonDict]:
     return [track(i) for i in items if i.get("videoId")]
 
 
+def watch_track(item: Mapping[str, Any]) -> JsonDict:
+    """One Track from a get_watch_playlist row (`thumbnail` list, `length` "3:07")."""
+    return track(
+        {**item, "thumbnails": item.get("thumbnail") or [], "duration": item.get("length")}
+    )
+
+
 def _subtitle(item: Mapping[str, Any]) -> str | None:
     names = _artists(item) if item.get("artists") else []
     author = item.get("author")

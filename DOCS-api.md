@@ -57,6 +57,7 @@ Every result is a JSON object. Failures are
 | `add_playlist_items` | `{playlist_id, video_ids: [str]}` | `{}` |
 | `remove_playlist_items` | `{playlist_id, video_ids: [str]}` | `{}` (core resolves set_video_id) |
 | `add_history_item` | `{video_id}` | `{}` |
+| `radio` | `{video_id, playlist_id?}` | `{playlist_id, tracks: [Track]}` (YouTube Music "Start radio" from `video_id`, up to ~25 tracks; the seed and repeated ids are dropped; `playlist_id` is never null. More: call again with the queue's last track id and this `playlist_id`) |
 | `extract_audio` | `{video_id, mode?: "auto"\|"fast"\|"ytdlp"}` | `StreamInfo` |
 | `download_start` | `{source: "youtube", video_id}` or `{source: "rss", episode: Episode}` | `DownloadJob` |
 | `download_status` | `{job_id}` | `DownloadJob` |
@@ -113,7 +114,7 @@ with the extraction) and every YouTube download correct the title from
 (`title`, `author_name`; successes cached 6 h). A failed lookup never fails the
 play or download: it keeps the extractor's title and logs `{side:"core",
 event:"title_original", video_id, ok: false, error}`. List rows (search,
-channel, browse, artist, home) are not corrected. `audit_downloads` (below)
+channel, browse, artist, home, radio) are not corrected. `audit_downloads` (below)
 rewrites existing downloads' title tag and downloads.json entry to the original.
 
 `audit_downloads` re-checks every YouTube download in downloads.json (RSS and

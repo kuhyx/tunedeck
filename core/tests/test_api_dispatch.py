@@ -36,6 +36,7 @@ YOUTUBE_METHODS = {
     "sponsor_segments": {"video_id": "v"},
     "download_start": {"source": "youtube", "video_id": "v"},
     "audit_downloads": {},
+    "radio": {"video_id": "v"},
 }
 CONTRACT = {
     *YOUTUBE_METHODS,
