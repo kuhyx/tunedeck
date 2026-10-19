@@ -9,8 +9,17 @@ class PlayOrder {
   new({Random? random}) : _random = random ?? Random();
 
   final Random _random;
-  List<int> _order = const [];
+  List<int> _order = [];
   int _pos = 0;
+
+  /// Queue indices in the order they play.
+  List<int> get order => List.unmodifiable(_order);
+
+  /// Where [current] sits in [order].
+  int get position => _pos;
+
+  /// Number of entries.
+  int get length => _order.length;
 
   /// Whether shuffle is on.
   bool get shuffled => _shuffled;
@@ -78,4 +87,36 @@ class PlayOrder {
 
   /// Jumps to queue index [index].
   void moveTo(int index) => _pos = _order.indexOf(index);
+
+  /// [count] queue indices were inserted at [at]: later indices shift up and
+  /// the new ones play right after the current entry, in order.
+  void insert(int at, int count) {
+    final added = [for (var i = 0; i < count; i++) at + i];
+    final shifted = _order.map((i) => i >= at ? i + count : i).toList();
+    if (shifted.isEmpty) {
+      _order = added;
+      _pos = 0;
+      return;
+    }
+    _order = shifted..insertAll(_pos + 1, added);
+  }
+
+  /// Moves the entry at play position [from] to [to]; the current entry
+  /// stays current.
+  void move(int from, int to) {
+    final now = _order[_pos];
+    _order.insert(to, _order.removeAt(from));
+    _pos = _order.indexOf(now);
+  }
+
+  /// Drops the entry at play position [position] and returns its queue
+  /// index; later indices shift down. Removing the current entry makes its
+  /// follower current (the one before, when it was last).
+  int remove(int position) {
+    final index = _order.removeAt(position);
+    _order = _order.map((i) => i > index ? i - 1 : i).toList();
+    if (position < _pos) _pos--;
+    if (_pos >= _order.length) _pos = max(0, _order.length - 1);
+    return index;
+  }
 }

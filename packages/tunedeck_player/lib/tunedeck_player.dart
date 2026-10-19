@@ -14,6 +14,8 @@ export 'src/latency.dart';
 export 'src/play_order.dart';
 export 'src/player_controller.dart';
 export 'src/queue_item.dart';
+export 'src/queue_model.dart' show QueueEntry, QueueExtender;
+export 'src/queue_snapshot.dart';
 export 'src/source_resolver.dart';
 export 'src/sponsor_skipper.dart';
 export 'src/widgets/ai_dub_badge.dart';

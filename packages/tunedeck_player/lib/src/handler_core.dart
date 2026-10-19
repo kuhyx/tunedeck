@@ -25,11 +25,14 @@ abstract class _HandlerCore extends BaseAudioHandler {
          localCopyFor: localCopyFor,
          preload: (uri, headers) => engine.preload(uri, headers: headers),
        ),
-       _order = PlayOrder(random: random) {
+       _q = QueueModel(random: random) {
     _history = HistoryTracker(_reportHistory, threshold: historyThreshold);
     _subs = [
       _engine.stateStream.listen(_onState),
-      _engine.playingStream.listen((_) => _broadcast()),
+      _engine.playingStream.listen((playing) {
+        _broadcast();
+        if (!playing) unawaited(_persistNow());
+      }),
       _engine.positionStream.listen((p) {
         _history.onPosition(p, playing: _engine.playing);
         _trace?.onPosition(p, playing: _engine.playing);
@@ -42,7 +45,7 @@ abstract class _HandlerCore extends BaseAudioHandler {
   final Backend _backend;
   final AudioEngine _engine;
   final SourceResolver _resolver;
-  final PlayOrder _order;
+  final QueueModel _q;
   final LatencySink? _latency;
   PlayTrace? _trace;
   late final HistoryTracker _history;
@@ -50,8 +53,11 @@ abstract class _HandlerCore extends BaseAudioHandler {
   final _errors = StreamController<PlayerError>.broadcast();
   final _dubs = AiDubTracker();
 
-  List<QueueItem> _items = [];
-  int? _index;
+  PlayOrder get _order => _q.order;
+  List<QueueItem> get _items => _q.items;
+
+  /// Natural index of the loaded (or loading) item.
+  int? get _index => _q.current;
   int _token = 0;
   bool _loading = false;
   bool _retried = false;
@@ -104,9 +110,10 @@ abstract class _HandlerCore extends BaseAudioHandler {
             start: at ?? Duration.zero,
           )
         : null;
-    _index = index;
     _ready = false;
     _order.moveTo(index);
+    _maybeExtend();
+    _persistSoon();
     if (!retry) {
       _retried = false;
       _history.start(item.videoId);
@@ -118,7 +125,8 @@ abstract class _HandlerCore extends BaseAudioHandler {
     try {
       await _open(item, token, trace, play: play, at: at, fresh: retry);
     } on _SourceError catch (e) {
-      if (token == _token) await _recover(index, e.error, at: at);
+      // `_index`, not `index`: an edit during the await may have shifted it.
+      if (token == _token) await _recover(_index!, e.error, at: at);
     } on Object catch (e) {
       trace?.failed(e);
       if (token == _token) await _fail(item, e);
@@ -157,13 +165,6 @@ abstract class _HandlerCore extends BaseAudioHandler {
     _failStreak = 0;
     if (play) unawaited(_engine.play());
     _prefetchNext();
-  }
-
-  /// Extracts the next item's stream while this one plays (no gap later).
-  void _prefetchNext() {
-    final next = _order.peekNext(wrap: _repeat != AudioServiceRepeatMode.none);
-    if (next == null || next == _index) return;
-    _resolver.prefetch(_items[next]);
   }
 
   /// A rejected / expired YouTube stream is re-resolved exactly once.
@@ -211,6 +212,12 @@ abstract class _HandlerCore extends BaseAudioHandler {
     await _engine.pause();
     await _engine.seek(Duration.zero);
   }
+
+  /// Hooks filled in by the mixins: ask the radio extender for more when
+  /// the queue runs low; save a snapshot (debounced / now).
+  void _maybeExtend();
+  void _persistSoon();
+  Future<void> _persistNow();
 
   void _broadcast() => playbackState.add(
     buildPlaybackState(
