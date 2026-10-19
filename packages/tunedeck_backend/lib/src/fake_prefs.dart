@@ -1,11 +1,12 @@
-/// Settings + SponsorBlock half of [FakeBackend] (250-line cap).
+/// Settings, SponsorBlock and queue-store part of [FakeBackend] (line cap).
 library;
 
 import 'package:tunedeck_backend/src/backend.dart';
 import 'package:tunedeck_backend/src/local_models.dart';
+import 'package:tunedeck_backend/src/music_models.dart';
 import 'package:tunedeck_backend/src/sponsor_models.dart';
 
-/// In-memory settings and per-video segments.
+/// In-memory settings, per-video segments and the saved queue snapshot.
 mixin FakePrefs implements Backend {
   /// Mirrors `capabilities.youtube_available`.
   bool get youtubeAvailable;
@@ -26,6 +27,15 @@ mixin FakePrefs implements Backend {
 
   /// When set, [auditDownloads] waits for it first.
   Future<void>? auditGate;
+
+  /// What [loadQueue] answers; [saveQueue] replaces it.
+  Json? savedQueue;
+
+  /// Number of successful [saveQueue] calls.
+  int queueSaves = 0;
+
+  /// When set, [loadQueue] and [saveQueue] throw it.
+  BackendException? queueError;
 
   /// Number of [auditDownloads] calls.
   int audits = 0;
@@ -64,4 +74,17 @@ mixin FakePrefs implements Backend {
     sponsorblock: sponsorblock,
     categories: categories,
   );
+
+  @override
+  Future<Json?> loadQueue() async {
+    if (queueError case final BackendException e) throw e;
+    return savedQueue;
+  }
+
+  @override
+  Future<void> saveQueue(Json snapshot) async {
+    if (queueError case final BackendException e) throw e;
+    savedQueue = snapshot;
+    queueSaves++;
+  }
 }

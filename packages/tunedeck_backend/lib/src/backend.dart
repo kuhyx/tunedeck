@@ -222,4 +222,11 @@ abstract interface class Backend {
     bool? sponsorblock,
     Map<SponsorCategory, bool>? categories,
   });
+
+  /// The player queue snapshot [saveQueue] stored last (opaque JSON), or
+  /// `null` when there is none.
+  Future<Json?> loadQueue();
+
+  /// Replaces the stored player queue snapshot.
+  Future<void> saveQueue(Json snapshot);
 }

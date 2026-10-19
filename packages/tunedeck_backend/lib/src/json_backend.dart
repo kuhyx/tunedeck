@@ -205,4 +205,12 @@ class JsonBackend with JsonBrowse implements Backend {
         },
     }),
   );
+
+  @override
+  Future<Json?> loadQueue() async =>
+      (await _call('queue_get'))['snapshot'] as Json?;
+
+  @override
+  Future<void> saveQueue(Json snapshot) =>
+      _call('queue_set', {'snapshot': snapshot});
 }
