@@ -8,6 +8,8 @@ import 'package:flutter/foundation.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
 import 'package:tunedeck_player/src/audio_handler.dart';
 import 'package:tunedeck_player/src/queue_item.dart';
+import 'package:tunedeck_player/src/queue_model.dart';
+import 'package:tunedeck_player/src/queue_snapshot.dart';
 import 'package:tunedeck_player/src/source_resolver.dart';
 import 'package:tunedeck_player/src/sponsor_skipper.dart';
 
@@ -36,6 +38,7 @@ class PlayerController extends ChangeNotifier {
       handler.playbackState.listen(_onState),
       handler.positionStream.listen((p) => position.value = p),
       handler.aiDubs.listen((_) => notifyListeners()),
+      handler.radioActiveStream.listen((_) => notifyListeners()),
     ];
   }
 
@@ -84,6 +87,21 @@ class PlayerController extends ChangeNotifier {
   /// The whole queue, natural order.
   List<QueueItem> get items => handler.items;
 
+  /// The queue in play order (what plays next), with unique entry ids.
+  List<QueueEntry> get entries => handler.entries;
+
+  /// Natural indices in play order.
+  List<int> get playOrder => handler.playOrder;
+
+  /// Whether an auto-extending queue (radio) runs.
+  bool get radioActive => handler.radioActive;
+
+  /// [radioActive] changes.
+  Stream<bool> get radioActiveStream => handler.radioActiveStream;
+
+  /// The radio's opaque tag (the app's radio playlist id).
+  String? get radioTag => handler.radioTag;
+
   /// Index of [current] in [items].
   int? get index => _state.queueIndex;
 
@@ -113,16 +131,39 @@ class PlayerController extends ChangeNotifier {
     _ => false,
   };
 
-  /// Replaces the queue and plays from [start].
-  Future<void> playItems(List<QueueItem> items, {int start = 0}) =>
-      handler.setItems(items, start: start);
+  /// Replaces the queue and plays from [start]; an [extender] keeps it
+  /// going (radio, tagged [radioTag]), without one a running radio ends.
+  Future<void> playItems(
+    List<QueueItem> items, {
+    int start = 0,
+    QueueExtender? extender,
+    String? radioTag,
+  }) => handler.setItems(
+    items,
+    start: start,
+    extender: extender,
+    radioTag: radioTag,
+  );
+
+  /// Restores a saved queue, paused (see `TunedeckAudioHandler.restore`).
+  Future<void> restore(QueueSnapshot snapshot, {QueueExtender? extender}) =>
+      handler.restore(snapshot, extender: extender);
 
   /// A track row became visible: lets the player warm its stream so a tap
   /// starts quickly. Cheap and safe to call for every row.
   void trackShown(Track track) => handler.trackShown(track);
 
-  /// Appends to the queue.
+  /// Appends to the queue ("Add to queue").
   Future<void> enqueue(List<QueueItem> items) => handler.addItems(items);
+
+  /// "Play next": [items] play right after the current one.
+  Future<void> insertNext(List<QueueItem> items) => handler.insertNext(items);
+
+  /// Moves the entry at play position [from] (in [entries]) to [to].
+  Future<void> moveItem(int from, int to) => handler.moveItem(from, to);
+
+  /// Removes the entry at play position [position] (in [entries]).
+  Future<void> removeAt(int position) => handler.removeAt(position);
 
   /// Play / pause.
   Future<void> togglePlay() => playing ? handler.pause() : handler.play();

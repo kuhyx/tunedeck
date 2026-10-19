@@ -51,7 +51,8 @@ void main() {
     await tester.tap(find.byTooltip('Pause'));
     await tester.pump();
     expect(rig.engine.playing, isFalse);
-    final tile = find.byKey(const ValueKey('queue-2'));
+    final entry = rig.controller.entries.firstWhere((e) => e.index == 2);
+    final tile = find.byKey(ValueKey(entry.id));
     await tester.scrollUntilVisible(tile, 100);
     await tester.ensureVisible(tile);
     await tester.pumpAndSettle();
@@ -115,7 +116,7 @@ void main() {
     setSize(tester, const Size(1366, 768));
     await open(tester);
     expect(find.byType(VerticalDivider), findsOneWidget);
-    expect(find.byKey(const ValueKey('queue-4')), findsOneWidget);
+    expect(find.byKey(ValueKey(rig.controller.entries[4].id)), findsOneWidget);
   });
 
   testWidgets('short window uses the small artwork', (tester) async {

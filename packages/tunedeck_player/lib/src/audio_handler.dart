@@ -2,6 +2,7 @@
 library;
 
 import 'dart:async';
+import 'dart:developer' as developer;
 import 'dart:math';
 
 import 'package:audio_service/audio_service.dart';
@@ -13,18 +14,25 @@ import 'package:tunedeck_player/src/latency.dart';
 import 'package:tunedeck_player/src/play_order.dart';
 import 'package:tunedeck_player/src/playback_state.dart';
 import 'package:tunedeck_player/src/queue_item.dart';
+import 'package:tunedeck_player/src/queue_model.dart';
+import 'package:tunedeck_player/src/queue_snapshot.dart';
 import 'package:tunedeck_player/src/source_resolver.dart';
 
 part 'handler_core.dart';
 part 'handler_extras.dart';
+part 'handler_persist.dart';
+part 'handler_queue.dart';
+part 'handler_radio.dart';
 
 /// "Previous" restarts the track instead when past this point.
 const Duration _restartWindow = Duration(seconds: 3);
 const Duration _skipStep = Duration(seconds: 10);
 
 /// Plays a queue of [QueueItem]s through one [AudioEngine] source at a time.
-class TunedeckAudioHandler extends _HandlerCore {
-  /// Creates the handler; [random] seeds shuffle in tests.
+class TunedeckAudioHandler extends _HandlerCore
+    with _AutoExtend, _Persistence, _QueueEditing {
+  /// Creates the handler; [random] seeds shuffle in tests. With a `store`
+  /// the queue is saved `saveDelay` after each change and on every pause.
   new(
     super.backend,
     super.engine, {
@@ -33,29 +41,28 @@ class TunedeckAudioHandler extends _HandlerCore {
     super.latency,
     super.random,
     super.historyThreshold,
+    this._store,
+    this._saveDelay = const Duration(milliseconds: 500),
   });
 
-  /// Replaces the queue and starts at [start].
+  @override
+  final QueueStore? _store;
+
+  @override
+  final Duration _saveDelay;
+
+  /// Replaces the queue and starts at [start]. An [extender] makes it an
+  /// auto-extending queue (radio) tagged [radioTag]; without one any
+  /// running radio ends.
   Future<void> setItems(
     List<QueueItem> items, {
     int start = 0,
     bool play = true,
-  }) async {
-    _items = List.of(items);
-    queue.add([for (final i in _items) i.toMediaItem()]);
-    _failStreak = 0;
-    if (_items.isEmpty) return await stop();
-    _order.reset(_items.length, start);
-    await _load(start, play: play);
-  }
-
-  /// Appends [more] to the end of the queue without interrupting playback.
-  Future<void> addItems(List<QueueItem> more) async {
-    if (_items.isEmpty) return await setItems(more);
-    _items.addAll(more);
-    _order.append(more.length);
-    queue.add([for (final i in _items) i.toMediaItem()]);
-    if (_ready) _prefetchNext();
+    QueueExtender? extender,
+    String? radioTag,
+  }) {
+    _setExtender(extender, radioTag);
+    return _replace(items, start: start, play: play);
   }
 
   @override
@@ -124,9 +131,11 @@ class TunedeckAudioHandler extends _HandlerCore {
   @override
   Future<void> setShuffleMode(AudioServiceShuffleMode shuffleMode) async {
     _shuffle = shuffleMode;
-    _order.setShuffle(on: shuffleMode != AudioServiceShuffleMode.none);
+    _q.setShuffle(on: shuffleMode != AudioServiceShuffleMode.none);
     if (_ready) _prefetchNext();
     _broadcast();
+    _maybeExtend();
+    _persistSoon();
   }
 
   @override

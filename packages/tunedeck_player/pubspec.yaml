@@ -25,6 +25,8 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  # Property tests for the editable queue.
+  glados: 1.1.7
   # Lets the just_audio adapter be tested against a fake platform.
   just_audio_platform_interface: 4.6.0
   # SDK-coupled lint set: caret allowed, floor checked by the freshness gate.
