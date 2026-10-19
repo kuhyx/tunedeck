@@ -4,12 +4,15 @@ library;
 import 'package:tunedeck_backend/src/backend.dart';
 import 'package:tunedeck_backend/src/fake_browse.dart';
 import 'package:tunedeck_backend/src/fake_prefs.dart';
+import 'package:tunedeck_backend/src/fake_radio.dart';
 import 'package:tunedeck_backend/src/fake_rss.dart';
 import 'package:tunedeck_backend/src/local_models.dart';
 import 'package:tunedeck_backend/src/music_models.dart';
 
 /// Deterministic fake: a few tracks, one playlist, one feed, instant jobs.
-class FakeBackend with FakeRss, FakePrefs, FakeBrowse implements Backend {
+class FakeBackend
+    with FakeRss, FakePrefs, FakeBrowse, FakeRadio
+    implements Backend {
   /// Creates the fake; [youtubeAvailable] false mimics the desktop host.
   new({this.youtubeAvailable = true, this.loggedIn = true});
 

@@ -135,6 +135,24 @@ class Section {
   final List<Track> items;
 }
 
+/// One page of a YouTube Music radio (`radio`), the seed track excluded.
+class RadioPage {
+  /// Creates a page.
+  const new({required this.playlistId, this.tracks = const []});
+
+  /// Parses `{playlist_id, tracks}`.
+  factory fromJson(Json j) => RadioPage(
+    playlistId: j['playlist_id']! as String,
+    tracks: Track.listFrom(j['tracks']),
+  );
+
+  /// The radio's playlist; pass it back to extend the same radio.
+  final String playlistId;
+
+  /// Tracks after the seed, without repeats within the page.
+  final List<Track> tracks;
+}
+
 /// Feature availability reported by the host.
 class Capabilities {
   /// Creates capabilities.

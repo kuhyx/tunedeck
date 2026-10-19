@@ -51,6 +51,15 @@ mixin JsonBrowse implements Backend {
   );
 
   @override
+  Future<RadioPage> radio(String videoId, {String? playlistId}) async =>
+      RadioPage.fromJson(
+        await request('radio', {
+          'video_id': videoId,
+          'playlist_id': ?playlistId,
+        }),
+      );
+
+  @override
   Future<ArtistPage> artist(String artistId) async =>
       ArtistPage.fromJson(await request('artist', {'artist_id': artistId}));
 

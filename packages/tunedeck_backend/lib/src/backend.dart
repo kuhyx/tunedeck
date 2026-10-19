@@ -141,6 +141,10 @@ abstract interface class Backend {
   /// One page (0-based, 50 each) of a YouTube channel tab, newest first.
   Future<ChannelPage> channel(String channelId, ChannelTab tab, {int page = 0});
 
+  /// YouTube Music "Start radio" from [videoId]. Extend the queue by calling
+  /// again with its last track's id and the returned [RadioPage.playlistId].
+  Future<RadioPage> radio(String videoId, {String? playlistId});
+
   /// Home feed rows.
   Future<List<Section>> home();
 
