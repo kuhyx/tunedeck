@@ -116,3 +116,5 @@ phase_offline() {
 
 # shellcheck source=scripts/lib_e2e_browse.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib_e2e_browse.sh"
+# shellcheck source=scripts/lib_e2e_queue.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib_e2e_queue.sh"

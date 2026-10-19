@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:tunedeck/app/radio.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
 import 'package:tunedeck_library/tunedeck_library.dart';
 import 'package:tunedeck_player/tunedeck_player.dart';
@@ -57,9 +58,10 @@ class SelfTestChannel {
   /// One command: `play_youtube {video_id | video_ids, track_json?}`,
   /// `next`, `shown {video_id}` (a row came into view: prefetch),
   /// `play_episode {feed_url}`, `open_login`, `close_route`, `pause`,
-  /// `seek {position_ms}`, `state`.
-  /// Returns the state JSON, or
-  /// `{"error": ...}`.
+  /// `seek {position_ms}`, `state`; queue edits `start_radio {video_id}`
+  /// (the UI's radio helper), `play_next {video_id}`, `enqueue {video_id}`,
+  /// `move {from, to}`, `remove {position}` (play-order positions).
+  /// Returns the state JSON, or `{"error": ...}`.
   Future<String> handle(MethodCall call) async {
     final args = (call.arguments as Map<Object?, Object?>?) ?? const {};
     try {
@@ -103,6 +105,16 @@ class SelfTestChannel {
         case 'seek':
           final ms = args['position_ms']! as int;
           await player.seek(Duration(milliseconds: ms));
+        case 'start_radio':
+          await startRadio(player, backend, _track(args));
+        case 'play_next':
+          await player.insertNext([YoutubeItem(_track(args))]);
+        case 'enqueue':
+          await player.enqueue([YoutubeItem(_track(args))]);
+        case 'move':
+          await player.moveItem(args['from']! as int, args['to']! as int);
+        case 'remove':
+          await player.removeAt(args['position']! as int);
         case 'state':
           break;
         default:
@@ -114,12 +126,23 @@ class SelfTestChannel {
     return jsonEncode(state());
   }
 
+  static Track _track(Map<Object?, Object?> args) {
+    final id = args['video_id']! as String;
+    return Track(videoId: id, title: id);
+  }
+
   /// What the check asserts on: playing, playhead, the current item, where
-  /// it plays from (`source`: a file:// URI for a local copy) and its
-  /// SponsorBlock segments / skips.
+  /// it plays from (`source`: a file:// URI for a local copy), its
+  /// SponsorBlock segments / skips, and the queue: video ids in play order,
+  /// the current play position, whether (and which) radio extends it.
   Map<String, Object?> state() {
     final item = player.current;
+    final index = player.index;
     return {
+      'queue': [for (final e in player.entries) e.item.sponsorVideoId],
+      'queue_pos': index == null ? null : player.playOrder.indexOf(index),
+      'radio': player.radioActive,
+      'radio_tag': player.radioTag,
       'playing': player.playing,
       'position_ms': player.handler.playbackState.value.position.inMilliseconds,
       'processing': player.handler.playbackState.value.processingState.name,
