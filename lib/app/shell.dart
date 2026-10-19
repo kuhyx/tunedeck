@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:tunedeck/app/one_line_destination.dart';
+import 'package:tunedeck/app/radio.dart';
 import 'package:tunedeck/app/tabs.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
 import 'package:tunedeck_library/tunedeck_library.dart';
@@ -87,12 +90,39 @@ class _AppShellState extends State<AppShell> {
     onLogin: _login,
   );
 
-  void _openNowPlaying() => Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (_) =>
-          NowPlayingScreen(controller: _player, onOpenArtist: _openArtist),
-    ),
+  void _startRadio(BuildContext context, Track track) => unawaited(
+    startRadioWithFeedback(context, _player, widget.backend, track),
   );
+
+  // The queue in play order; items with no YouTube id are skipped (a
+  // downloaded YouTube track keeps its id and is saved too).
+  void _saveQueue(BuildContext context) {
+    final items = [for (final e in _player.entries) e.item];
+    final ids = [for (final i in items) ?i.sponsorVideoId];
+    unawaited(
+      saveTracksAsPlaylist(
+        context,
+        backend: widget.backend,
+        videoIds: ids,
+        skipped: items.length - ids.length,
+        onLogin: widget.cookieReader == null ? null : () => unawaited(_login()),
+      ),
+    );
+  }
+
+  void _openNowPlaying() {
+    final youtube = widget.youtubeAvailable;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => NowPlayingScreen(
+          controller: _player,
+          onOpenArtist: _openArtist,
+          onStartRadio: youtube ? _startRadio : null,
+          onSaveQueue: youtube ? _saveQueue : null,
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {

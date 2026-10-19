@@ -21,6 +21,8 @@ export 'src/sponsor_skipper.dart';
 export 'src/widgets/ai_dub_badge.dart';
 export 'src/widgets/artwork.dart';
 export 'src/widgets/mini_player.dart';
+export 'src/widgets/now_playing_actions.dart'
+    show NowPlayingActions, SaveQueue, StartRadioFrom;
 export 'src/widgets/now_playing_screen.dart';
 export 'src/widgets/segment_marks.dart';
 export 'src/widgets/sponsor_snackbars.dart';

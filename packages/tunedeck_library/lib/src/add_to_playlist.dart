@@ -60,18 +60,15 @@ class _AddToPlaylistSheet extends StatelessWidget {
 
   Future<void> _createAndAdd(BuildContext context) async {
     final navigator = Navigator.of(context);
-    final title = await showDialog<String>(
-      context: context,
-      builder: (_) => const _NewPlaylistDialog(),
-    );
-    if (title == null || title.trim().isEmpty) {
+    final title = await askPlaylistTitle(context);
+    if (title == null) {
       return;
     }
     navigator.pop();
     try {
-      final id = await backend.createPlaylist(title.trim());
+      final id = await backend.createPlaylist(title);
       await backend.addPlaylistItems(id, [track.videoId]);
-      _say('Added to ${title.trim()}');
+      _say('Added to $title');
     } on BackendException catch (e) {
       _say(errorText(e), error: true);
     }
@@ -119,6 +116,16 @@ class _AddToPlaylistSheet extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// Asks for a new playlist's title; `null` when cancelled or blank.
+Future<String?> askPlaylistTitle(BuildContext context) async {
+  final title = await showDialog<String>(
+    context: context,
+    builder: (_) => const _NewPlaylistDialog(),
+  );
+  final trimmed = title?.trim() ?? '';
+  return trimmed.isEmpty ? null : trimmed;
 }
 
 class _NewPlaylistDialog extends StatefulWidget {

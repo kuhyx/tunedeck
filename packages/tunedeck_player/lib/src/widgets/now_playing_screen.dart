@@ -1,4 +1,5 @@
-/// Full-screen player: artwork, title, seek bar, controls, like, queue.
+/// Full-screen player: artwork, title, seek bar, controls, like, queue,
+/// start radio / save queue actions.
 library;
 
 import 'package:design_system/design_system.dart';
@@ -7,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:tunedeck_player/src/player_controller.dart';
 import 'package:tunedeck_player/src/queue_item.dart';
 import 'package:tunedeck_player/src/widgets/artwork.dart';
+import 'package:tunedeck_player/src/widgets/now_playing_actions.dart';
 import 'package:tunedeck_player/src/widgets/player_controls.dart';
 import 'package:tunedeck_player/src/widgets/queue_list.dart';
 import 'package:tunedeck_player/src/widgets/seek_bar.dart';
@@ -35,7 +37,13 @@ class _PreviousIntent extends Intent {
 /// The now-playing route. Escape goes back; media keys drive playback.
 class NowPlayingScreen extends StatelessWidget {
   /// Creates the screen.
-  const new({required this.controller, this.onOpenArtist, super.key});
+  const new({
+    required this.controller,
+    this.onOpenArtist,
+    this.onStartRadio,
+    this.onSaveQueue,
+    super.key,
+  });
 
   /// The player.
   final PlayerController controller;
@@ -43,6 +51,12 @@ class NowPlayingScreen extends StatelessWidget {
   /// Opens the artist / channel of the playing YouTube track (the app wires
   /// it to the library pages); `null` leaves the artist line plain.
   final OpenArtist? onOpenArtist;
+
+  /// "Start radio" from the playing YouTube track; `null` hides it.
+  final StartRadioFrom? onStartRadio;
+
+  /// "Save queue as playlist"; `null` hides it.
+  final SaveQueue? onSaveQueue;
 
   @override
   Widget build(BuildContext context) => Shortcuts(
@@ -70,7 +84,16 @@ class NowPlayingScreen extends StatelessWidget {
       child: FocusScope(
         autofocus: true,
         child: Scaffold(
-          appBar: AppBar(title: const Text('Now playing')),
+          appBar: AppBar(
+            title: const Text('Now playing'),
+            actions: [
+              NowPlayingActions(
+                controller: controller,
+                onStartRadio: onStartRadio,
+                onSaveQueue: onSaveQueue,
+              ),
+            ],
+          ),
           body: ListenableBuilder(
             listenable: controller,
             builder: (context, _) => LayoutBuilder(
@@ -84,8 +107,12 @@ class NowPlayingScreen extends StatelessWidget {
     ),
   );
 
-  Widget _queueHeader() => const SliverToBoxAdapter(
-    child: SectionHeader('Queue', padding: SectionHeader.defaultPadding),
+  Widget _queueHeader() => SliverToBoxAdapter(
+    child: SectionHeader(
+      'Queue',
+      padding: SectionHeader.defaultPadding,
+      action: controller.radioActive ? const RadioBadge() : null,
+    ),
   );
 
   Widget _narrow(BuildContext context) => CustomScrollView(
