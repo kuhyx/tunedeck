@@ -10,17 +10,19 @@ newest yt-dlp `master` build. Remote: `github.com/kuhyx/tunedeck` (private).
   configuration only); `core/` is the shared Python core, bundled into the
   APK from `core/` itself; `packages/` Flutter feature packages.
 - Debug builds carry a self-test bridge (`SelfTestReceiver` -> core or the
-  Dart `SelfTestChannel`), driven by the check scripts on the emulator.
+  Dart `SelfTestChannel`), driven by the `scripts/check_android_*.sh` scripts.
 - yt-dlp is never in a manifest: the host downloads the master zipapp from
   `yt-dlp/yt-dlp-master-builds` at runtime into filesDir.
-- Device checks run on `emulator-5584` (this PC's /etc/hosts blocks YouTube).
-  Install with `adb -s emulator-5584 install -r`, never uninstall.
+- Device checks run on the Pixel 6a `23181JEGR08034` (the SDK emulator is
+  gone): release build, deployed staged with `JAVA_HOME=/usr/lib/jvm/java-21-openjdk
+  ~/.claude/scripts/phone_deploy.sh . --release --stage <step>`, driven via
+  `~/.claude/scripts/phone_vd.sh`. Never uninstall.
 - Every Gradle/Flutter build goes through `~/.claude/scripts/capped.sh`
   (`CAP_MEM=4G CAP_CPU_PCT=20`) and must fit the 60 s action cap.
 
 ## Commands
 
-- run: `flutter run -d emulator-5584`
+- run: `flutter run -d 23181JEGR08034`
 - test: `flutter test --reporter=compact`
 - test-changed: `scripts/test_changed.sh`
 - lint: `flutter analyze --fatal-infos --fatal-warnings`
