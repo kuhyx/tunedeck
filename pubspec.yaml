@@ -34,7 +34,7 @@ dependencies:
   tunedeck_player:
     path: packages/tunedeck_player
   # Web build: the #token= fragment, sessionStorage, history.replaceState.
-  web: 1.1.1
+  web: 1.1.2
 
 dev_dependencies:
   flutter_launcher_icons: 0.14.4

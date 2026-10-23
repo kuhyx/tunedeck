@@ -1,7 +1,7 @@
 # Runtime closure of tunedeck_core, exact-pinned to newest stable.
 # yt-dlp is deliberately absent: hosts fetch the master build at runtime (SPEC).
-brotli==1.2.0
-certifi==2026.10.19
+brotli==1.2.1
+certifi==2026.10.23
 charset-normalizer==3.5.2
 feedparser==6.0.14
 feedparser-sgmllib==2.1.0
