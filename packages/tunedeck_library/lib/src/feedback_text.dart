@@ -3,16 +3,19 @@ library;
 
 import 'package:tunedeck_backend/tunedeck_backend.dart';
 
-/// One-line message for a failed action.
+/// One-line message for a failed action. A `ParallelWaitError` is
+/// unwrapped to the first error it holds and a network Android blocked gets
+/// [networkBlockedText]; [rawErrorText] keeps the verbatim error.
 String errorText(Object error) {
-  if (error is BackendException) {
-    return switch (error.code) {
+  final e = unwrapError(error);
+  if (e is BackendException) {
+    return switch (e.code) {
       ErrorCode.youtubeUnavailable => 'YouTube unavailable on this device',
       ErrorCode.notLoggedIn => 'Log in to YouTube Music first',
-      _ => error.message,
+      _ => describeError(e),
     };
   }
-  return '$error';
+  return describeError(e);
 }
 
 /// `m:ss` (or `h:mm:ss`) for a duration in seconds.

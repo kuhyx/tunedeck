@@ -4,6 +4,8 @@ library;
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
+import 'package:tunedeck_library/src/feedback_text.dart';
+import 'package:tunedeck_library/src/retry_on_resume.dart';
 
 /// Banner telling the user the action needs a YouTube Music login.
 class LoggedOutBanner extends StatelessWidget {
@@ -57,17 +59,19 @@ class YoutubeUnavailableView extends StatelessWidget {
   );
 }
 
-/// Maps a thrown [error] to the matching state view.
+/// Maps a thrown [error] to the matching state view. A plain failure also
+/// retries by itself each time the app returns to the foreground.
 class BackendErrorView extends StatelessWidget {
   /// Creates the view; [onRetry] reloads, [onLogin] opens login.
   const new({
     required this.error,
     required this.onRetry,
     this.onLogin,
+    this.extraAction,
     super.key,
   });
 
-  /// Whatever the load threw.
+  /// Whatever the load threw (verbatim: `rawErrorText` reads it).
   final Object error;
 
   /// Reload the data.
@@ -76,9 +80,12 @@ class BackendErrorView extends StatelessWidget {
   /// Open the login screen (for `not_logged_in`).
   final VoidCallback? onLogin;
 
+  /// Extra button shown next to Retry (e.g. copy the error for a report).
+  final Widget? extraAction;
+
   @override
   Widget build(BuildContext context) {
-    final e = error;
+    final e = unwrapError(error);
     if (e is BackendException) {
       if (e.code == ErrorCode.youtubeUnavailable) {
         return const YoutubeUnavailableView();
@@ -87,11 +94,11 @@ class BackendErrorView extends StatelessWidget {
         return Center(child: LoggedOutBanner(onLogin: onLogin));
       }
     }
-    final text = e is BackendException ? e.message : '$e';
     final title = e is BackendException && e.code == ErrorCode.network
         ? 'No connection'
         : 'Something went wrong';
-    return Center(
+    final extra = extraAction;
+    final view = Center(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.xl),
         child: Column(
@@ -105,12 +112,21 @@ class BackendErrorView extends StatelessWidget {
             const SizedBox(height: AppSpacing.md),
             Text(title, style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: AppSpacing.sm),
-            Text(text, textAlign: TextAlign.center),
+            Text(errorText(e), textAlign: TextAlign.center),
             const SizedBox(height: AppSpacing.md),
-            OutlinedButton(onPressed: onRetry, child: const Text('Retry')),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              children: [
+                OutlinedButton(onPressed: onRetry, child: const Text('Retry')),
+                ?extra,
+              ],
+            ),
           ],
         ),
       ),
     );
+    return RetryOnResume(onResume: onRetry, child: view);
   }
 }

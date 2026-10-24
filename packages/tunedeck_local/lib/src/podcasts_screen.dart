@@ -44,16 +44,41 @@ class _PodcastsScreenState extends State<PodcastsScreen> {
     });
   }
 
+  // Each feed refreshes on its own: one unreachable feed (or no network at
+  // all) neither stops the others nor hides the cached list.
   Future<void> _refreshAll() async {
     try {
       final feeds = await widget.backend.rssSubscriptions();
-      await Future.wait([
-        for (final f in feeds) widget.backend.rssEpisodes(f.url, refresh: true),
-      ]);
+      final failures = [
+        for (final e in await Future.wait([
+          for (final f in feeds) _refreshOne(f),
+        ]))
+          ?e,
+      ];
+      if (failures.isNotEmpty && mounted) {
+        final which = failures.length == feeds.length
+            ? ''
+            : ' for ${failures.length} of ${feeds.length} feeds';
+        showError(
+          context,
+          'Refresh failed$which: ${errorText(failures.first)}',
+        );
+      }
+      if (mounted) _reload();
     } on Object catch (e) {
+      // The list itself could not be read: keep the one on screen.
       if (mounted) showError(context, 'Refresh failed: ${errorText(e)}');
     }
-    if (mounted) _reload();
+  }
+
+  /// Refetches [feed]; the error, if it failed.
+  Future<Object?> _refreshOne(Feed feed) async {
+    try {
+      await widget.backend.rssEpisodes(feed.url, refresh: true);
+      return null;
+    } on Object catch (e) {
+      return e;
+    }
   }
 
   Future<void> _add() async {

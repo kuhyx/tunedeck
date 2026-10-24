@@ -1,0 +1,80 @@
+/// Failed loads that heal themselves: re-run when the app returns to the
+/// foreground, and the inline error row a settings section shows.
+library;
+
+import 'package:flutter/material.dart';
+import 'package:tunedeck_backend/tunedeck_backend.dart';
+
+/// Shows [child] and calls [onResume] once per return to the foreground.
+///
+/// A load that failed while the app sat in the background (Android blocks
+/// its network there) is stale the moment the user looks again. Mirrors
+/// `tunedeck_library`'s widget of the same name (no dependency between the
+/// two packages).
+class RetryOnResume extends StatefulWidget {
+  /// Creates the wrapper.
+  const new({required this.onResume, required this.child, super.key});
+
+  /// Called on every `AppLifecycleState.resumed`.
+  final VoidCallback onResume;
+
+  /// The error view.
+  final Widget child;
+
+  @override
+  State<RetryOnResume> createState() => _RetryOnResumeState();
+}
+
+class _RetryOnResumeState extends State<RetryOnResume> {
+  late final AppLifecycleListener _listener;
+
+  @override
+  void initState() {
+    super.initState();
+    _listener = AppLifecycleListener(onResume: () => widget.onResume());
+  }
+
+  @override
+  void dispose() {
+    _listener.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
+/// One section's failed load, in place: what failed, why, and Retry (also
+/// run on the next return to the foreground).
+class SectionErrorTile extends StatelessWidget {
+  /// Creates the row.
+  const new({
+    required this.title,
+    required this.error,
+    required this.onRetry,
+    super.key,
+  });
+
+  /// What could not be loaded ("yt-dlp version").
+  final String title;
+
+  /// What the load threw.
+  final Object error;
+
+  /// Reloads the section.
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) => RetryOnResume(
+    onResume: onRetry,
+    child: ListTile(
+      leading: Icon(
+        Icons.error_outline,
+        color: Theme.of(context).colorScheme.error,
+      ),
+      title: Text(title),
+      subtitle: Text(describeError(error)),
+      trailing: TextButton(onPressed: onRetry, child: const Text('Retry')),
+    ),
+  );
+}

@@ -3,6 +3,7 @@ library;
 
 export 'src/backend.dart';
 export 'src/browse_models.dart';
+export 'src/error_text.dart';
 export 'src/fake_backend.dart';
 export 'src/json_backend.dart';
 export 'src/local_models.dart';

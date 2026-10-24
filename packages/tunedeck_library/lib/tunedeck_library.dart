@@ -24,6 +24,7 @@ export 'src/listing_view.dart';
 export 'src/login_screen.dart' show LoginScreen, loginStartUrl;
 export 'src/playlist_screen.dart';
 export 'src/queue_actions.dart';
+export 'src/retry_on_resume.dart';
 export 'src/save_playlist.dart';
 export 'src/search_parts.dart';
 export 'src/search_screen.dart';

@@ -4,6 +4,7 @@
 /// the app, reached through `onPlayEpisode` / `onPlayLocal` callbacks.
 library;
 
+export 'src/account_section.dart';
 export 'src/add_feed_sheet.dart';
 export 'src/common.dart';
 export 'src/delete_downloads.dart';
@@ -23,3 +24,4 @@ export 'src/query_values.dart';
 export 'src/settings_controller.dart';
 export 'src/settings_screen.dart';
 export 'src/sponsor_settings.dart';
+export 'src/ytdlp_section.dart';

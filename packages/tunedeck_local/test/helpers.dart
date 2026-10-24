@@ -15,6 +15,27 @@ Future<void> pumpScreen(WidgetTester tester, Widget child) async {
 
 const BackendException netError = BackendException(ErrorCode.network, 'boom');
 
+/// What the core answers while Android blocks the app's network.
+const BackendException blockedError = BackendException(
+  ErrorCode.network,
+  'Cannot reach music.youtube.com: [Errno 13] Permission denied',
+);
+
+/// Background then foreground, as Android reports it.
+void resumeApp(WidgetTester tester) => tester.binding
+  ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+  ..handleAppLifecycleStateChanged(AppLifecycleState.hidden)
+  ..handleAppLifecycleStateChanged(AppLifecycleState.paused)
+  ..handleAppLifecycleStateChanged(AppLifecycleState.hidden)
+  ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+  ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+
+/// Leaves the binding in the foreground for the next test.
+void keepResumed(WidgetTester tester) => addTearDown(
+  () =>
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed),
+);
+
 /// FakeBackend whose jobs walk through [script] one poll at a time, and whose
 /// listed methods can be made to fail.
 class ScriptedBackend extends FakeBackend {
@@ -28,8 +49,11 @@ class ScriptedBackend extends FakeBackend {
   /// States returned by successive downloadStatus calls (last one repeats).
   List<DownloadJob> script;
 
-  /// Method names that throw [netError].
+  /// Method names that throw [failure].
   Set<String> failing;
+
+  /// What the [failing] methods throw.
+  Object failure = netError;
 
   int statusCalls = 0;
   int startCalls = 0;
@@ -37,7 +61,7 @@ class ScriptedBackend extends FakeBackend {
   final List<LocalTrack> files = [];
 
   void _maybeFail(String name) {
-    if (failing.contains(name)) throw netError;
+    if (failing.contains(name)) throw failure;
   }
 
   DownloadJob _start(String id) {
@@ -130,6 +154,14 @@ class ScriptedBackend extends FakeBackend {
   Future<Capabilities> capabilities() async {
     _maybeFail('capabilities');
     return super.capabilities();
+  }
+
+  @override
+  Future<String?> ytdlpVersion() async {
+    _maybeFail('ytdlpVersion');
+    // Not via super: FakeBackend reads it from capabilities(), which may be
+    // failing on its own.
+    return youtubeAvailable ? '2026.10.10.211620' : null;
   }
 
   @override

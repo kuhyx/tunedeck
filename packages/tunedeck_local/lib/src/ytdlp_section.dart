@@ -1,0 +1,188 @@
+/// The Settings "yt-dlp" section: version + "Update yt-dlp (master)".
+library;
+
+import 'dart:async';
+
+import 'package:design_system/design_system.dart';
+import 'package:flutter/material.dart';
+import 'package:tunedeck_backend/tunedeck_backend.dart';
+import 'package:tunedeck_local/src/common.dart';
+import 'package:tunedeck_local/src/retry_on_resume.dart';
+
+/// How often Settings re-asks for the yt-dlp version while it is missing.
+const Duration versionPollInterval = Duration(seconds: 3);
+
+/// Polls before giving up (~2 min, the launch-time download's budget).
+const int versionPollLimit = 40;
+
+/// Shown when no yt-dlp appeared within the poll budget.
+const String ytdlpMissingText = 'Not installed: tap "Update yt-dlp (master)"';
+
+/// yt-dlp version and the update button. Loads on its own: a failed version
+/// read is an error row (Retry, and again on resume) while Update stays
+/// usable; an update that failed on the network is retried on the next
+/// return to the foreground (once per resume).
+class YtdlpSection extends StatefulWidget {
+  /// Creates the section.
+  const new({required this.backend, super.key});
+
+  /// The host core.
+  final Backend backend;
+
+  @override
+  State<YtdlpSection> createState() => _YtdlpSectionState();
+}
+
+class _YtdlpSectionState extends State<YtdlpSection> {
+  String? _version;
+  Object? _versionError;
+  bool _loaded = false;
+  bool _updating = false;
+  String? _updateMessage;
+  bool _updateFailed = false;
+  bool _retryUpdate = false;
+  late final AppLifecycleListener _lifecycle;
+
+  // A fresh install has no yt-dlp until CoreHost.onLaunch's ytdlp_update
+  // finishes downloading it, so a missing version is re-asked for a while.
+  Timer? _poll;
+  int _polls = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onResume: _onResume);
+    unawaited(_load());
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    _poll?.cancel();
+    super.dispose();
+  }
+
+  void _onResume() {
+    if (!_retryUpdate || _updating) return;
+    _retryUpdate = false;
+    unawaited(_update());
+  }
+
+  Future<void> _load() async {
+    if (_versionError != null) setState(() => _versionError = null);
+    try {
+      final version = await widget.backend.ytdlpVersion();
+      if (!mounted) return;
+      setState(() {
+        _version ??= version;
+        _loaded = true;
+      });
+      if (version == null) _startPolling();
+    } on Object catch (e) {
+      if (mounted) setState(() => _versionError = e);
+    }
+  }
+
+  void _startPolling() {
+    _poll?.cancel();
+    _polls = 0;
+    _poll = Timer.periodic(versionPollInterval, (_) => unawaited(_pollOnce()));
+  }
+
+  Future<void> _pollOnce() async {
+    if (++_polls >= versionPollLimit) _poll?.cancel();
+    String? version;
+    try {
+      version = await widget.backend.ytdlpVersion();
+    } on Object {
+      // Transient (core busy swapping the zipapp): the next poll retries.
+    }
+    if (!mounted) return;
+    if (version != null) _poll?.cancel();
+    setState(() => _version ??= version);
+  }
+
+  Future<void> _update() async {
+    setState(() => _updating = true);
+    try {
+      final v = await widget.backend.ytdlpUpdate();
+      _poll?.cancel();
+      _version = v;
+      _versionError = null;
+      _loaded = true;
+      _updateMessage = 'Updated to $v';
+      _updateFailed = false;
+    } on Object catch (e) {
+      _updateMessage = 'Update failed: ${errorText(e)}';
+      _updateFailed = true;
+      final cause = unwrapError(e);
+      _retryUpdate =
+          cause is BackendException && cause.code == ErrorCode.network;
+    }
+    if (mounted) setState(() => _updating = false);
+  }
+
+  Widget _versionRow() {
+    if (_versionError case final e? when _version == null) {
+      return SectionErrorTile(
+        title: 'yt-dlp version',
+        error: e,
+        onRetry: _load,
+      );
+    }
+    return ListTile(
+      leading: const Icon(Icons.terminal),
+      title: const Text('yt-dlp version'),
+      subtitle: Text(
+        _version ??
+            (!_loaded
+                ? 'Checking…'
+                : _poll?.isActive ?? false
+                ? 'Downloading newest master…'
+                : ytdlpMissingText),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final msg = _updateMessage;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SectionHeader('yt-dlp'),
+        _versionRow(),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+          child: Row(
+            children: [
+              // Flexible: at large text scales the label must not overflow.
+              Flexible(
+                child: FilledButton.tonal(
+                  onPressed: _updating ? null : () => unawaited(_update()),
+                  child: const Text('Update yt-dlp (master)'),
+                ),
+              ),
+              if (_updating) ...[
+                const SizedBox(width: AppSpacing.md),
+                const SizedBox.square(
+                  dimension: AppSpacing.lg,
+                  child: CircularProgressIndicator(),
+                ),
+              ],
+            ],
+          ),
+        ),
+        if (msg != null)
+          Padding(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            child: Text(
+              msg,
+              style: TextStyle(color: _updateFailed ? scheme.error : null),
+            ),
+          ),
+      ],
+    );
+  }
+}
