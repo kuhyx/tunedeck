@@ -15,5 +15,6 @@ Host createHost() => Host(
   diagnostics: _diagnostics,
 );
 
+// coverage:ignore-line -- needs the tunedeck/diagnostics platform channel
 Future<AppDiagnostics> _diagnostics() async =>
-    (await AppDiagnostics.open())..startBackground();
+    (await AppDiagnostics.open())..startBackground(); // coverage:ignore-line

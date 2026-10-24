@@ -4,10 +4,10 @@ library;
 
 import 'dart:async';
 import 'dart:io';
-import 'dart:math' show Random;
 
 import 'package:flutter/widgets.dart';
 import 'package:http/http.dart' as http;
+import 'package:tunedeck/diagnostics/device_id.dart';
 import 'package:tunedeck/diagnostics/diagnostics_channel.dart';
 import 'package:tunedeck/diagnostics/log_file.dart';
 import 'package:tunedeck/diagnostics/outbox.dart';
@@ -55,7 +55,7 @@ class AppDiagnostics extends MemoryDiagnostics {
     final now = clock ?? DateTime.now;
     final d = AppDiagnostics._(
       platform: platform,
-      deviceId: await _deviceId(root),
+      deviceId: await loadDeviceId(root),
       outbox: Outbox(Directory('${root.path}/outbox'), clock: now),
       file: LogFile(Directory('${root.path}/logs'), clock: now),
       client: client ?? http.Client(),
@@ -64,21 +64,6 @@ class AppDiagnostics extends MemoryDiagnostics {
     );
     await d.uploads.load();
     return d;
-  }
-
-  static Future<String> _deviceId(Directory root) async {
-    final f = File('${root.path}/device_id');
-    if (f.existsSync()) {
-      final id = (await f.readAsString()).trim();
-      if (RegExp(r'^[0-9a-f]{32}$').hasMatch(id)) return id;
-    }
-    final rnd = Random.secure();
-    final id = [for (var i = 0; i < 16; i++) rnd.nextInt(256).toRadixString(16)]
-        .map((h) => h.padLeft(2, '0'))
-        .join();
-    await root.create(recursive: true);
-    await f.writeAsString(id);
-    return id;
   }
 
   /// The Kotlin side.
@@ -217,19 +202,26 @@ class AppDiagnostics extends MemoryDiagnostics {
   @override
   Future<UploadStatus> testUpload() async {
     final note = 'test upload from Settings at ${isoSeconds(now())}';
-    final s = (await uploadLogs(note: note))!;
+    // A background upload already in flight answers for this one; it may
+    // have had nothing to send.
+    final s =
+        await uploadLogs(note: note) ??
+        UploadStatus(time: now(), ok: true, message: 'nothing new to upload');
     _track(flushOutbox());
     return s;
   }
 
   /// Retries the outbox every 15 min and on resume; uploads logs hourly and
   /// when the app goes to the background. Call once, after the binding.
-  void startBackground() {
+  void startBackground({
+    Duration flushEvery = const Duration(minutes: 15),
+    Duration logsEvery = const Duration(hours: 1),
+  }) {
     void flush() => _track(flushOutbox());
     void logs() => _track(uploadLogs());
     _timers
-      ..add(Timer.periodic(const Duration(minutes: 15), (_) => flush()))
-      ..add(Timer.periodic(const Duration(hours: 1), (_) => logs()));
+      ..add(Timer.periodic(flushEvery, (_) => flush()))
+      ..add(Timer.periodic(logsEvery, (_) => logs()));
     _lifecycle = AppLifecycleListener(onResume: flush, onPause: logs);
     flush();
   }

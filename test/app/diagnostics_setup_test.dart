@@ -2,10 +2,13 @@ import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tunedeck/app/bootstrap.dart';
 import 'package:tunedeck/app/diagnostics_setup.dart';
 import 'package:tunedeck/host/host.dart';
 import 'package:tunedeck_backend/diagnostics.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
+
+import '../support/rig.dart';
 
 class _Recorder extends MemoryDiagnostics {
   final List<(Object, String)> reported = [];
@@ -17,7 +20,18 @@ class _Recorder extends MemoryDiagnostics {
 
 class _NoCore implements Transport {
   @override
-  Future<Json> call(String method, Json params) async => const {};
+  Future<Json> call(String method, Json params) async => switch (method) {
+    'capabilities' => const {
+      'error': {'code': 'network', 'message': '[Errno 13] denied'},
+    },
+    'ytdlp_version' => const {'version': '2026.10.15.1'},
+    'settings_get' => const {
+      'auto_download': false,
+      'sponsorblock': false,
+      'sponsor_categories': <String, Object?>{},
+    },
+    _ => const {'items': <Object?>[]},
+  };
 }
 
 Host _host({Future<Diagnostics> Function()? diagnostics}) => Host(
@@ -103,5 +117,30 @@ void main() {
       (fallback as MemoryDiagnostics).ring.lines.first.message,
       contains('no files dir'),
     );
+  });
+
+  testWidgets('bootstrap logs failed core calls and feeds yt-dlp to reports', (
+    tester,
+  ) async {
+    final d = MemoryDiagnostics();
+    await bootstrap(
+      _host(),
+      selfTest: false,
+      diagnostics: d,
+      startPlayer: (
+        backend, {
+        required localUrlFor,
+        youtubeAvailable,
+        localCopyFor,
+        sponsorPrefs,
+        latency,
+        store,
+      }) async => fakePlayer(backend, youtube: false),
+    );
+    expect(
+      d.ring.lines.map((l) => l.message),
+      contains(startsWith('capabilities failed')),
+    );
+    expect(await d.ytdlpVersion!(), '2026.10.15.1');
   });
 }

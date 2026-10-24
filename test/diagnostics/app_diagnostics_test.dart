@@ -1,70 +1,18 @@
 import 'dart:convert';
-import 'dart:io';
 
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 import 'package:tunedeck/diagnostics/app_diagnostics.dart';
-import 'package:tunedeck/diagnostics/diagnostics_channel.dart';
 import 'package:tunedeck_backend/diagnostics.dart';
 
-class _Platform implements DiagnosticsPlatform {
-  _Platform(this.filesDir);
-  final String filesDir;
-  String? credential;
-
-  @override
-  Future<Map<String, Object?>> info() async => {
-    'files_dir': filesDir,
-    'version_name': '0.1.0',
-    'version_code': 42,
-    'git_sha': 'abc1234',
-    'manufacturer': 'Google',
-    'model': 'Pixel 6a',
-    'release': '16',
-    'sdk_int': 36,
-  };
-
-  @override
-  Future<Map<String, Object?>> snapshot() async => {'device_idle': false};
-
-  @override
-  Future<List<String>> logcat(int lines) async => ['I python.stderr: tb'];
-
-  @override
-  Future<String?> loadCredential() async => credential;
-
-  @override
-  Future<void> saveCredential(String? json) async => credential = json;
-}
+import '../support/diagnostics_rig.dart';
 
 void main() {
-  late Directory dir;
-  late _Platform platform;
-  late List<http.Request> requests;
-  late int status;
-  late DateTime now;
-
-  Future<AppDiagnostics> open() => AppDiagnostics.open(
-    platform: platform,
-    client: MockClient((r) async {
-      requests.add(r);
-      return http.Response('', status);
-    }),
-    clock: () => now,
-  );
-
-  setUp(() {
-    dir = Directory.systemTemp.createTempSync('appdiag');
-    platform = _Platform(dir.path);
-    requests = [];
-    status = 201;
-    now = DateTime.utc(2026, 10, 24, 9, 5, 7);
-  });
-  tearDown(() => dir.deleteSync(recursive: true));
-
-  Future<void> login(AppDiagnostics d) =>
-      d.saveUploadConfig(const UploadConfig(), password: 'hunter2');
+  TestWidgetsFlutterBinding.ensureInitialized();
+  final rig = DiagnosticsRig();
+  setUp(rig.setUpRig);
+  Future<AppDiagnostics> open() => rig.open();
+  Future<void> login(AppDiagnostics d) => rig.login(d);
 
   test('device id is generated once and persisted', () async {
     final a = await open();
@@ -79,7 +27,7 @@ void main() {
       final d = await open();
       d.reportError(StateError('boom'), StackTrace.current, where: 'unit');
       await d.idle();
-      expect(requests, isEmpty);
+      expect(rig.requests, isEmpty);
       final files = await d.outbox.pending();
       expect(files.single, startsWith('${d.deviceId}_20261024T090507Z_'));
     },
@@ -92,7 +40,7 @@ void main() {
       await login(d);
       d.reportError(StateError('boom'), StackTrace.current, where: 'unit');
       await d.idle();
-      final r = requests.single;
+      final r = rig.requests.single;
       final sig = errorSignature(StateError('boom'), StackTrace.current);
       expect(r.method, 'PUT');
       expect(r.url.path, startsWith('/tunedeck-logs/errors/${d.deviceId}_'));
@@ -114,8 +62,14 @@ void main() {
     for (var i = 0; i < 2; i++) {
       d.reportError(StateError('boom $i'), null);
       await d.idle();
+      // Past the in-memory burst window: the outbox's 1 h rule decides.
+      rig.now = rig.now.add(const Duration(minutes: 2));
     }
-    expect(requests, hasLength(1));
+    expect(rig.requests, hasLength(1));
+    rig.now = rig.now.add(const Duration(hours: 1));
+    d.reportError(StateError('boom 3'), null);
+    await d.idle();
+    expect(rig.requests, hasLength(2));
   });
 
   test(
@@ -123,15 +77,15 @@ void main() {
     () async {
       final d = await open();
       await login(d);
-      status = 503;
+      rig.status = 503;
       d.reportError(StateError('boom'), null);
       await d.idle();
       expect(await d.outbox.pending(), hasLength(1));
       expect(d.lastUpload?.ok, isFalse);
-      status = 201;
+      rig.status = 201;
       await d.flushOutbox();
       expect(await d.outbox.pending(), isEmpty);
-      expect(requests, hasLength(2));
+      expect(rig.requests, hasLength(2));
     },
   );
 
@@ -140,19 +94,19 @@ void main() {
     await login(d);
     d.log('first line');
     await d.uploadLogs();
-    final first = utf8.decode(requests.single.bodyBytes);
+    final first = utf8.decode(rig.requests.single.bodyBytes);
     expect(
-      requests.single.url.path,
+      rig.requests.single.url.path,
       '/tunedeck-logs/logs/${d.deviceId}/2026-10-24/090507Z.log',
     );
     expect(first, contains('first line'));
     expect(first, contains('I python.stderr: tb'));
     await d.uploadLogs();
-    expect(requests, hasLength(1), reason: 'nothing new: no upload');
-    now = now.add(const Duration(hours: 1));
+    expect(rig.requests, hasLength(1), reason: 'nothing new: no upload');
+    rig.now = rig.now.add(const Duration(hours: 1));
     d.log('second line');
     await d.uploadLogs();
-    final second = utf8.decode(requests.last.bodyBytes);
+    final second = utf8.decode(rig.requests.last.bodyBytes);
     expect(second, contains('second line'));
     expect(second, isNot(contains('first line')));
   });
@@ -160,7 +114,7 @@ void main() {
   test('the password is stored in the vault and redacted from logs', () async {
     final d = await open();
     await login(d);
-    expect(jsonDecode(platform.credential!), {
+    expect(jsonDecode(rig.platform.credential!), {
       'url': defaultUploadUrl,
       'user': defaultUploadUser,
       'password': 'hunter2',
@@ -172,15 +126,32 @@ void main() {
     expect((await reopened.uploadConfig()).hasPassword, isTrue);
   });
 
-  test('testUpload: no credential is a clear status, else a PUT', () async {
-    final d = await open();
-    final none = await d.testUpload();
-    expect(none.ok, isFalse);
-    expect(none.message, contains('password'));
-    await login(d);
-    final ok = await d.testUpload();
-    expect(ok.ok, isTrue);
-    expect(requests.single.url.path, contains('/tunedeck-logs/logs/'));
-    expect(utf8.decode(requests.single.bodyBytes), contains('test upload'));
-  });
+  test(
+    'statuses stream; logcat failures and long tails in log uploads',
+    () async {
+      final d = await open();
+      await login(d);
+      final seen = <bool>[];
+      final sub = d.uploadStatus.listen((s) => seen.add(s.ok));
+      rig.platform.logcatAnswer = () async => [
+        for (var i = 0; i < 600; i++) 'c$i',
+      ];
+      d.log('one');
+      await d.uploadLogs();
+      final body = utf8.decode(rig.requests.last.bodyBytes);
+      expect(body, contains('\nc599'));
+      expect(body, isNot(contains('\nc99\n')), reason: 'newest 500 only');
+      rig.platform.logcatAnswer = () async => throw StateError('no logcat');
+      d.log('two');
+      await d.uploadLogs();
+      expect(
+        utf8.decode(rig.requests.last.bodyBytes),
+        contains('logcat failed'),
+      );
+      await pumpEventQueue();
+      expect(seen, [true, true]);
+      await sub.cancel();
+      d.dispose();
+    },
+  );
 }

@@ -7,12 +7,12 @@ import 'package:tunedeck/host/host_io.dart'
 /// Entry point: platform host first (on web it must take the `#token=`
 /// fragment before anything routes), then diagnostics (so start-up errors
 /// are captured too), then the services, then the UI.
-// coverage:ignore-start -- needs the platform audio service (tests: bootstrap)
+// coverage:ignore-line -- needs the platform audio service (tests: bootstrap)
 Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  final host = createHost();
-  final diagnostics = await startDiagnostics(host);
-  installErrorHooks(diagnostics);
+  WidgetsFlutterBinding.ensureInitialized(); // coverage:ignore-line
+  final host = createHost(); // coverage:ignore-line
+  final diagnostics = await startDiagnostics(host); // coverage:ignore-line
+  installErrorHooks(diagnostics); // coverage:ignore-line
+  // coverage:ignore-line -- the platform audio service again
   runApp(await bootstrap(host, diagnostics: diagnostics));
 }
-// coverage:ignore-end

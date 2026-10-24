@@ -97,6 +97,7 @@ class UploadService {
         (name, content) async => (await put(errorReportPath(name), content)).ok,
       );
     } on Object catch (e) {
+      // coverage:ignore-line -- a disk failure listing/deleting the outbox
       _onFailure('outbox flush failed: $e');
     }
   }
