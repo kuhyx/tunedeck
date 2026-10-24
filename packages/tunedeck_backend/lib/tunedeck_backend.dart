@@ -3,6 +3,9 @@ library;
 
 export 'src/backend.dart';
 export 'src/browse_models.dart';
+// The error-report hook, for widgets that only import this library; the
+// rest of diagnostics is in package:tunedeck_backend/diagnostics.dart.
+export 'src/diag/diagnostics.dart' show Diagnostics;
 export 'src/fake_backend.dart';
 export 'src/json_backend.dart';
 export 'src/local_models.dart';
