@@ -20,6 +20,7 @@ mixin _Recovery on _HandlerCore {
     if (item is YoutubeItem) return await _fail(item, error);
     _held = at ?? Duration.zero;
     _errors.add(PlayerError(item, error));
+    reportBreak(error, null, where: 'player');
     await _engine.pause();
     _checkpoint(); // an already-paused engine reports no pause to save on
     _broadcast();
@@ -28,6 +29,7 @@ mixin _Recovery on _HandlerCore {
   @override
   Future<void> _fail(QueueItem item, Object error) async {
     _errors.add(PlayerError(item, error));
+    reportBreak(error, null, where: 'player');
     _failStreak++;
     final next = _failStreak < _items.length
         ? _order.next(wrap: _repeat != AudioServiceRepeatMode.none)

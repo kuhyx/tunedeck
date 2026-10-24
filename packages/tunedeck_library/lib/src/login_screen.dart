@@ -81,7 +81,8 @@ class _LoginScreenState extends State<LoginScreen> {
         _message = status.accountName ?? 'your account';
       });
       widget.onLoggedIn?.call(status);
-    } on BackendException catch (e) {
+    } on BackendException catch (e, s) {
+      reportBreak(e, s, where: 'login');
       _unavailable = e.code == ErrorCode.youtubeUnavailable;
       _fail(errorText(e));
     }

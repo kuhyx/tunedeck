@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tunedeck_backend/diagnostics.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
 import 'package:tunedeck_player/tunedeck_player.dart';
 
@@ -12,6 +13,15 @@ const _ep = Episode(
   audioUrl: 'https://f.invalid/ep.mp3',
   durationS: 3600,
 );
+
+/// Counts every `reportError`.
+class _Recorder extends NoopDiagnostics {
+  final List<(Object, String)> reports = [];
+
+  @override
+  void reportError(Object error, StackTrace? stack, {String where = 'app'}) =>
+      reports.add((error, where));
+}
 
 const _file = LocalTrack(
   path: '/m/a.m4a',
@@ -104,5 +114,16 @@ void main() {
     expect(errors, hasLength(1));
     expect(handler.snapshot.position, at);
     expect(backend.positions['rss:g1'], at);
+  });
+
+  test('a playback failure is reported as a break', () async {
+    final d = _Recorder();
+    Diagnostics.instance = d;
+    addTearDown(() => Diagnostics.instance = const NoopDiagnostics());
+    engine.loadFailures.add(Exception('offline'));
+    await playThenFail(const EpisodeItem(_ep));
+    // The failure the user is held on: the engine's mid-play error.
+    expect(d.reports.single.$2, 'player');
+    expect('${d.reports.single.$1}', contains('connection reset'));
   });
 }

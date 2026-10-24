@@ -63,7 +63,8 @@ class _AddFeedSheetState extends State<AddFeedSheet> {
     });
     try {
       await action();
-    } on Object catch (e) {
+    } on Object catch (e, s) {
+      reportBreak(e, s, where: 'podcasts: add feed');
       if (mounted) setState(() => _error = errorText(e));
     }
     if (mounted) setState(() => _busy = false);

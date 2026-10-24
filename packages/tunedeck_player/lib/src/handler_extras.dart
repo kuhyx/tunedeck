@@ -49,11 +49,12 @@ extension on _HandlerCore {
   Future<void> _sendHistory(String videoId) async {
     try {
       await _backend.addHistoryItem(videoId);
-    } on BackendException catch (e) {
+    } on BackendException catch (e, s) {
       if (e.code == ErrorCode.notLoggedIn) return;
       if (e.code == ErrorCode.youtubeUnavailable) return;
       if (e.code == ErrorCode.network) return; // offline: a local copy played
       _errors.add(PlayerError(currentItem, e));
+      reportBreak(e, s, where: 'player: history');
     }
   }
 }

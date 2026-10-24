@@ -48,27 +48,33 @@ void main() {
     expect(engine.sources, hasLength(1));
   });
 
-  test('a permanent loss stays paused; PLAY resumes at the same spot', () async {
-    engine.interrupt(Interruption.permanent);
-    await pumpEventQueue();
-    expect(engine.playing, isFalse);
-    engine.interrupt(Interruption.ended); // never auto-resumes
-    await pumpEventQueue();
-    expect(engine.playing, isFalse);
-    await handler.play();
-    await pumpEventQueue();
-    expect(engine.playing, isTrue);
-    expect(engine.position, at);
-    expect(engine.sources, hasLength(1)); // not reloaded
-    expect(engine.seeks, isEmpty); // no jump back to 0
-  });
+  test(
+    'a permanent loss stays paused; PLAY resumes at the same spot',
+    () async {
+      engine.interrupt(Interruption.permanent);
+      await pumpEventQueue();
+      expect(engine.playing, isFalse);
+      engine.interrupt(Interruption.ended); // never auto-resumes
+      await pumpEventQueue();
+      expect(engine.playing, isFalse);
+      await handler.play();
+      await pumpEventQueue();
+      expect(engine.playing, isTrue);
+      expect(engine.position, at);
+      expect(engine.sources, hasLength(1)); // not reloaded
+      expect(engine.seeks, isEmpty); // no jump back to 0
+    },
+  );
 
-  test('the interruption pause saves the queue and the item position', () async {
-    engine.interrupt(Interruption.permanent);
-    await pumpEventQueue();
-    expect(store.saves.last.position, at);
-    expect(backend.positions['rss:g1'], at);
-  });
+  test(
+    'the interruption pause saves the queue and the item position',
+    () async {
+      engine.interrupt(Interruption.permanent);
+      await pumpEventQueue();
+      expect(store.saves.last.position, at);
+      expect(backend.positions['rss:g1'], at);
+    },
+  );
 
   test('a user pause during a transient loss is not undone', () async {
     engine.interrupt(Interruption.transient);

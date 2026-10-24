@@ -33,10 +33,13 @@ void main() {
     await b.savePosition('yt:v', const Duration(milliseconds: 61500));
     await b.savePosition('yt:v', null);
     expect([for (final c in t.calls) c.$1], ['position_set', 'position_set']);
-    expect([for (final c in t.calls) c.$2], [
-      {'key': 'yt:v', 'position_ms': 61500},
-      {'key': 'yt:v', 'position_ms': null},
-    ]);
+    expect(
+      [for (final c in t.calls) c.$2],
+      [
+        {'key': 'yt:v', 'position_ms': 61500},
+        {'key': 'yt:v', 'position_ms': null},
+      ],
+    );
   });
 
   test('FakeBackend: in-memory positions, null clears', () async {
