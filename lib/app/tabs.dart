@@ -1,3 +1,4 @@
+import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:tunedeck/app/ai_dub_notices.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
@@ -105,6 +106,17 @@ List<AppTab> buildTabs(TabDeps d, {required bool youtubeAvailable}) {
         backend: d.backend,
         settings: d.settings,
         onLogin: d.onLogin,
+        extraTiles: const [
+          LogUploadTile(),
+          // A plain snapshot (logs, device, build) when nothing is on screen.
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: CopyDiagnosticsButton(where: 'settings'),
+            ),
+          ),
+        ],
       ),
     ),
   ];

@@ -65,8 +65,9 @@ class _PodcastsScreenState extends State<PodcastsScreen> {
         );
       }
       if (mounted) _reload();
-    } on Object catch (e) {
+    } on Object catch (e, s) {
       // The list itself could not be read: keep the one on screen.
+      reportBreak(e, s, where: 'podcasts: refresh');
       if (mounted) showError(context, 'Refresh failed: ${errorText(e)}');
     }
   }
@@ -76,7 +77,9 @@ class _PodcastsScreenState extends State<PodcastsScreen> {
     try {
       await widget.backend.rssEpisodes(feed.url, refresh: true);
       return null;
-    } on Object catch (e) {
+    } on Object catch (e, s) {
+      // One report per failed feed (its own stack), one message for all.
+      reportBreak(e, s, where: 'podcasts: refresh feed');
       return e;
     }
   }
@@ -120,6 +123,7 @@ class _PodcastsScreenState extends State<PodcastsScreen> {
     body: AsyncBody<List<Feed>>(
       future: _subs,
       onRetry: _reload,
+      where: 'podcasts',
       builder: (context, feeds) => RefreshIndicator(
         onRefresh: _refreshAll,
         child: ListView(

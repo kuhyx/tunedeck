@@ -57,6 +57,7 @@ class AsyncLoader<T> extends StatefulWidget {
 class _AsyncLoaderState<T> extends State<AsyncLoader<T>> {
   T? _data;
   Object? _error;
+  StackTrace? _stack;
   var _loading = true;
 
   @override
@@ -79,12 +80,13 @@ class _AsyncLoaderState<T> extends State<AsyncLoader<T>> {
         _data = data;
         _loading = false;
       });
-    } on Object catch (e) {
+    } on Object catch (e, s) {
       if (!mounted) {
         return;
       }
       setState(() {
         _error = e;
+        _stack = s;
         _loading = false;
       });
     }
@@ -99,6 +101,7 @@ class _AsyncLoaderState<T> extends State<AsyncLoader<T>> {
     if (error != null) {
       return BackendErrorView(
         error: error,
+        stack: _stack,
         onRetry: _run,
         onLogin: widget.onLogin,
       );

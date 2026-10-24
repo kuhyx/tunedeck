@@ -35,7 +35,8 @@ Future<void> saveTracksAsPlaylist(
     if (context.mounted) {
       showToast(context, 'Saved ${ids.length} tracks to "$title"$note');
     }
-  } on BackendException catch (e) {
+  } on BackendException catch (e, s) {
+    reportBreak(e, s, where: 'save_playlist');
     if (context.mounted) showError(context, errorText(e));
   }
 }

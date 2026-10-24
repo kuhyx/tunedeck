@@ -54,7 +54,8 @@ class PlaylistScreen extends StatelessWidget {
       if (context.mounted) {
         showToast(context, 'Removed "${track.title}"');
       }
-    } on BackendException catch (e) {
+    } on BackendException catch (e, s) {
+      reportBreak(e, s, where: 'playlist: remove');
       if (context.mounted) {
         showError(context, errorText(e));
       }

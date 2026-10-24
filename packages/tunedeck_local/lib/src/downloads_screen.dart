@@ -18,10 +18,9 @@ import 'package:tunedeck_local/src/downloads_view.dart';
 import 'package:tunedeck_local/src/settings_controller.dart';
 import 'package:tunedeck_local/src/sponsor_settings.dart';
 
-/// Jobs this session started (progress, or error + retry), then finished
-/// files filtered by kind chips and the query box, sorted, with sizes and
-/// a count/size footer. Tapping a file plays the shown list from there;
-/// long-press selects (bulk delete). The view is saved in the core.
+/// This session's jobs (progress, or error + retry), then finished files
+/// by kind chips and query, sorted, sizes + count footer (view saved in core).
+/// Tap plays the shown list from there; long-press selects (bulk delete).
 class DownloadsScreen extends StatefulWidget {
   /// Creates the screen.
   const new({
@@ -244,6 +243,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
     body: AsyncBody<List<LocalTrack>>(
       future: _files,
       onRetry: _reload,
+      where: 'downloads',
       builder: (context, files) => _list(files),
     ),
   );

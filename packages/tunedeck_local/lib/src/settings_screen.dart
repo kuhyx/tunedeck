@@ -57,6 +57,7 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   Capabilities? _caps;
   Object? _capsError;
+  StackTrace? _capsStack;
 
   @override
   void initState() {
@@ -73,8 +74,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _capsError = null;
         });
       }
-    } on Object catch (e) {
-      if (mounted) setState(() => _capsError = e);
+    } on Object catch (e, s) {
+      if (mounted) {
+        setState(() {
+          _capsError = e;
+          _capsStack = s;
+        });
+      }
     }
   }
 
@@ -83,6 +89,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       return SectionErrorTile(
         title: 'Device capabilities',
         error: e,
+        stack: _capsStack,
         onRetry: () => unawaited(_loadCaps()),
       );
     }

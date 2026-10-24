@@ -4,6 +4,7 @@ library;
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
+import 'package:tunedeck_local/src/reported_error.dart';
 import 'package:tunedeck_local/src/retry_on_resume.dart';
 
 /// Plays one RSS episode (the app owns playback).
@@ -39,13 +40,15 @@ String joinMeta(List<String?> parts) => [
     if (p != null && p.isNotEmpty) p,
 ].join(' · ');
 
-/// Spinner while [future] runs, error + Retry on failure, else [builder].
+/// Spinner while [future] runs, error + Retry on failure (reported once,
+/// as [where]), else [builder].
 class AsyncBody<T> extends StatelessWidget {
   /// Creates the body.
   const new({
     required this.future,
     required this.builder,
     required this.onRetry,
+    this.where = 'local',
     super.key,
   });
 
@@ -58,6 +61,9 @@ class AsyncBody<T> extends StatelessWidget {
   /// Restarts the load.
   final VoidCallback onRetry;
 
+  /// The screen, recorded in the error report.
+  final String where;
+
   @override
   Widget build(BuildContext context) => FutureBuilder<T>(
     future: future,
@@ -69,7 +75,21 @@ class AsyncBody<T> extends StatelessWidget {
         return const Center(child: CircularProgressIndicator());
       }
       if (!waiting && snap.hasError) {
-        return ErrorRetry(message: errorText(snap.error!), onRetry: onRetry);
+        final error = snap.error!;
+        return ReportedError(
+          error: error,
+          stack: snap.stackTrace,
+          where: where,
+          child: ErrorRetry(
+            message: errorText(error),
+            onRetry: onRetry,
+            copy: CopyForClaudeButton(
+              error: error,
+              stack: snap.stackTrace,
+              where: where,
+            ),
+          ),
+        );
       }
       return builder(context, snap.data as T);
     },
@@ -80,13 +100,21 @@ class AsyncBody<T> extends StatelessWidget {
 /// time the app returns to the foreground.
 class ErrorRetry extends StatelessWidget {
   /// Creates the error view.
-  const new({required this.message, required this.onRetry, super.key});
+  const new({
+    required this.message,
+    required this.onRetry,
+    this.copy,
+    super.key,
+  });
 
   /// What went wrong.
   final String message;
 
   /// Restarts the failed action.
   final VoidCallback onRetry;
+
+  /// "Copy for Claude", shown beside Retry.
+  final Widget? copy;
 
   @override
   Widget build(BuildContext context) {
@@ -105,7 +133,15 @@ class ErrorRetry extends StatelessWidget {
             const SizedBox(height: AppSpacing.md),
             Text(message, textAlign: TextAlign.center),
             const SizedBox(height: AppSpacing.md),
-            OutlinedButton(onPressed: onRetry, child: const Text('Retry')),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              children: [
+                OutlinedButton(onPressed: onRetry, child: const Text('Retry')),
+                ?copy,
+              ],
+            ),
           ],
         ),
       ),

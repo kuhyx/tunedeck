@@ -3,11 +3,7 @@ import 'dart:async';
 import 'package:tunedeck_player/tunedeck_player.dart';
 
 /// One `setSource` call as seen by the fake.
-typedef SourceCall = ({
-  Uri uri,
-  Map<String, String> headers,
-  Duration? at,
-});
+typedef SourceCall = ({Uri uri, Map<String, String> headers, Duration? at});
 
 /// Scriptable [AudioEngine]: records calls, lets tests push events.
 class FakeEngine implements AudioEngine {

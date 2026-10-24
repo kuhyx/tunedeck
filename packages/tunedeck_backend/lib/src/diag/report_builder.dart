@@ -6,6 +6,7 @@ import 'dart:convert';
 
 import 'package:tunedeck_backend/src/diag/error_signature.dart';
 import 'package:tunedeck_backend/src/diag/redact.dart';
+import 'package:tunedeck_backend/src/error_text.dart' show networkBlockedText;
 
 /// First line of every report: tells Claude what it is looking at.
 const String reportHeadline =

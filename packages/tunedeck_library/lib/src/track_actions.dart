@@ -35,7 +35,8 @@ Future<void> downloadWithFeedback(
     } else {
       showToast(context, 'Downloading "${track.title}"');
     }
-  } on BackendException catch (e) {
+  } on BackendException catch (e, s) {
+    reportBreak(e, s, where: 'track_actions: download');
     if (context.mounted) {
       showError(context, errorText(e));
     }

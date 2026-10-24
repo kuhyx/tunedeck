@@ -29,6 +29,7 @@ class AccountSection extends StatefulWidget {
 class _AccountSectionState extends State<AccountSection> {
   AuthStatus? _auth;
   Object? _error;
+  StackTrace? _stack;
 
   @override
   void initState() {
@@ -45,8 +46,13 @@ class _AccountSectionState extends State<AccountSection> {
           _error = null;
         });
       }
-    } on Object catch (e) {
-      if (mounted) setState(() => _error = e);
+    } on Object catch (e, s) {
+      if (mounted) {
+        setState(() {
+          _error = e;
+          _stack = s;
+        });
+      }
     }
   }
 
@@ -54,7 +60,8 @@ class _AccountSectionState extends State<AccountSection> {
     try {
       await widget.backend.authLogout();
       if (mounted) unawaited(_load());
-    } on Object catch (e) {
+    } on Object catch (e, s) {
+      reportBreak(e, s, where: 'settings: log out');
       if (mounted) showError(context, 'Log out failed: ${errorText(e)}');
     }
   }
@@ -62,7 +69,8 @@ class _AccountSectionState extends State<AccountSection> {
   Future<void> _login() async {
     try {
       await widget.onLogin();
-    } on Object catch (e) {
+    } on Object catch (e, s) {
+      reportBreak(e, s, where: 'settings: log in');
       if (mounted) showError(context, 'Log in failed: ${errorText(e)}');
     } finally {
       // A partial login may still have stored cookies: always re-read.
@@ -72,7 +80,12 @@ class _AccountSectionState extends State<AccountSection> {
 
   Widget _row() {
     if (_error case final e?) {
-      return SectionErrorTile(title: 'Login status', error: e, onRetry: _load);
+      return SectionErrorTile(
+        title: 'Login status',
+        error: e,
+        stack: _stack,
+        onRetry: _load,
+      );
     }
     final auth = _auth;
     if (auth == null) {

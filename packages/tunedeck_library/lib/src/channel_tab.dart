@@ -8,9 +8,8 @@ import 'package:flutter/material.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
 import 'package:tunedeck_library/src/callbacks.dart';
 import 'package:tunedeck_library/src/error_views.dart';
-import 'package:tunedeck_library/src/feedback_text.dart';
 import 'package:tunedeck_library/src/listing_view.dart';
-import 'package:tunedeck_library/src/retry_on_resume.dart';
+import 'package:tunedeck_library/src/paging_footer.dart';
 
 /// Start the next page when less than this much list is left below.
 const double _prefetchPx = 600;
@@ -57,6 +56,7 @@ class _ChannelTabViewState extends State<ChannelTabView> {
   int? _next = 0;
   var _busy = false;
   Object? _error;
+  StackTrace? _stack;
 
   @override
   void initState() {
@@ -99,10 +99,11 @@ class _ChannelTabViewState extends State<ChannelTabView> {
       });
       // A page too short to scroll never sends a scroll notification.
       WidgetsBinding.instance.addPostFrameCallback((_) => _fillViewport());
-    } on Object catch (e) {
+    } on Object catch (e, s) {
       if (mounted) {
         setState(() {
           _error = e;
+          _stack = s;
           _busy = false;
         });
       }
@@ -125,26 +126,17 @@ class _ChannelTabViewState extends State<ChannelTabView> {
     return false;
   }
 
-  Widget? _footer() {
-    final error = _error;
-    if (error != null) {
-      return RetryOnResume(
-        onResume: _load,
-        child: ListTile(
-          leading: const Icon(Icons.error_outline),
-          title: Text(errorText(error), maxLines: 2),
-          trailing: TextButton(onPressed: _load, child: const Text('Retry')),
-        ),
-      );
-    }
-    if (_next == null) {
-      return null;
-    }
-    return const Padding(
-      padding: EdgeInsets.all(AppSpacing.md),
-      child: Center(child: CircularProgressIndicator()),
-    );
-  }
+  // Pages load on scroll only (never "Load more"), so: error, spinner, or
+  // nothing once the last page is in.
+  Widget? _footer() => pagingFooter(
+    error: _error,
+    stack: _stack,
+    hasNext: _next != null,
+    busy: true,
+    plain: true,
+    onLoad: _load,
+    where: 'channel',
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -153,6 +145,7 @@ class _ChannelTabViewState extends State<ChannelTabView> {
       if (error != null) {
         return BackendErrorView(
           error: error,
+          stack: _stack,
           onRetry: _load,
           onLogin: widget.onLogin,
         );

@@ -72,7 +72,8 @@ class LikeButton extends StatelessWidget {
   Future<void> _toggle(BuildContext context) async {
     try {
       await controller.toggleLike();
-    } on BackendException catch (e) {
+    } on BackendException catch (e, s) {
+      reportBreak(e, s, where: 'now_playing: like');
       if (context.mounted) {
         showError(
           context,

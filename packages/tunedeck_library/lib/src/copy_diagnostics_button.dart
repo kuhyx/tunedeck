@@ -19,6 +19,7 @@ class CopyDiagnosticsButton extends StatefulWidget {
     this.stack,
     this.where = 'app',
     this.diagnostics,
+    this.compact = false,
     super.key,
   });
 
@@ -33,6 +34,9 @@ class CopyDiagnosticsButton extends StatefulWidget {
 
   /// Report source; null means `Diagnostics.instance`.
   final Diagnostics? diagnostics;
+
+  /// An icon with the label as its tooltip, for a crowded row.
+  final bool compact;
 
   @override
   State<CopyDiagnosticsButton> createState() => _CopyDiagnosticsButtonState();
@@ -63,9 +67,12 @@ class _CopyDiagnosticsButtonState extends State<CopyDiagnosticsButton> {
   }
 
   @override
-  Widget build(BuildContext context) => TextButton.icon(
-    onPressed: _busy ? null : () => unawaited(_copy()),
-    icon: const Icon(Icons.content_copy),
-    label: Text(widget.error == null ? 'Copy diagnostics' : 'Copy for Claude'),
-  );
+  Widget build(BuildContext context) {
+    final label = widget.error == null ? 'Copy diagnostics' : 'Copy for Claude';
+    final onPressed = _busy ? null : () => unawaited(_copy());
+    const icon = Icon(Icons.content_copy);
+    return widget.compact
+        ? IconButton(onPressed: onPressed, tooltip: label, icon: icon)
+        : TextButton.icon(onPressed: onPressed, icon: icon, label: Text(label));
+  }
 }

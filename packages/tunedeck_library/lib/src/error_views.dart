@@ -4,7 +4,9 @@ library;
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
+import 'package:tunedeck_library/src/copy_diagnostics_button.dart';
 import 'package:tunedeck_library/src/feedback_text.dart';
+import 'package:tunedeck_library/src/reported_error.dart';
 import 'package:tunedeck_library/src/retry_on_resume.dart';
 
 /// Banner telling the user the action needs a YouTube Music login.
@@ -59,13 +61,15 @@ class YoutubeUnavailableView extends StatelessWidget {
   );
 }
 
-/// Maps a thrown [error] to the matching state view. A plain failure also
-/// retries by itself each time the app returns to the foreground.
+/// Maps a thrown [error] to the matching state view. A plain failure (a
+/// break) is reported once, offers "Copy for Claude", and also retries by
+/// itself each time the app returns to the foreground.
 class BackendErrorView extends StatelessWidget {
   /// Creates the view; [onRetry] reloads, [onLogin] opens login.
   const new({
     required this.error,
     required this.onRetry,
+    this.stack,
     this.onLogin,
     this.extraAction,
     super.key,
@@ -73,6 +77,10 @@ class BackendErrorView extends StatelessWidget {
 
   /// Whatever the load threw (verbatim: `rawErrorText` reads it).
   final Object error;
+
+  /// Its stack, when the load kept one (the report falls back to the
+  /// current one).
+  final StackTrace? stack;
 
   /// Reload the data.
   final VoidCallback onRetry;
@@ -120,6 +128,11 @@ class BackendErrorView extends StatelessWidget {
               runSpacing: AppSpacing.sm,
               children: [
                 OutlinedButton(onPressed: onRetry, child: const Text('Retry')),
+                CopyDiagnosticsButton(
+                  error: error,
+                  stack: stack,
+                  where: _where,
+                ),
                 ?extra,
               ],
             ),
@@ -127,6 +140,13 @@ class BackendErrorView extends StatelessWidget {
         ),
       ),
     );
-    return RetryOnResume(onResume: onRetry, child: view);
+    return ReportedError(
+      error: error,
+      stack: stack,
+      where: _where,
+      child: RetryOnResume(onResume: onRetry, child: view),
+    );
   }
+
+  static const String _where = 'BackendErrorView';
 }

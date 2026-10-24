@@ -45,7 +45,8 @@ class _LikeButtonState extends State<LikeButton> {
         previous ? Rating.indifferent : Rating.like,
       );
       widget.onChanged?.call(!previous);
-    } on BackendException catch (e) {
+    } on BackendException catch (e, s) {
+      reportBreak(e, s, where: 'like_button');
       if (!mounted) {
         return;
       }

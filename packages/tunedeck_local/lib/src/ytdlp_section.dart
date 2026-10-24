@@ -7,6 +7,7 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
 import 'package:tunedeck_local/src/common.dart';
+import 'package:tunedeck_local/src/reported_error.dart';
 import 'package:tunedeck_local/src/retry_on_resume.dart';
 
 /// How often Settings re-asks for the yt-dlp version while it is missing.
@@ -36,10 +37,12 @@ class YtdlpSection extends StatefulWidget {
 class _YtdlpSectionState extends State<YtdlpSection> {
   String? _version;
   Object? _versionError;
+  StackTrace? _versionStack;
   bool _loaded = false;
   bool _updating = false;
   String? _updateMessage;
-  bool _updateFailed = false;
+  // The failed update's error + stack: reported once, copyable.
+  (Object, StackTrace)? _updateError;
   bool _retryUpdate = false;
   late final AppLifecycleListener _lifecycle;
 
@@ -78,8 +81,13 @@ class _YtdlpSectionState extends State<YtdlpSection> {
         _loaded = true;
       });
       if (version == null) _startPolling();
-    } on Object catch (e) {
-      if (mounted) setState(() => _versionError = e);
+    } on Object catch (e, s) {
+      if (mounted) {
+        setState(() {
+          _versionError = e;
+          _versionStack = s;
+        });
+      }
     }
   }
 
@@ -111,10 +119,10 @@ class _YtdlpSectionState extends State<YtdlpSection> {
       _versionError = null;
       _loaded = true;
       _updateMessage = 'Updated to $v';
-      _updateFailed = false;
-    } on Object catch (e) {
+      _updateError = null;
+    } on Object catch (e, s) {
       _updateMessage = 'Update failed: ${errorText(e)}';
-      _updateFailed = true;
+      _updateError = (e, s);
       final cause = unwrapError(e);
       _retryUpdate =
           cause is BackendException && cause.code == ErrorCode.network;
@@ -127,6 +135,7 @@ class _YtdlpSectionState extends State<YtdlpSection> {
       return SectionErrorTile(
         title: 'yt-dlp version',
         error: e,
+        stack: _versionStack,
         onRetry: _load,
       );
     }
@@ -144,9 +153,41 @@ class _YtdlpSectionState extends State<YtdlpSection> {
     );
   }
 
+  Widget _updateRow(String msg) {
+    final failed = _updateError;
+    final text = Text(
+      msg,
+      style: TextStyle(
+        color: failed == null ? null : Theme.of(context).colorScheme.error,
+      ),
+    );
+    if (failed == null) {
+      return Padding(padding: const EdgeInsets.all(AppSpacing.md), child: text);
+    }
+    const where = 'settings: yt-dlp update';
+    return ReportedError(
+      error: failed.$1,
+      stack: failed.$2,
+      where: where,
+      child: Padding(
+        padding: const EdgeInsets.only(left: AppSpacing.md),
+        child: Row(
+          children: [
+            Expanded(child: text),
+            CopyForClaudeButton(
+              error: failed.$1,
+              stack: failed.$2,
+              where: where,
+              compact: true,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final msg = _updateMessage;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -174,14 +215,7 @@ class _YtdlpSectionState extends State<YtdlpSection> {
             ],
           ),
         ),
-        if (msg != null)
-          Padding(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            child: Text(
-              msg,
-              style: TextStyle(color: _updateFailed ? scheme.error : null),
-            ),
-          ),
+        if (msg != null) _updateRow(msg),
       ],
     );
   }

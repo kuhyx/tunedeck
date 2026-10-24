@@ -65,6 +65,7 @@ class _YoutubeResultsState extends State<YoutubeResults> {
   int? _next = 0;
   var _busy = false;
   Object? _error;
+  StackTrace? _stack;
 
   /// The row the list grows around ([ListingView.anchor]); null: the top.
   String? _anchorId;
@@ -144,10 +145,11 @@ class _YoutubeResultsState extends State<YoutubeResults> {
         _busy = false;
       });
       WidgetsBinding.instance.addPostFrameCallback((_) => _fillViewport());
-    } on Object catch (e) {
+    } on Object catch (e, s) {
       if (mounted) {
         setState(() {
           _error = e;
+          _stack = s;
           _busy = false;
         });
       }
@@ -183,6 +185,7 @@ class _YoutubeResultsState extends State<YoutubeResults> {
       if (_error case final error?) {
         return BackendErrorView(
           error: error,
+          stack: _stack,
           onRetry: _load,
           onLogin: widget.onLogin,
         );
@@ -218,6 +221,8 @@ class _YoutubeResultsState extends State<YoutubeResults> {
       controller: _scroll,
       footer: pagingFooter(
         error: _error,
+        stack: _stack,
+        where: 'search',
         hasNext: _next != null,
         busy: _busy,
         plain: widget.local.isPlain,

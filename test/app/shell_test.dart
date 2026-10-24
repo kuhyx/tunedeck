@@ -123,6 +123,22 @@ void main() {
     expect(backend.loggedIn, isTrue);
   });
 
+  testWidgets('Settings: Diagnostics has log upload and copy diagnostics', (
+    tester,
+  ) async {
+    await pumpShell(tester);
+    final tiles = tester
+        .widget<SettingsScreen>(
+          find.byType(SettingsScreen, skipOffstage: false),
+        )
+        .extraTiles;
+    expect(tiles.whereType<LogUploadTile>(), hasLength(1));
+    final copy = find.byType(CopyDiagnosticsButton, skipOffstage: false);
+    expect(copy, findsOneWidget);
+    expect(tester.widget<CopyDiagnosticsButton>(copy).error, isNull);
+    expect(find.text('Diagnostics', skipOffstage: false), findsOneWidget);
+  });
+
   testWidgets('desktop host: podcasts, downloads, settings only', (
     tester,
   ) async {

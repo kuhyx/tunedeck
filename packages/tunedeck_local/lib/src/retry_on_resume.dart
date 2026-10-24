@@ -4,6 +4,7 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
+import 'package:tunedeck_local/src/reported_error.dart';
 
 /// Shows [child] and calls [onResume] once per return to the foreground.
 ///
@@ -44,14 +45,16 @@ class _RetryOnResumeState extends State<RetryOnResume> {
   Widget build(BuildContext context) => widget.child;
 }
 
-/// One section's failed load, in place: what failed, why, and Retry (also
-/// run on the next return to the foreground).
+/// One section's failed load, in place: what failed, why, "Copy for Claude"
+/// and Retry (also run on the next return to the foreground). The failure
+/// is reported once, as `settings: <title>`.
 class SectionErrorTile extends StatelessWidget {
   /// Creates the row.
   const new({
     required this.title,
     required this.error,
     required this.onRetry,
+    this.stack,
     super.key,
   });
 
@@ -61,20 +64,42 @@ class SectionErrorTile extends StatelessWidget {
   /// What the load threw.
   final Object error;
 
+  /// Its stack, when the load kept one.
+  final StackTrace? stack;
+
   /// Reloads the section.
   final VoidCallback onRetry;
 
   @override
-  Widget build(BuildContext context) => RetryOnResume(
-    onResume: onRetry,
-    child: ListTile(
-      leading: Icon(
-        Icons.error_outline,
-        color: Theme.of(context).colorScheme.error,
+  Widget build(BuildContext context) {
+    final where = 'settings: $title';
+    return ReportedError(
+      error: error,
+      stack: stack,
+      where: where,
+      child: RetryOnResume(
+        onResume: onRetry,
+        child: ListTile(
+          leading: Icon(
+            Icons.error_outline,
+            color: Theme.of(context).colorScheme.error,
+          ),
+          title: Text(title),
+          subtitle: Text(describeError(error)),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CopyForClaudeButton(
+                error: error,
+                stack: stack,
+                where: where,
+                compact: true,
+              ),
+              TextButton(onPressed: onRetry, child: const Text('Retry')),
+            ],
+          ),
+        ),
       ),
-      title: Text(title),
-      subtitle: Text(describeError(error)),
-      trailing: TextButton(onPressed: onRetry, child: const Text('Retry')),
-    ),
-  );
+    );
+  }
 }

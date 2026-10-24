@@ -43,7 +43,8 @@ Future<void> startRadioWithFeedback(
 ) async {
   try {
     await startRadio(player, backend, seed);
-  } on BackendException catch (e) {
+  } on BackendException catch (e, s) {
+    reportBreak(e, s, where: 'radio');
     if (context.mounted) showError(context, errorText(e));
   }
 }

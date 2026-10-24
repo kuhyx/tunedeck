@@ -12,7 +12,8 @@ import 'package:tunedeck_local/src/settings_controller.dart';
 Future<void> _save(BuildContext context, Future<void> Function() change) async {
   try {
     await change();
-  } on Object catch (e) {
+  } on Object catch (e, s) {
+    reportBreak(e, s, where: 'settings: sponsorblock');
     if (context.mounted) {
       showError(context, 'Could not save setting: ${errorText(e)}');
     }

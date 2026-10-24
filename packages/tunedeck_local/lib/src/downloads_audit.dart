@@ -40,7 +40,8 @@ class _RecheckDownloadsTileState extends State<RecheckDownloadsTile> {
     try {
       final r = await widget.backend.auditDownloads();
       if (mounted) showToast(context, auditSummary(r));
-    } on Object catch (e) {
+    } on Object catch (e, s) {
+      reportBreak(e, s, where: 'settings: re-check downloads');
       if (mounted) showError(context, 'Re-check failed: ${errorText(e)}');
     }
     if (mounted) setState(() => _running = false);

@@ -3,11 +3,9 @@
 library;
 
 import 'package:tunedeck_backend/src/diag/sha1.dart';
-
-/// The classification line for an EACCES / EPERM failure on a connection.
-const String networkBlockedText =
-    "Android blocked tunedeck's network "
-    '(background/Doze/data saver/VPN lockdown)';
+// One text for the UI and the report classification, so a file importing
+// both libraries sees a single `networkBlockedText`.
+import 'package:tunedeck_backend/src/error_text.dart' show networkBlockedText;
 
 final RegExp _token = RegExp('[A-Za-z0-9_-]+');
 final RegExp _letter = RegExp('[A-Za-z]');

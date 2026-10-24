@@ -53,7 +53,8 @@ class _AddToPlaylistSheet extends StatelessWidget {
     try {
       await backend.addPlaylistItems(id, [track.videoId]);
       _say('Added to $name');
-    } on BackendException catch (e) {
+    } on BackendException catch (e, s) {
+      reportBreak(e, s, where: 'add_to_playlist');
       _say(errorText(e), error: true);
     }
   }
@@ -69,7 +70,8 @@ class _AddToPlaylistSheet extends StatelessWidget {
       final id = await backend.createPlaylist(title);
       await backend.addPlaylistItems(id, [track.videoId]);
       _say('Added to $title');
-    } on BackendException catch (e) {
+    } on BackendException catch (e, s) {
+      reportBreak(e, s, where: 'add_to_playlist');
       _say(errorText(e), error: true);
     }
   }

@@ -43,7 +43,8 @@ Future<bool> deleteDownloads(
       );
     }
     return true;
-  } on Object catch (e) {
+  } on Object catch (e, s) {
+    reportBreak(e, s, where: 'downloads: delete');
     if (context.mounted) showError(context, 'Delete failed: ${errorText(e)}');
     return false;
   }

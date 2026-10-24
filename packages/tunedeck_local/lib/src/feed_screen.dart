@@ -66,7 +66,8 @@ class _FeedScreenState extends State<FeedScreen> {
         return newestFirst(
           await widget.backend.rssEpisodes(url, refresh: true),
         );
-      } on Object catch (e) {
+      } on Object catch (e, s) {
+        reportBreak(e, s, where: 'podcast_feed: refresh');
         if (mounted) showError(context, 'Refresh failed: ${errorText(e)}');
       }
     }
@@ -98,7 +99,8 @@ class _FeedScreenState extends State<FeedScreen> {
     try {
       await widget.backend.rssUnsubscribe(widget.feed.url);
       if (mounted) Navigator.of(context).pop(true);
-    } on Object catch (e) {
+    } on Object catch (e, s) {
+      reportBreak(e, s, where: 'podcast_feed: unsubscribe');
       if (mounted) showError(context, 'Unsubscribe failed: ${errorText(e)}');
     }
   }
@@ -149,6 +151,7 @@ class _FeedScreenState extends State<FeedScreen> {
     body: AsyncBody<List<Episode>>(
       future: _episodes,
       onRetry: _reload,
+      where: 'podcast_feed',
       builder: (context, eps) => eps.isEmpty
           ? const EmptyState(
               icon: Icons.podcasts,
