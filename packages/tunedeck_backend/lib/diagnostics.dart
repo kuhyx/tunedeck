@@ -10,6 +10,7 @@ export 'src/diag/error_signature.dart'
         errorSignature,
         errorTypeName,
         firstAppFrame,
+        networkClass,
         normalizeMessage;
 export 'src/diag/log_ring.dart';
 export 'src/diag/logging_transport.dart';

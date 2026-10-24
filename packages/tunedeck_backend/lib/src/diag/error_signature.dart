@@ -5,7 +5,9 @@ library;
 import 'package:tunedeck_backend/src/diag/sha1.dart';
 // One text for the UI and the report classification, so a file importing
 // both libraries sees a single `networkBlockedText`.
-import 'package:tunedeck_backend/src/error_text.dart' show networkBlockedText;
+import 'package:tunedeck_backend/src/error_text.dart'
+    show isNetworkError, networkBlockedText, unwrapError;
+import 'package:tunedeck_backend/src/network_blocked_state.dart';
 
 final RegExp _token = RegExp('[A-Za-z0-9_-]+');
 final RegExp _letter = RegExp('[A-Za-z]');
@@ -76,8 +78,12 @@ String errorTypeName(Object error) {
 
 String _typeOf(Object error) => '${error.runtimeType}'.split('<').first;
 
-/// 12 hex of sha1(type + normalized message + first app frame).
+/// 12 hex of sha1(type + normalized message + first app frame); for a
+/// network failure 12 hex of sha1([networkClass]) alone, so one outage
+/// (any host, URL, DNS / timeout / EACCES form or wrapper) files one report.
 String errorSignature(Object error, StackTrace? stack) {
+  final network = networkClass(error);
+  if (network != null) return sha1Hex(network).substring(0, 12);
   final key = [
     errorTypeName(error),
     normalizeMessage(errorMessage(error)),
@@ -94,6 +100,43 @@ final RegExp _onConnection = RegExp(
   'ConnectionPool|NewConnectionError|establish a new connection|Socket'
   r'|socket|connect\(|Connection failed|BackendException\(network\)',
 );
+
+// What a network failure looks like as text, whatever code carries it
+// (lower case; mirrors core/tunedeck_core/ytdlp_errors.py `_NETWORK_TEXT`).
+// `Errno 13` alone is not here: a file that cannot be written says it too.
+const List<String> _networkText = [
+  '(caused by transporterror(',
+  'nameresolutionerror',
+  'failed to resolve',
+  'no address associated with hostname',
+  'name or service not known',
+  'temporary failure in name resolution',
+  'nodename nor servname',
+  'getaddrinfo failed',
+  'failed to establish a new connection',
+  'connection refused',
+  'connection reset',
+  'network is unreachable',
+  'timed out',
+];
+
+/// The coarse class a network failure signs as: `network:android-blocked`
+/// when Android reports the app's network blocked or the socket was refused
+/// (EACCES / EPERM), else `network:unreachable`; null for any other error.
+/// [error] counts as network when, after unwrapping a [ParallelWaitError],
+/// its code is network or its text matches a network marker.
+String? networkClass(Object error) {
+  final text = '${unwrapError(error)}';
+  final lower = text.toLowerCase();
+  final network =
+      isNetworkError(error) ||
+      classifyError(text) != null ||
+      _networkText.any(lower.contains);
+  if (!network) return null;
+  final blocked =
+      (NetworkBlockedState.blocked ?? false) || _denied.hasMatch(text);
+  return blocked ? 'network:android-blocked' : 'network:unreachable';
+}
 
 /// [networkBlockedText] when [text] is a permission failure on a network
 /// connection (what Android's per-UID network block looks like from inside

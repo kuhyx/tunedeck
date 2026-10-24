@@ -51,8 +51,10 @@ void main() {
   });
 
   test('signature: 12 hex, stable across ids and line numbers', () {
-    const a = BackendException(ErrorCode.network, 'video abcdEFGH_12 x 13');
-    const b = BackendException(ErrorCode.network, 'video zyxwVUTS-98 x 99');
+    // Not network-coded: network failures sign by class (see
+    // network_signature_test.dart), without message or frame.
+    const a = BackendException(ErrorCode.notFound, 'video abcdEFGH_12 x 13');
+    const b = BackendException(ErrorCode.notFound, 'video zyxwVUTS-98 x 99');
     final sa = errorSignature(a, _stack('f (package:tunedeck/a.dart:1:1)'));
     final sb = errorSignature(b, _stack('f (package:tunedeck/a.dart:40:2)'));
     expect(sa, matches(RegExp(r'^[0-9a-f]{12}$')));
