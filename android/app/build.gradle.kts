@@ -24,10 +24,24 @@ val keystoreProperties = Properties().apply {
     if (f.exists()) f.inputStream().use { load(it) }
 }
 
+// Short sha of the commit being built, baked into the APK as a string
+// resource for the diagnostics report; "unknown" outside a checkout.
+val gitSha: String = runCatching {
+    providers.exec {
+        commandLine("git", "rev-parse", "--short", "HEAD")
+        isIgnoreExitValue = true
+    }.standardOutput.asText.get().trim()
+}.getOrDefault("").ifEmpty { "unknown" }
+
 android {
     namespace = "com.kuhy.tunedeck"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
+
+    // For tunedeck_git_sha (AGP 9 turns resValue off by default).
+    buildFeatures {
+        resValues = true
+    }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -53,6 +67,7 @@ android {
         // CI overrides both with the commit count / pubspec version.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        resValue("string", "tunedeck_git_sha", gitSha)
         // The emulator (x86_64) and the Pixel (arm64-v8a). Chaquopy and the
         // bundled QuickJS binary both exist only for these two.
         // Replace, not append: the Flutter plugin pre-fills armeabi-v7a, for
