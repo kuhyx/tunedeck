@@ -57,9 +57,21 @@ class FeedScreen extends StatefulWidget {
 class _FeedScreenState extends State<FeedScreen> {
   late Future<List<Episode>> _episodes = _load();
 
-  Future<List<Episode>> _load({bool refresh = false}) async => newestFirst(
-    await widget.backend.rssEpisodes(widget.feed.url, refresh: refresh),
-  );
+  // A failed refetch (offline, network blocked) keeps the cached episodes
+  // on screen and says so, instead of replacing them with an error.
+  Future<List<Episode>> _load({bool refresh = false}) async {
+    final url = widget.feed.url;
+    if (refresh) {
+      try {
+        return newestFirst(
+          await widget.backend.rssEpisodes(url, refresh: true),
+        );
+      } on Object catch (e) {
+        if (mounted) showError(context, 'Refresh failed: ${errorText(e)}');
+      }
+    }
+    return newestFirst(await widget.backend.rssEpisodes(url));
+  }
 
   void _reload({bool refresh = false}) {
     setState(() {

@@ -161,7 +161,7 @@ class DownloadsController extends ChangeNotifier {
         jobId: e.job.jobId,
         state: JobState.failed,
         progress: e.job.progress,
-        error: err is BackendException ? err.message : '$err',
+        error: describeError(err),
       );
     }
   }

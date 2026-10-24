@@ -10,6 +10,7 @@ import 'package:tunedeck_library/src/callbacks.dart';
 import 'package:tunedeck_library/src/error_views.dart';
 import 'package:tunedeck_library/src/feedback_text.dart';
 import 'package:tunedeck_library/src/listing_view.dart';
+import 'package:tunedeck_library/src/retry_on_resume.dart';
 
 /// Start the next page when less than this much list is left below.
 const double _prefetchPx = 600;
@@ -127,10 +128,13 @@ class _ChannelTabViewState extends State<ChannelTabView> {
   Widget? _footer() {
     final error = _error;
     if (error != null) {
-      return ListTile(
-        leading: const Icon(Icons.error_outline),
-        title: Text(errorText(error), maxLines: 2),
-        trailing: TextButton(onPressed: _load, child: const Text('Retry')),
+      return RetryOnResume(
+        onResume: _load,
+        child: ListTile(
+          leading: const Icon(Icons.error_outline),
+          title: Text(errorText(error), maxLines: 2),
+          trailing: TextButton(onPressed: _load, child: const Text('Retry')),
+        ),
       );
     }
     if (_next == null) {

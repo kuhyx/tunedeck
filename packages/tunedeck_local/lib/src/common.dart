@@ -4,6 +4,7 @@ library;
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
+import 'package:tunedeck_local/src/retry_on_resume.dart';
 
 /// Plays one RSS episode (the app owns playback).
 typedef PlayEpisode = void Function(Episode episode);
@@ -11,9 +12,10 @@ typedef PlayEpisode = void Function(Episode episode);
 /// Plays [queue] starting at [index] (the app owns playback).
 typedef PlayLocal = void Function(List<LocalTrack> queue, int index);
 
-/// Human message for any error a backend call may throw.
-String errorText(Object error) =>
-    error is BackendException ? error.message : '$error';
+/// Human message for any error a backend call may throw: unwraps a
+/// `ParallelWaitError`, and a network Android blocked gets
+/// [networkBlockedText] (`rawErrorText` keeps the verbatim error).
+String errorText(Object error) => describeError(error);
 
 /// `1:02:03` / `4:05`; empty for null.
 String formatDuration(int? seconds) {
@@ -74,7 +76,8 @@ class AsyncBody<T> extends StatelessWidget {
   );
 }
 
-/// A centred error message with a Retry button.
+/// A centred error message with a Retry button; the retry also runs each
+/// time the app returns to the foreground.
 class ErrorRetry extends StatelessWidget {
   /// Creates the error view.
   const new({required this.message, required this.onRetry, super.key});
@@ -88,7 +91,7 @@ class ErrorRetry extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Center(
+    final view = Center(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.xl),
         child: Column(
@@ -107,6 +110,7 @@ class ErrorRetry extends StatelessWidget {
         ),
       ),
     );
+    return RetryOnResume(onResume: onRetry, child: view);
   }
 }
 

@@ -1,0 +1,77 @@
+/// Turns whatever a backend call threw into text: the user-facing one and
+/// the raw one (bug reports), shared by every UI package.
+library;
+
+import 'dart:async';
+
+import 'package:tunedeck_backend/src/backend_errors.dart';
+
+/// Shown for a network error Android raised against the app itself
+/// (EACCES / EPERM on the socket), not a network that is down.
+const String networkBlockedText =
+    "Android blocked tunedeck's network (app in background, battery "
+    'saver/Doze, data saver, or the VPN). Open the app and tap Retry.';
+
+// What Python's socket layer says when the OS refuses the app a socket.
+const List<String> _blockedMarkers = [
+  'Errno 13',
+  'Permission denied',
+  'EACCES',
+  'EPERM',
+  'Operation not permitted',
+];
+
+/// The error a [ParallelWaitError] (from `(a, b).wait` or `[...].wait`)
+/// wraps: the first one that failed, unwrapped all the way down. Any other
+/// [error] is returned unchanged.
+Object unwrapError(Object error) {
+  var e = error;
+  while (e is ParallelWaitError || e is AsyncError) {
+    final inner = switch (e) {
+      final AsyncError a => a.error,
+      final ParallelWaitError<Object?, Object?> p => _firstOf(p.errors),
+      _ => null,
+    };
+    if (inner == null) return e;
+    e = inner;
+  }
+  return e;
+}
+
+// `errors` is a list for iterable waits and a record for record waits;
+// records cannot be iterated, so the arities in use are matched one by one.
+Object? _firstOf(Object? errors) {
+  final all = switch (errors) {
+    final Iterable<Object?> list => list.toList(),
+    (final a, final b) => [a, b],
+    (final a, final b, final c) => [a, b, c],
+    (final a, final b, final c, final d) => [a, b, c, d],
+    (final a, final b, final c, final d, final e) => [a, b, c, d, e],
+    _ => const <Object?>[],
+  };
+  for (final e in all) {
+    if (e is AsyncError) return e.error;
+    if (e != null) return e;
+  }
+  return null;
+}
+
+/// Whether [error] is a network failure the OS imposed on the app (no
+/// socket permission: background restrictions, Doze, data saver, VPN).
+bool isNetworkBlocked(Object error) {
+  final e = unwrapError(error);
+  return e is BackendException &&
+      e.code == ErrorCode.network &&
+      _blockedMarkers.any(e.message.contains);
+}
+
+/// One line for the user: [networkBlockedText] for a blocked network, else
+/// the core's message (or the error's own text).
+String describeError(Object error) {
+  final e = unwrapError(error);
+  if (isNetworkBlocked(e)) return networkBlockedText;
+  return e is BackendException ? e.message : '$e';
+}
+
+/// The unwrapped error verbatim, code included (bug reports, logs).
+String rawErrorText(Object error) => '${unwrapError(error)}';
