@@ -73,6 +73,25 @@ void main() {
     expect(d.ring.lines.last.level, LogLevel.error);
   });
 
+  test('a burst of one error builds one report per minute', () async {
+    var t = DateTime.utc(2026, 10, 24, 12);
+    final d = _Counting(() => t);
+    for (var i = 0; i < 3; i++) {
+      d.reportError(StateError('tick $i'), null);
+    }
+    await d.idle();
+    expect(d.reports, 1);
+    expect(d.ring.lines, hasLength(3), reason: 'every one is still logged');
+    t = t.add(MemoryDiagnostics.reportBurst);
+    d.reportError(StateError('tick 9'), null);
+    await d.idle();
+    expect(d.reports, 2);
+  });
+
+  test('an error whose toString throws is swallowed', () {
+    expect(() => _Probe().reportError(_Evil(), null), returnsNormally);
+  });
+
   test('a failing probe never breaks the report', () async {
     final d = _Broken();
     final text = await d.buildReport(error: StateError('x'));
@@ -94,6 +113,19 @@ void main() {
     expect(config.user, defaultUploadUser);
     expect(config.hasPassword, isFalse);
   });
+}
+
+class _Counting extends MemoryDiagnostics {
+  _Counting(DateTime Function() clock) : super(clock: clock);
+  int reports = 0;
+
+  @override
+  Future<void> onReport(Report report) async => reports++;
+}
+
+class _Evil {
+  @override
+  String toString() => throw StateError('evil');
 }
 
 class _Broken extends MemoryDiagnostics {

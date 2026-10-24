@@ -15,8 +15,11 @@ import 'package:tunedeck/diagnostics/upload_paths.dart';
 import 'package:tunedeck/diagnostics/upload_service.dart';
 import 'package:tunedeck_backend/diagnostics.dart';
 
-/// Logcat lines that go into a report / log upload.
+/// Logcat lines fetched for an error report.
 const int logcatLines = 2000;
+
+/// Logcat lines that go into a normal (hourly / on-pause) log upload.
+const int logLogcatLines = 500;
 
 /// [MemoryDiagnostics] plus disk, Kotlin probes and upload. Uploads never
 /// throw and never block the caller: every failure becomes an
@@ -176,6 +179,10 @@ class AppDiagnostics extends MemoryDiagnostics {
       cat = await logcat().timeout(probeTimeout);
     } on Object catch (e) {
       cat = ['logcat failed: $e'];
+    }
+    // Hourly uploads keep the newest lines only; reports carry more.
+    if (cat.length > logLogcatLines) {
+      cat = cat.sublist(cat.length - logLogcatLines);
     }
     final body = [
       ?note,

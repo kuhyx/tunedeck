@@ -4,6 +4,7 @@
 library;
 
 import 'package:tunedeck_backend/src/diag/diagnostics.dart';
+import 'package:tunedeck_backend/src/diag/error_signature.dart';
 import 'package:tunedeck_backend/src/diag/log_ring.dart';
 import 'package:tunedeck_backend/src/diag/redact.dart';
 import 'package:tunedeck_backend/src/diag/report_builder.dart';
@@ -82,11 +83,26 @@ class MemoryDiagnostics extends NoopDiagnostics {
 
   @override
   void reportError(Object error, StackTrace? stack, {String where = 'app'}) {
-    log('$error', where: where, level: LogLevel.error);
-    // One at a time, so the outbox sees duplicates in order.
-    _reports = _reports.then((_) => _report(error, stack, where));
+    try {
+      log('$error', where: where, level: LogLevel.error);
+      // A burst of one error (every frame, every retry) builds one report;
+      // the outbox's own 1 h dedupe catches the rest.
+      final sig = errorSignature(error, stack);
+      final last = _lastReport[sig];
+      final t = now();
+      if (last != null && t.difference(last) < reportBurst) return;
+      _lastReport[sig] = t;
+      // One at a time, so the outbox sees duplicates in order.
+      _reports = _reports.then((_) => _report(error, stack, where));
+    } on Object {
+      // An error whose toString throws must not take the reporter down.
+    }
   }
 
+  /// Same-signature reports closer together than this are skipped.
+  static const Duration reportBurst = Duration(minutes: 1);
+
+  final Map<String, DateTime> _lastReport = {};
   Future<void> _reports = Future.value();
 
   /// Completes once every report queued so far has been handed on.
