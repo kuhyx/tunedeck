@@ -3,8 +3,6 @@
 /// as-is).
 library;
 
-import 'dart:async';
-
 import 'package:tunedeck_backend/src/diag/diagnostics.dart';
 import 'package:tunedeck_backend/src/diag/log_ring.dart';
 import 'package:tunedeck_backend/src/diag/redact.dart';
@@ -85,8 +83,14 @@ class MemoryDiagnostics extends NoopDiagnostics {
   @override
   void reportError(Object error, StackTrace? stack, {String where = 'app'}) {
     log('$error', where: where, level: LogLevel.error);
-    unawaited(_report(error, stack, where));
+    // One at a time, so the outbox sees duplicates in order.
+    _reports = _reports.then((_) => _report(error, stack, where));
   }
+
+  Future<void> _reports = Future.value();
+
+  /// Completes once every report queued so far has been handed on.
+  Future<void> idle() => _reports;
 
   Future<void> _report(Object error, StackTrace? stack, String where) async {
     try {

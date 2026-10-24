@@ -79,7 +79,11 @@ class Report {
     required this.text,
     required this.signature,
     required this.networkBlocked,
+    required this.created,
   });
+
+  /// When it was made (the input's `created`).
+  final DateTime created;
 
   /// The markdown, redacted and capped.
   final String text;
@@ -148,6 +152,7 @@ Report composeReport(ReportInput input, {int capBytes = reportCapBytes}) {
     text: text,
     signature: error == null ? null : errorSignature(error, input.stack),
     networkBlocked: blocked,
+    created: input.created,
   );
 }
 
