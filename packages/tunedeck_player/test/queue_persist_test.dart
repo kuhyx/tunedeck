@@ -138,7 +138,8 @@ void main() {
     );
     expect(handler.currentItem!.title, backend.tracks[2].title);
     expect(engine.playing, isFalse);
-    expect(engine.seeks.last, const Duration(seconds: 70));
+    expect(engine.sources.last.at, const Duration(seconds: 70));
+    expect(engine.seeks, isEmpty);
     expect(handler.radioActive, isTrue);
     expect(handler.radioTag, 'RD9');
     expect(asked, [backend.tracks[2].title]);

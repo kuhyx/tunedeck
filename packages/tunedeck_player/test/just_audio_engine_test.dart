@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:just_audio_platform_interface/just_audio_platform_interface.dart';
@@ -87,6 +89,31 @@ void main() {
       await pumpEventQueue();
     }
     expect(states.toSet(), EngineState.values.toSet());
+  });
+
+  test('setSource opens at the initial position', () async {
+    const at = Duration(minutes: 5, seconds: 23);
+    await engine.setSource(Uri.parse('https://rr.invalid/g'), at: at);
+    expect(platform.player.initialPositions.single, at);
+    expect(platform.player.calls, isNot(contains('seek 323')));
+  });
+
+  test('interruptions pass through from the injected source', () async {
+    final focus = StreamController<Interruption>();
+    final e = JustAudioEngine(
+      player: AudioPlayer(
+        handleInterruptions: false,
+        handleAudioSessionActivation: false,
+      ),
+      interruptions: focus.stream,
+    );
+    addTearDown(e.dispose);
+    final seen = <Interruption>[];
+    e.interruptions.listen(seen.add);
+    focus.add(Interruption.permanent);
+    await pumpEventQueue();
+    expect(seen, [Interruption.permanent]);
+    await focus.close();
   });
 
   test('default constructor builds a player', () {

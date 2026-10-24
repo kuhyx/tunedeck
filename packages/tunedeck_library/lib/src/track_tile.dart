@@ -84,6 +84,23 @@ class TrackTile extends StatelessWidget {
   Widget build(BuildContext context) =>
       ShownTrack(track: track, child: _row(context));
 
+  /// Search rows get their numbers on a line of their own, so a long
+  /// channel name on a phone cannot push views / age / length out of sight.
+  bool get _twoLines => hasSearchStats(track) && trackByline(track).isNotEmpty;
+
+  Widget _subtitle() {
+    Text line(String text, {int lines = 1}) =>
+        Text(text, maxLines: lines, overflow: TextOverflow.ellipsis);
+    if (!_twoLines) return line(trackSubtitle(track));
+    // ~30 characters fit beside the buttons on a 411 dp phone: the numbers
+    // may wrap once rather than lose the age or the length.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [line(trackByline(track)), line(trackStats(track), lines: 2)],
+    );
+  }
+
   Widget _row(BuildContext context) => ListTile(
     leading: TrackThumb(track.thumbnail),
     title: Row(
@@ -98,11 +115,8 @@ class TrackTile extends StatelessWidget {
         ),
       ],
     ),
-    subtitle: Text(
-      trackSubtitle(track),
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-    ),
+    subtitle: _subtitle(),
+    isThreeLine: _twoLines,
     onTap: onPlay,
     trailing: Row(
       mainAxisSize: MainAxisSize.min,

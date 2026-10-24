@@ -6,12 +6,13 @@ import 'package:tunedeck_backend/src/fake_browse.dart';
 import 'package:tunedeck_backend/src/fake_prefs.dart';
 import 'package:tunedeck_backend/src/fake_radio.dart';
 import 'package:tunedeck_backend/src/fake_rss.dart';
+import 'package:tunedeck_backend/src/fake_search.dart';
 import 'package:tunedeck_backend/src/local_models.dart';
 import 'package:tunedeck_backend/src/music_models.dart';
 
 /// Deterministic fake: a few tracks, one playlist, one feed, instant jobs.
 class FakeBackend
-    with FakeRss, FakePrefs, FakeBrowse, FakeRadio
+    with FakeRss, FakePrefs, FakeBrowse, FakeSearch, FakeRadio
     implements Backend {
   /// Creates the fake; [youtubeAvailable] false mimics the desktop host.
   new({this.youtubeAvailable = true, this.loggedIn = true});
@@ -199,6 +200,8 @@ class FakeBackend
         guid: guid,
         acont: dub ? 'dubbed-auto' : null,
         aiDub: dub,
+        addedAt: DateTime.utc(2026, 10, _jobs.length + 1),
+        sizeBytes: 1000000 * (_jobs.length + 1),
       ),
     );
     return _jobs[id] = DownloadJob(
@@ -229,4 +232,19 @@ class FakeBackend
 
   @override
   Future<List<LocalTrack>> downloadsList() async => List.of(_downloads);
+
+  /// Every path [deleteLocal] removed, in order.
+  final List<String> deletedPaths = [];
+
+  @override
+  Future<DeleteResult> deleteLocal(List<String> paths) async {
+    final gone = [
+      for (final t in _downloads)
+        if (paths.contains(t.path)) t,
+    ];
+    _downloads.removeWhere(gone.contains);
+    deletedPaths.addAll(gone.map((t) => t.path));
+    final freed = gone.fold(0, (sum, t) => sum + (t.sizeBytes ?? 0));
+    return DeleteResult(deleted: gone.length, freedBytes: freed);
+  }
 }

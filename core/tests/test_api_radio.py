@@ -47,6 +47,8 @@ def test_radio_maps_watch_rows_without_seed_or_duplicates(world: World) -> None:
         "set_video_id": None,
         "channel_id": None,
         "live": None,
+        "view_count": None,
+        "published": None,
     }
     # thumbnail None, length None: still a playable Track, fields just empty.
     assert (live["thumbnail"], live["duration_s"], live["liked"]) == (None, None, None)

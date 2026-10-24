@@ -60,7 +60,16 @@ class ListingRows {
 /// A scrollable [Listing], with an optional [footer] row (paging state).
 class ListingView extends StatelessWidget {
   /// Creates the list.
-  const new({required this.rows, this.footer, this.controller, super.key});
+  const new({
+    required this.rows,
+    this.footer,
+    this.controller,
+    this.anchor,
+    super.key,
+  });
+
+  /// The forward sliver of an anchored list (the scroll view's center).
+  static const Key _center = ValueKey('anchor');
 
   /// The rows.
   final ListingRows rows;
@@ -71,13 +80,42 @@ class ListingView extends StatelessWidget {
   /// Scroll controller (paging watches it).
   final ScrollController? controller;
 
+  /// When set, the list grows both ways from this row: scroll offset 0 is
+  /// its top, and the rows before it stack upward in their own sliver, so
+  /// rows inserted above it never move it on screen. Rebasing onto another
+  /// row is the caller's job (`ScrollPosition.correctBy`).
+  final int? anchor;
+
   @override
   Widget build(BuildContext context) {
     final footer = this.footer;
-    return ListView.builder(
+    final anchor = this.anchor;
+    if (anchor == null) {
+      return ListView.builder(
+        controller: controller,
+        itemCount: rows.length + (footer == null ? 0 : 1),
+        itemBuilder: (_, i) => i < rows.length ? rows.build(i) : footer!,
+      );
+    }
+    final split = anchor.clamp(0, rows.length);
+    return CustomScrollView(
       controller: controller,
-      itemCount: rows.length + (footer == null ? 0 : 1),
-      itemBuilder: (_, i) => i < rows.length ? rows.build(i) : footer!,
+      center: _center,
+      slivers: [
+        // Grows upward from the anchor: its child 0 is the row just above.
+        SliverList.builder(
+          itemCount: split,
+          itemBuilder: (_, i) => rows.build(split - 1 - i),
+        ),
+        // The footer is its last (lazy) item: a spinner far below is never
+        // built, so it never animates off screen.
+        SliverList.builder(
+          key: _center,
+          itemCount: rows.length - split + (footer == null ? 0 : 1),
+          itemBuilder: (_, i) =>
+              split + i < rows.length ? rows.build(split + i) : footer!,
+        ),
+      ],
     );
   }
 }

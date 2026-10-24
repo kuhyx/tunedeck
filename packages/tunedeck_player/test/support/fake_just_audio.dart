@@ -49,6 +49,9 @@ class FakeAudioPlayerPlatform extends AudioPlayerPlatform {
   /// Loads seen, as `toMap().toString()` (contains uri + headers).
   final List<String> loads = [];
 
+  /// The initial position of each load, in order.
+  final List<Duration?> initialPositions = [];
+
   /// Calls seen (play / pause / seek / dispose).
   final List<String> calls = [];
 
@@ -81,6 +84,7 @@ class FakeAudioPlayerPlatform extends AudioPlayerPlatform {
   @override
   Future<LoadResponse> load(LoadRequest request) async {
     loads.add(request.audioSourceMessage.toMap().toString());
+    initialPositions.add(request.initialPosition);
     final fail = failNextLoad;
     failNextLoad = null;
     if (fail != null) throw fail;

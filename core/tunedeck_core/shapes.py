@@ -10,6 +10,18 @@ from tunedeck_core.timefmt import parse_duration, parse_spoken
 
 JsonDict = dict[str, Any]
 _DIGITS = re.compile(r"[\d,]+")
+# ytmusicapi's `views`: "83", "81K", "4.1M", "1.2B" (English short scale).
+_SHORT_COUNT = re.compile(r"^\s*([\d,]*\.?\d+)\s*([KMB]?)\s*$", re.IGNORECASE)
+_SCALE = {"": 1, "K": 1_000, "M": 1_000_000, "B": 1_000_000_000}
+
+
+def short_count(raw: object) -> int | None:
+    """Return the int behind "81K" / "4.1M" / "12,345"; None when it is not a count."""
+    match = _SHORT_COUNT.match(raw) if isinstance(raw, str) else None
+    if match is None:
+        return None
+    number = float(match.group(1).replace(",", ""))
+    return round(number * _SCALE[match.group(2).upper()])
 
 
 def last_thumbnail(item: Mapping[str, Any]) -> str | None:
@@ -70,6 +82,8 @@ def track(item: Mapping[str, Any]) -> JsonDict:
         "set_video_id": item.get("setVideoId"),
         "channel_id": channel if isinstance(channel, str) else None,
         "live": None,  # YouTube Music rows carry no live flag
+        "view_count": short_count(item.get("views")),
+        "published": None,  # nor an upload time
     }
     return out
 

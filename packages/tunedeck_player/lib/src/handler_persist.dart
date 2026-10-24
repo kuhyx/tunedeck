@@ -18,13 +18,20 @@ mixin _Persistence on _AutoExtend {
   bool _queueSet = false;
 
   /// The queue as [_QueueEditing.restore] takes it back: play order, the
-  /// current position, playhead (zero while a new item resolves), radio tag.
+  /// current position, playhead (where a new item opens while it resolves),
+  /// radio tag.
   QueueSnapshot get snapshot => QueueSnapshot(
     items: [for (final i in _order.order) _items[i]],
     index: _order.position,
-    position: _restoredAt ?? (_loading ? Duration.zero : _engine.position),
+    position:
+        _restoredAt ??
+        _held ??
+        (_loading ? _startAt ?? Duration.zero : _engine.position),
     radioTag: _radioTag,
   );
+
+  @override
+  bool get _savesQueue => _store != null && _queueSet;
 
   @override
   void _persistSoon() {

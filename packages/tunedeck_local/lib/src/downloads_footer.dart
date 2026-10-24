@@ -1,0 +1,95 @@
+/// The Downloads footer (count + size of what is shown) and the bar that
+/// replaces the toolbar while files are selected.
+library;
+
+import 'package:design_system/design_system.dart';
+import 'package:flutter/material.dart';
+import 'package:tunedeck_local/src/delete_downloads.dart';
+import 'package:tunedeck_local/src/query_values.dart';
+
+/// `12 files · 345 MB` for the filtered list.
+class DownloadsFooter extends StatelessWidget {
+  /// Creates the footer.
+  const new({required this.count, required this.bytes, super.key});
+
+  /// Files shown.
+  final int count;
+
+  /// Their total size on disk.
+  final int bytes;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: Theme.of(context).colorScheme.surfaceContainer,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.sm,
+      ),
+      child: Row(
+        children: [
+          Text(
+            '${fileCount(count)} · ${formatBytes(bytes)}',
+            style: Theme.of(context).textTheme.labelLarge,
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// `N selected · size`, Select all shown, Delete selected, close.
+class SelectionBar extends StatelessWidget {
+  /// Creates the bar.
+  const new({
+    required this.count,
+    required this.bytes,
+    required this.onClose,
+    required this.onSelectAll,
+    required this.onDelete,
+    super.key,
+  });
+
+  /// Selected files among those shown.
+  final int count;
+
+  /// Their total size.
+  final int bytes;
+
+  /// Leaves selection mode.
+  final VoidCallback onClose;
+
+  /// Selects every shown file.
+  final VoidCallback onSelectAll;
+
+  /// Deletes the selection; null (disabled) when nothing is selected.
+  final VoidCallback? onDelete;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+    child: Row(
+      children: [
+        IconButton(
+          tooltip: 'Exit selection',
+          icon: const Icon(Icons.close),
+          onPressed: onClose,
+        ),
+        Text('$count selected'),
+        const SizedBox(width: AppSpacing.sm),
+        Text(formatBytes(bytes), style: Theme.of(context).textTheme.bodySmall),
+        const Spacer(),
+        IconButton(
+          tooltip: 'Select all shown',
+          icon: const Icon(Icons.select_all),
+          onPressed: onSelectAll,
+        ),
+        IconButton(
+          tooltip: 'Delete selected',
+          icon: const Icon(Icons.delete_outline),
+          onPressed: onDelete,
+        ),
+      ],
+    ),
+  );
+}

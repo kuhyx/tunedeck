@@ -69,7 +69,8 @@ class FlakyBackend extends FakeBackend {
   @override
   Future<List<Track>> searchMusic(String query, MusicFilter filter) async {
     _gate('searchMusic', '$query/${filter.name}');
-    return empty ? [] : super.searchMusic(query, filter);
+    if (empty) return [];
+    return musicRows ?? super.searchMusic(query, filter);
   }
 
   @override
@@ -91,13 +92,50 @@ class FlakyBackend extends FakeBackend {
     return (title, emptyPlaylist ? <Track>[] : items);
   }
 
+  /// When set, `searchYoutube` answers page `n` with `youtubePages[n]`.
+  List<Listing>? youtubePages;
+
+  /// When set, `searchMusic` answers these rows.
+  List<Track>? musicRows;
+
+  /// `searchYoutube` page `n` waits for `youtubeGates[n]` before answering.
+  final Map<int, Future<void>> youtubeGates = {};
+
   @override
   Future<Listing> searchYoutube(
     String query, {
     YoutubeFilter filter = YoutubeFilter.videos,
+    int page = 0,
+    YoutubeSort? sort,
+    YoutubeUploaded? uploaded,
+    YoutubeDuration? duration,
   }) async {
-    _gate('searchYoutube', '$query/${filter.name}');
-    return empty ? const Listing() : super.searchYoutube(query, filter: filter);
+    // Default calls keep the short `query/filter` form older tests expect.
+    final extra = [
+      if (page > 0) 'p$page',
+      if (sort != null) 'sort=${sort.name}',
+      if (uploaded != null) 'uploaded=${uploaded.name}',
+      if (duration != null) 'duration=${duration.name}',
+    ].map((e) => '/$e').join();
+    _gate('searchYoutube', '$query/${filter.name}$extra');
+    await youtubeGates[page];
+    if (empty) return const Listing();
+    final pages = youtubePages;
+    if (pages != null) return pages[page];
+    return super.searchYoutube(
+      query,
+      filter: filter,
+      page: page,
+      sort: sort,
+      uploaded: uploaded,
+      duration: duration,
+    );
+  }
+
+  @override
+  Future<VideoDetails> videoDetails(String videoId) async {
+    _gate('videoDetails', videoId);
+    return super.videoDetails(videoId);
   }
 
   @override

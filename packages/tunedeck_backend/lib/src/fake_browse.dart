@@ -15,7 +15,8 @@ const String fakeOtherArtistId = 'UC-fake-other';
 /// The fake channel every seed track was uploaded by.
 const String fakeChannelId = 'UC-fake-channel';
 
-const _ytPlaylist = Collection(
+/// The one plain YouTube playlist (search hit and channel playlists tab).
+const fakeYtPlaylist = Collection(
   browseId: 'PL-fake-yt',
   kind: CollectionKind.ytPlaylist,
   title: 'Fake YouTube playlist',
@@ -42,6 +43,9 @@ Track _variant(
   durationS: t.durationS,
   channelId: t.channelId,
   live: live,
+  viewCount: t.viewCount,
+  published: t.published,
+  commentCount: t.commentCount,
 );
 
 /// Searches, `browse`, `artist`, `artist_section` and `channel` over the
@@ -137,32 +141,10 @@ mixin FakeBrowse implements Backend {
     _online();
     final title = switch (browseId) {
       'MPRE-fake' => _album.title,
-      'PL-fake-yt' => _ytPlaylist.title,
+      'PL-fake-yt' => fakeYtPlaylist.title,
       _ => browseId,
     };
     return (title, tracks);
-  }
-
-  @override
-  Future<Listing> searchYoutube(
-    String query, {
-    YoutubeFilter filter = YoutubeFilter.videos,
-  }) async {
-    _online();
-    return switch (filter) {
-      .videos => Listing(items: _matching(query)),
-      .channels => const Listing(
-        collections: [
-          Collection(
-            browseId: fakeChannelId,
-            kind: CollectionKind.channel,
-            title: 'Fake Channel',
-            subtitle: '1.2K subscribers',
-          ),
-        ],
-      ),
-      .playlists => const Listing(collections: [_ytPlaylist]),
-    };
   }
 
   @override
@@ -241,7 +223,7 @@ mixin FakeBrowse implements Backend {
       ),
       .playlists => const ChannelPage(
         title: 'Fake Channel',
-        collections: [_ytPlaylist],
+        collections: [fakeYtPlaylist],
       ),
     };
   }

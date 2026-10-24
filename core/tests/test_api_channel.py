@@ -167,10 +167,12 @@ def test_channel_bad_params(world: World) -> None:
 def test_search_youtube_filters(world: World) -> None:
     channels = "https://www.youtube.com/results?search_query=lo+fi+%26+chill&sp=EgIQAg%3D%3D"
     playlists = "https://www.youtube.com/results?search_query=lo+fi+%26+chill&sp=EgIQAw%3D%3D"
+    # The default videos sp is yt-dlp's own `ytsearch` one (type=video + field 30).
+    videos_url = "https://www.youtube.com/results?search_query=lo+fi+%26+chill&sp=EgIQAfABAQ%3D%3D"
     _route(
         world,
         {
-            "ytsearch20:lo fi & chill": {"entries": [_video("z")]},
+            videos_url: {"entries": [_video("z")]},
             channels: {"entries": [CHANNEL_HIT, _video("stray")]},
             playlists: {"entries": [LOCKUP_PLAYLIST, CHANNEL_HIT, RENDERER_PLAYLIST]},
         },
@@ -190,6 +192,7 @@ def test_search_youtube_filters(world: World) -> None:
                 "thumbnail": "https://yt3.ggpht.com/big",
             }
         ],
+        "next_page": None,
     }
     params = world.ydl.instances[-1].params
     assert (params["extract_flat"], params["playlist_items"]) == ("in_playlist", "1-20")

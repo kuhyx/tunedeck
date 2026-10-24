@@ -32,7 +32,7 @@ class PlayTrace {
   final String _id;
   final String _trigger;
   final LatencySink _sink;
-  final Duration _start;
+  Duration _start;
   final int Function() _nowMs;
   SourceLabel? _label;
   int? _resolvedMs;
@@ -50,8 +50,12 @@ class PlayTrace {
     _resolvedMs = _nowMs();
   }
 
-  /// The engine accepted the source (ready to play).
-  void opened() => _openedMs = _nowMs();
+  /// The engine accepted the source (ready to play), opened [at] a resume
+  /// point when one was given.
+  void opened({Duration? at}) {
+    _openedMs = _nowMs();
+    if (at != null) _start = at;
+  }
 
   /// A playhead tick; the first advancing one while playing ends the trace.
   void onPosition(Duration at, {required bool playing}) {

@@ -78,6 +78,8 @@ def test_track_from_song_result() -> None:
         "set_video_id": "S1",
         "channel_id": None,
         "live": None,
+        "view_count": None,
+        "published": None,
     }
 
 
@@ -96,6 +98,8 @@ def test_track_fallbacks_and_collections() -> None:
         "set_video_id": None,
         "channel_id": None,
         "live": None,
+        "view_count": None,
+        "published": None,
     }
     solo = shapes.track({"videoId": "v", "artist": "Solo"})
     assert (solo["artists"], solo["artist_ids"]) == (["Solo"], [None])

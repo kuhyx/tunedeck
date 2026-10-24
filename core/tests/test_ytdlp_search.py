@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from tests.conftest import COOKIE, YdlState, make_fake_module
 from tunedeck_core import ytdlp_runtime as rt
+from tunedeck_core.ytflat import flat_tracks
 
 
 def _runtime(state: YdlState, cookie: str | None = COOKIE) -> rt.YtdlpRuntime:
@@ -19,13 +20,15 @@ def test_search_youtube_flat_entries() -> None:
             "channel": "Chan",
             "channel_id": "UCchan",
             "live_status": "is_live",
+            "view_count": 1500,
+            "timestamp": 1.7e9,
             "thumbnails": [{"url": "s"}, {"url": "big"}],
         },
         {"id": "b2", "title": "Two", "uploader": "Up", "live_status": "was_live"},
         {"title": "no id"},
     ]
     state = YdlState(extractor=lambda _y, _u, _d: {"entries": entries})
-    items = _runtime(state).search_youtube("lofi", 5)
+    items = flat_tracks(_runtime(state).flat("ytsearch5:lofi")["entries"])
     assert state.calls == [("ytsearch5:lofi", False)]
     assert state.instances[0].params["extract_flat"] == "in_playlist"
     assert items == [
@@ -41,6 +44,8 @@ def test_search_youtube_flat_entries() -> None:
             "set_video_id": None,
             "channel_id": "UCchan",
             "live": True,
+            "view_count": 1500,
+            "published": 1700000000,
         },
         {
             "video_id": "b2",
@@ -54,7 +59,9 @@ def test_search_youtube_flat_entries() -> None:
             "set_video_id": None,
             "channel_id": None,
             "live": False,
+            "view_count": None,
+            "published": None,
         },
     ]
     empty = YdlState(extractor=lambda _y, _u, _d: {})
-    assert _runtime(empty).search_youtube("x", 1) == []
+    assert flat_tracks(_runtime(empty).flat("ytsearch1:x").get("entries") or []) == []

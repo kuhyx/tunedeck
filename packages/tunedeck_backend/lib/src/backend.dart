@@ -6,53 +6,7 @@ import 'package:tunedeck_backend/src/local_models.dart';
 import 'package:tunedeck_backend/src/music_models.dart';
 import 'package:tunedeck_backend/src/sponsor_models.dart';
 
-/// Error codes from the contract; unknown codes map to [internal].
-enum ErrorCode {
-  /// Host has no YouTube access (desktop, by design).
-  youtubeUnavailable('youtube_unavailable'),
-
-  /// Method needs YouTube Music cookies.
-  notLoggedIn('not_logged_in'),
-
-  /// Network failure.
-  network('network'),
-
-  /// yt-dlp could not resolve a stream.
-  extractFailed('extract_failed'),
-
-  /// Caller sent invalid params.
-  badParams('bad_params'),
-
-  /// Unknown id / path.
-  notFound('not_found'),
-
-  /// Anything else.
-  internal('internal');
-
-  new(this.wire);
-
-  /// Wire name.
-  final String wire;
-
-  /// Maps a wire name, defaulting to [internal].
-  static ErrorCode parse(Object? wire) =>
-      values.firstWhere((c) => c.wire == wire, orElse: () => internal);
-}
-
-/// A typed failure returned by the core.
-class BackendException implements Exception {
-  /// Creates an exception.
-  const new(this.code, this.message);
-
-  /// Machine-readable code.
-  final ErrorCode code;
-
-  /// Human-readable message.
-  final String message;
-
-  @override
-  String toString() => 'BackendException(${code.wire}): $message';
-}
+export 'package:tunedeck_backend/src/backend_errors.dart';
 
 /// `search_music` filter.
 enum MusicFilter {
@@ -126,11 +80,19 @@ abstract interface class Backend {
   Future<(String, List<Track>)> browse(String browseId, CollectionKind kind);
 
   /// Search all of YouTube (videos play audio-only): videos -> items,
-  /// channels / playlists -> collections.
+  /// channels / playlists -> collections; [page] 0-based, 20 rows each.
+  /// [sort] / [uploaded] / [duration] (YouTube's own) apply to videos only.
   Future<Listing> searchYoutube(
     String query, {
     YoutubeFilter filter = YoutubeFilter.videos,
+    int page = 0,
+    YoutubeSort? sort,
+    YoutubeUploaded? uploaded,
+    YoutubeDuration? duration,
   });
+
+  /// Exact upload date, comment count, ... of one video (slow; cached).
+  Future<VideoDetails> videoDetails(String videoId);
 
   /// A YouTube Music artist page (shelf previews).
   Future<ArtistPage> artist(String artistId);
@@ -190,6 +152,16 @@ abstract interface class Backend {
   /// Finished downloads.
   Future<List<LocalTrack>> downloadsList();
 
+  /// Deletes downloaded / found files (paths from [downloadsList]); one
+  /// path the core does not own fails the whole call, deleting nothing.
+  Future<DeleteResult> deleteLocal(List<String> paths);
+
+  /// The Downloads screen's saved view (opaque JSON), or `null`.
+  Future<Json?> loadDownloadsView();
+
+  /// Replaces the saved Downloads view.
+  Future<void> saveDownloadsView(Json view);
+
   /// Re-checks every YouTube download's audio track (and title); replaces
   /// AI dubs in place where an original exists. With [once] the core runs
   /// it only the first time (its own marker) and answers `skipped` after.
@@ -229,4 +201,10 @@ abstract interface class Backend {
 
   /// Replaces the stored player queue snapshot.
   Future<void> saveQueue(Json snapshot);
+
+  /// The resume point [savePosition] stored for [key], or `null`.
+  Future<Duration?> loadPosition(String key);
+
+  /// Stores the resume point of [key]; `null` clears it.
+  Future<void> savePosition(String key, Duration? position);
 }

@@ -147,6 +147,18 @@ class JsonBackend with JsonBrowse implements Backend {
       LocalTrack.listFrom((await _call('downloads_list'))['items']);
 
   @override
+  Future<DeleteResult> deleteLocal(List<String> paths) async =>
+      DeleteResult.fromJson(await _call('delete_local', {'paths': paths}));
+
+  @override
+  Future<Json?> loadDownloadsView() async =>
+      (await _call('downloads_view_get'))['view'] as Json?;
+
+  @override
+  Future<void> saveDownloadsView(Json view) =>
+      _call('downloads_view_set', {'view': view});
+
+  @override
   Future<AuditResult> auditDownloads({bool once = false}) async =>
       AuditResult.fromJson(
         await _call('audit_downloads', {if (once) 'once': true}),
@@ -213,4 +225,17 @@ class JsonBackend with JsonBrowse implements Backend {
   @override
   Future<void> saveQueue(Json snapshot) =>
       _call('queue_set', {'snapshot': snapshot});
+
+  @override
+  Future<Duration?> loadPosition(String key) async =>
+      switch ((await _call('position_get', {'key': key}))['position_ms']) {
+        final int ms => Duration(milliseconds: ms),
+        _ => null,
+      };
+
+  @override
+  Future<void> savePosition(String key, Duration? position) => _call(
+    'position_set',
+    {'key': key, 'position_ms': position?.inMilliseconds},
+  );
 }

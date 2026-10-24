@@ -8,8 +8,9 @@ RSS and downloads all live in the core, which desktop shares.
 
 What stays host-side is only what is Android-specific: app paths, the
 bundled QuickJS binary, a yt-dlp logger whose warnings the debug self-test
-reads (:func:`last_warnings`), and a download-finished hook so Kotlin can
-copy the file into the shared ``Music/tunedeck/`` collection.
+reads (:func:`last_warnings`), a download-finished hook so Kotlin can
+copy the file into the shared ``Music/tunedeck/`` collection, and a
+delete hook so ``delete_local`` removes that copy too.
 """
 
 from __future__ import annotations
@@ -70,6 +71,21 @@ def _notify_download_finished() -> None:
         pass
 
 
+def _delete_exports(paths: list[str]) -> int:
+    """Core ``delete_exports`` hook: the bytes Kotlin freed, any failure 0.
+
+    Kotlin deletes the MediaStore rows it exported for ``paths``.
+    """
+    listener = _STATE["listener"]
+    if listener is None:
+        return 0
+    try:
+        freed = int(listener.deleteExports(json.dumps(paths)))
+    except Exception:  # noqa: BLE001 -- the private files are already gone
+        return 0
+    return max(freed, 0)
+
+
 def _latency(record: dict[str, Any]) -> None:
     """Core latency sink: stamp the record and hand it to Kotlin (logcat + file)."""
     listener = _STATE["listener"]
@@ -99,7 +115,7 @@ def init(
 
     ``cookies`` is the decrypted Cookie header Kotlin keeps in its Keystore
     vault (never written in plaintext); ``listener`` is a Kotlin object with
-    ``downloadFinished()``.
+    ``downloadFinished()`` and ``deleteExports(pathsJson): Long``.
     """
     files = Path(files_dir)
     store = files / "ytdlp"
@@ -120,7 +136,12 @@ def init(
             "cookies": cookies or None,
             "ytdlp_logger": _Logger(),
         },
-        Deps(spawn=_spawn, latency_sink=_latency, files_changed=_notify_download_finished),
+        Deps(
+            spawn=_spawn,
+            latency_sink=_latency,
+            files_changed=_notify_download_finished,
+            delete_exports=_delete_exports,
+        ),
     )
 
 

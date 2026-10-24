@@ -157,7 +157,7 @@ def test_library_write_failures(world: World) -> None:
 
 def test_extract_and_search_youtube(world: World) -> None:
     def extract(_y: FakeYDL, url: str, _d: bool) -> dict[str, Any]:
-        if url.startswith("ytsearch"):
+        if url.startswith("https://www.youtube.com/results?search_query=q&"):
             return {"entries": [{"id": "z", "title": "Z"}]}
         return {"url": "https://g/x", "ext": "webm", "title": "T"}
 
@@ -202,7 +202,10 @@ def test_youtube_download_tags_file(world: World) -> None:
         "video_id": "vid",
         "guid": None,
         **dict.fromkeys(("itag", "audio_track_id", "acont", "filesize", "ai_dub")),
+        "added_at": item["added_at"],
+        "size_bytes": Path(done["path"]).stat().st_size,
     }
+    assert isinstance(item["added_at"], int)
 
 
 def test_youtube_download_failure_and_no_cover(world: World) -> None:

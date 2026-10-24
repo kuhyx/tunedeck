@@ -46,18 +46,14 @@ void main() {
     expect(find.byType(EmptyState), findsOneWidget);
   });
 
-  testWidgets('groups files and plays within the group', (tester) async {
+  testWidgets('plays the shown list from the tapped row', (tester) async {
     b.files.addAll([song, pod, song2]);
     await pumpScreen(tester, screen());
-    expect(find.text('Music'), findsOneWidget);
-    expect(find.text('Podcasts'), findsOneWidget);
+    // No dates from this (old) core: unknowns sort last, ties by title.
     expect(find.text('Band · 3:20'), findsOneWidget);
     await tester.tap(find.text('Tune'));
-    await tester.tap(find.text('Talk'));
-    expect(plays[0].$1.map((t) => t.title), ['Song', 'Tune']);
-    expect(plays[0].$2, 1);
-    expect(plays[1].$1.single.title, 'Talk');
-    expect(plays[1].$2, 0);
+    expect(plays.single.$1.map((t) => t.title), ['Song', 'Talk', 'Tune']);
+    expect(plays.single.$2, 2);
   });
 
   testWidgets('progress bar updates, then the file list reloads', (

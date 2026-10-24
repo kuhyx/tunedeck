@@ -16,21 +16,37 @@ import 'package:tunedeck_player/src/playback_state.dart';
 import 'package:tunedeck_player/src/queue_item.dart';
 import 'package:tunedeck_player/src/queue_model.dart';
 import 'package:tunedeck_player/src/queue_snapshot.dart';
+import 'package:tunedeck_player/src/resume_policy.dart';
 import 'package:tunedeck_player/src/source_resolver.dart';
 
 part 'handler_core.dart';
 part 'handler_extras.dart';
+part 'handler_focus.dart';
+part 'handler_open.dart';
 part 'handler_persist.dart';
 part 'handler_queue.dart';
 part 'handler_radio.dart';
+part 'handler_recover.dart';
+part 'handler_resume.dart';
 
 /// "Previous" restarts the track instead when past this point.
 const Duration _restartWindow = Duration(seconds: 3);
-const Duration _skipStep = Duration(seconds: 10);
+const Duration _skipStep = Duration(seconds: 5);
+
+/// Fast-forward never lands closer to the end than this: the engine plays
+/// the last stretch and the item finishes through natural completion.
+const Duration fastForwardMargin = Duration(milliseconds: 300);
 
 /// Plays a queue of [QueueItem]s through one [AudioEngine] source at a time.
 class TunedeckAudioHandler extends _HandlerCore
-    with _AutoExtend, _Persistence, _QueueEditing {
+    with
+        _AutoExtend,
+        _Persistence,
+        _QueueEditing,
+        _Resume,
+        _Opening,
+        _Focus,
+        _Recovery {
   /// Creates the handler; [random] seeds shuffle in tests. With a `store`
   /// the queue is saved `saveDelay` after each change and on every pause.
   new(
@@ -67,7 +83,12 @@ class TunedeckAudioHandler extends _HandlerCore
 
   @override
   Future<void> play() async {
-    if (_index == null) return;
+    _resumeOnFocus = false;
+    final index = _index;
+    if (index == null) return;
+    if (_held case final Duration at) {
+      return await _load(index, play: true, at: at);
+    }
     if (_engineState == EngineState.completed) {
       await _engine.seek(Duration.zero);
     }
@@ -75,11 +96,30 @@ class TunedeckAudioHandler extends _HandlerCore
   }
 
   @override
-  Future<void> pause() => _engine.pause();
+  Future<void> pause() {
+    _resumeOnFocus = false;
+    return _engine.pause();
+  }
 
+  /// Furthest point any seek may land: [fastForwardMargin] before the end,
+  /// so the engine plays the last stretch and completes the item itself (a
+  /// seek onto the very end can leave it stuck there, never completing).
+  /// `null` while the length is unknown (resolving, live).
+  Duration? get _seekLimit {
+    final length = _loaded?.length;
+    if (length == null || length <= Duration.zero) return null;
+    final last = length - fastForwardMargin;
+    return last < Duration.zero ? Duration.zero : last;
+  }
+
+  /// Every seek (notification seek bar, artwork gestures, sponsor skips,
+  /// fast-forward) stops at [_seekLimit], and is saved once seeking settles.
   @override
   Future<void> seek(Duration position) async {
-    await _engine.seek(position);
+    final limit = _seekLimit;
+    final to = limit != null && position > limit ? limit : position;
+    _seeked(to); // first: a tick at the new spot must not save it as well
+    await _engine.seek(to);
     _broadcast();
   }
 
@@ -98,8 +138,20 @@ class TunedeckAudioHandler extends _HandlerCore
   /// The URI [item] was last resolved to.
   Uri? resolvedUri(QueueItem item) => _resolver.resolvedUri(item);
 
+  /// +5 s, clamped to [fastForwardMargin] before the end (notification,
+  /// headset, any caller). It never seeks past the end itself: the engine's
+  /// own `completed` is the one place an item finishes. Unknown length
+  /// (resolving, live): plain step.
   @override
-  Future<void> fastForward() => seek(_engine.position + _skipStep);
+  Future<void> fastForward() async {
+    final pos = _engine.position;
+    var to = pos + _skipStep;
+    if (_seekLimit case final last?) {
+      if (to > last) to = last;
+      if (to <= pos) return; // already inside the margin: never jump back
+    }
+    await seek(to);
+  }
 
   @override
   Future<void> rewind() {
@@ -147,6 +199,7 @@ class TunedeckAudioHandler extends _HandlerCore
 
   @override
   Future<void> stop() async {
+    _resumeOnFocus = false;
     _token++;
     _loading = false;
     await _engine.stop();

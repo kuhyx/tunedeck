@@ -65,7 +65,8 @@ void main() {
       ..emitError(Exception('expired'));
     await pumpEventQueue();
     expect(backend.extracted, ['fake-1', 'fake-1']);
-    expect(engine.seeks.last, const Duration(seconds: 42));
+    expect(engine.sources.last.at, const Duration(seconds: 42));
+    expect(engine.seeks, isEmpty); // opened there, not played-then-seeked
     expect(engine.playing, isTrue);
   });
 

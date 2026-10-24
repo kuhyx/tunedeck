@@ -18,8 +18,9 @@ import requests
 from ytmusicapi.exceptions import YTMusicError, YTMusicServerError, YTMusicUserError
 
 from tunedeck_core import artist as art
-from tunedeck_core import audit, extract, radio
+from tunedeck_core import audit, extract, radio, ytdetails
 from tunedeck_core import handlers as h
+from tunedeck_core import handlers_local as local
 from tunedeck_core import handlers_prefs as prefs
 from tunedeck_core import youtube as yt
 from tunedeck_core import ytmusic as m
@@ -109,6 +110,18 @@ METHODS: dict[str, Method] = {
     "settings_set": _local(prefs.settings_set),
     "queue_get": _local(prefs.queue_get),
     "queue_set": _local(prefs.queue_set),
+    # Downloads power-user view: deletion + the saved sort/filter/query.
+    "delete_local": _local(local.delete_local),
+    "downloads_view_get": _local(prefs.downloads_view_get),
+    "downloads_view_set": _local(prefs.downloads_view_set),
+    # Per-item resume points (episodes, long videos).
+    "position_get": _local(prefs.position_get),
+    "position_set": _local(prefs.position_set),
+}
+
+# Search metadata: per-video details the flat search rows lack.
+METHODS |= {
+    "video_details": _yt(ytdetails.video_details),
 }
 
 _core: Core | None = None

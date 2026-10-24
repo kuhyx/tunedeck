@@ -31,13 +31,15 @@ abstract class _HandlerCore extends BaseAudioHandler {
       _engine.stateStream.listen(_onState),
       _engine.playingStream.listen((playing) {
         _broadcast();
-        if (!playing) unawaited(_persistNow());
+        if (!playing) _checkpoint();
       }),
       _engine.positionStream.listen((p) {
         _history.onPosition(p, playing: _engine.playing);
         _trace?.onPosition(p, playing: _engine.playing);
+        _onTick(p);
       }),
       _engine.errorStream.listen(_onEngineError),
+      _engine.interruptions.listen(_onInterruption),
     ];
     _broadcast();
   }
@@ -67,6 +69,19 @@ abstract class _HandlerCore extends BaseAudioHandler {
   bool _ready = false;
   int _failStreak = 0;
   EngineState _engineState = EngineState.idle;
+
+  /// Where the current load opens (null = the start), while it resolves.
+  Duration? _startAt;
+
+  /// The item the engine holds (opened, not still resolving) and its length.
+  ({QueueItem item, Duration? length})? _loaded;
+
+  /// A transient focus loss paused playback: resume when it ends.
+  bool _resumeOnFocus = false;
+
+  /// An episode / file that could not be reopened waits here, paused at
+  /// this playhead, for PLAY to try again.
+  Duration? _held;
   AudioServiceRepeatMode _repeat = AudioServiceRepeatMode.none;
   AudioServiceShuffleMode _shuffle = AudioServiceShuffleMode.none;
 
@@ -99,6 +114,11 @@ abstract class _HandlerCore extends BaseAudioHandler {
     bool retry = false,
     String trigger = 'tap',
   }) async {
+    _remember(); // the outgoing item's resume point
+    _loaded = null;
+    _resumeOnFocus = false;
+    _startAt = at;
+    _held = null;
     final token = ++_token;
     final item = _items[index];
     final sink = _latency;
@@ -126,7 +146,9 @@ abstract class _HandlerCore extends BaseAudioHandler {
       await _open(item, token, trace, play: play, at: at, fresh: retry);
     } on _SourceError catch (e) {
       // `_index`, not `index`: an edit during the await may have shifted it.
-      if (token == _token) await _recover(_index!, e.error, at: at);
+      if (token == _token) {
+        await _recover(_index!, e.error, at: at ?? _startAt, play: play);
+      }
     } on Object catch (e) {
       trace?.failed(e);
       if (token == _token) await _fail(item, e);
@@ -136,56 +158,6 @@ abstract class _HandlerCore extends BaseAudioHandler {
         _broadcast();
       }
     }
-  }
-
-  Future<void> _open(
-    QueueItem item,
-    int token,
-    PlayTrace? trace, {
-    required bool play,
-    Duration? at,
-    bool fresh = false,
-  }) async {
-    final src = await _resolver.resolve(item, fresh: fresh);
-    if (token != _token) return;
-    trace?.resolved(src.label);
-    final shown = _retitle(item, src.title);
-    final Duration? length;
-    try {
-      length = await _engine.setSource(src.uri, headers: src.headers);
-    } on Object catch (e) {
-      trace?.failed(e);
-      throw _SourceError(e);
-    }
-    if (token != _token) return;
-    trace?.opened();
-    _dubs.opened(shown, src);
-    if (length != null) mediaItem.add(shown.toMediaItem(duration: length));
-    if (at != null) await _engine.seek(at);
-    _failStreak = 0;
-    if (play) unawaited(_engine.play());
-    _prefetchNext();
-  }
-
-  /// A rejected / expired YouTube stream is re-resolved exactly once.
-  Future<void> _recover(int index, Object error, {Duration? at}) async {
-    final item = _items[index];
-    if (item is! YoutubeItem || _retried) return await _fail(item, error);
-    _retried = true;
-    await _load(index, play: true, at: at, retry: true);
-  }
-
-  Future<void> _fail(QueueItem item, Object error) async {
-    _errors.add(PlayerError(item, error));
-    _failStreak++;
-    final next = _failStreak < _items.length
-        ? _order.next(wrap: _repeat != AudioServiceRepeatMode.none)
-        : null;
-    if (next == null) {
-      await _engine.stop();
-      return;
-    }
-    await _load(next, play: true, trigger: 'auto');
   }
 
   void _onEngineError(Object error) {
@@ -202,6 +174,7 @@ abstract class _HandlerCore extends BaseAudioHandler {
   }
 
   Future<void> _onCompleted() async {
+    _remember(); // finished: clears its resume point
     if (_repeat == AudioServiceRepeatMode.one) {
       _history.start(currentItem?.videoId);
       await _engine.seek(Duration.zero);
@@ -214,10 +187,34 @@ abstract class _HandlerCore extends BaseAudioHandler {
   }
 
   /// Hooks filled in by the mixins: ask the radio extender for more when
-  /// the queue runs low; save a snapshot (debounced / now).
+  /// the queue runs low; save a snapshot (debounced / now); open a source;
+  /// save the queue and the resume point (on pause and every few seconds of
+  /// playhead); react to focus changes.
   void _maybeExtend();
   void _persistSoon();
   Future<void> _persistNow();
+
+  /// Whether [_persistNow] writes anything (a store, and a queue to save).
+  bool get _savesQueue;
+  Future<void> _open(
+    QueueItem item,
+    int token,
+    PlayTrace? trace, {
+    required bool play,
+    Duration? at,
+    bool fresh = false,
+  });
+  void _checkpoint();
+  void _remember();
+  void _onTick(Duration position);
+  void _onInterruption(Interruption interruption);
+  Future<void> _recover(
+    int index,
+    Object error, {
+    Duration? at,
+    bool play = true,
+  });
+  Future<void> _fail(QueueItem item, Object error);
 
   void _broadcast() => playbackState.add(
     buildPlaybackState(

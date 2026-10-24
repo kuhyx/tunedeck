@@ -72,6 +72,17 @@ void main() {
     expect(opened('next').calls, contains('volume 0.0'));
   });
 
+  test('a preloaded source swapped in at a position seeks it first', () async {
+    await engine.setSource(uri('now'));
+    engine.preload(uri('next'));
+    await pumpEventQueue();
+    await engine.setSource(uri('next'), at: const Duration(seconds: 323));
+    final prepared = opened('next');
+    expect(prepared.loads, hasLength(1));
+    expect(prepared.calls, contains('seek 323'));
+    expect(prepared.calls, isNot(contains('play')));
+  });
+
   test('a source that was not preloaded opens as before', () async {
     engine.preload(uri('a'));
     await pumpEventQueue();

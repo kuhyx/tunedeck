@@ -34,6 +34,9 @@ ARTIST_CACHE_TTL_S = 300.0
 # Original (untranslated) titles rarely change; a queue prefetches many ids.
 ORIGINAL_CACHE_TTL_S = 6 * 3600.0
 ORIGINAL_CACHE_ENTRIES = 512
+# video_details answers (one full yt-dlp extraction each), per video id.
+DETAILS_CACHE_TTL_S = 6 * 3600.0
+DETAILS_CACHE_ENTRIES = 1024
 
 
 def spawn_lookup(fn: Callable[[], None]) -> None:
@@ -58,6 +61,10 @@ class Deps:
     # Host hook: files already on disk changed outside a spawned job (audit_downloads
     # swapped or retagged them), so Android re-syncs its MediaStore copies.
     files_changed: Callable[[], None] = lambda: None
+    # Host hook: delete_local removed these private paths; Android deletes the
+    # Music/tunedeck/ MediaStore row it exported for each and returns the bytes
+    # that freed (0 where there is none). Hosts without a shared copy: 0.
+    delete_exports: Callable[[list[str]], int] = lambda _paths: 0
 
     def replace(self, **changes: Any) -> Deps:
         """Copy with some dependencies swapped."""
@@ -119,6 +126,9 @@ class Core:
         self.artist_cache: TtlCache[dict[str, Any]] = TtlCache(ARTIST_CACHE_TTL_S)
         # oEmbed answers per video id (original_title.py).
         self.originals: TtlCache[Original] = TtlCache(ORIGINAL_CACHE_TTL_S, ORIGINAL_CACHE_ENTRIES)
+        self.details: TtlCache[dict[str, Any]] = TtlCache(
+            DETAILS_CACHE_TTL_S, DETAILS_CACHE_ENTRIES
+        )
         self._lock = threading.RLock()
         # Shared by every yt-dlp use, exclusive while ytdlp_update swaps it.
         self.ytdlp_lock = SharedExclusiveLock()

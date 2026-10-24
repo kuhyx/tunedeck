@@ -4,6 +4,7 @@ import android.content.Context
 import com.chaquo.python.PyObject
 import com.chaquo.python.Python
 import com.chaquo.python.android.AndroidPlatform
+import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -24,12 +25,20 @@ object CoreHost {
     @Volatile
     private var appContext: Context? = null
 
-    /** Called by the Python host: finished downloads, latency records. */
+    /** Called by the Python host: finished and deleted downloads, latency records. */
     object DownloadListener {
         @JvmStatic
         fun downloadFinished() {
             val app = appContext ?: return
             executor.execute { MediaStoreExport.sync(app) }
+        }
+
+        /** `delete_local` removed these private paths (JSON array); bytes freed. */
+        @JvmStatic
+        fun deleteExports(pathsJson: String): Long {
+            val app = appContext ?: return 0
+            val array = JSONArray(pathsJson)
+            return MediaStoreExport.delete(app, List(array.length()) { array.getString(it) })
         }
 
         @JvmStatic

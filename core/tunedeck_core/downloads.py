@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import threading
+import time
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -19,6 +20,8 @@ Progress = Callable[[float], None]
 Runner = Callable[[Progress], JsonDict]
 Spawn = Callable[[Callable[[], None]], None]
 LOCAL_EXTS = {".m4a", ".mp3", ".opus", ".ogg", ".flac", ".wav"}
+# Read from disk on every list, never stored in downloads.json.
+_COMPUTED = ("size_bytes",)
 
 
 def _keyed(track: JsonDict) -> JsonDict:
@@ -29,6 +32,12 @@ def _keyed(track: JsonDict) -> JsonDict:
     youtube = track.get("source") == "youtube"
     stem = Path(str(track["path"])).stem if youtube else None
     return {"video_id": stem, "guid": None} | dict.fromkeys(LOCAL_FIELDS) | track
+
+
+def _disk(path: Path) -> JsonDict:
+    """Return a foreign file's date (its mtime) and size."""
+    st = path.stat()
+    return {"added_at": int(st.st_mtime), "size_bytes": st.st_size}
 
 
 def spawn_thread(fn: Callable[[], None]) -> None:
@@ -57,11 +66,18 @@ class _Job:
 class DownloadManager:
     """Runs jobs via `spawn`; finished LocalTracks are appended to downloads.json."""
 
-    def __init__(self, state_dir: Path, downloads_dir: Path, spawn: Spawn) -> None:
+    def __init__(
+        self,
+        state_dir: Path,
+        downloads_dir: Path,
+        spawn: Spawn,
+        clock: Callable[[], float] = time.time,
+    ) -> None:
         """Index lives in `state_dir`; `spawn` decides where runners execute."""
         self._index = state_dir / "downloads.json"
         self._dir = downloads_dir
         self._spawn = spawn
+        self._clock = clock
         self._jobs: dict[str, _Job] = {}
         self._lock = threading.Lock()
 
@@ -102,14 +118,50 @@ class DownloadManager:
 
     def _remember(self, track: JsonDict) -> None:
         items = [t for t in self._load() if t.get("path") != track["path"]]
-        items.append(track)
+        items.append({"added_at": int(self._clock())} | track)
         write_json(self._index, items)
 
     def update(self, track: JsonDict) -> None:
-        """Replace the index entry with `track`'s path in place (no entry: no-op)."""
+        """Replace the index entry with `track`'s path in place (no entry: no-op).
+
+        The download date survives (an audit swap is not a new download) and
+        the on-disk size, re-read on every list, is not stored.
+        """
+        stored = {k: v for k, v in track.items() if k not in _COMPUTED}
         with self._lock:
-            items = [track if t.get("path") == track["path"] else t for t in self._load()]
+            items = [
+                {"added_at": t.get("added_at")} | stored if t.get("path") == track["path"] else t
+                for t in self._load()
+            ]
             write_json(self._index, items)
+
+    def entries(self) -> list[JsonDict]:
+        """Return the raw index (downloads.json), files on disk or not."""
+        with self._lock:
+            return self._load()
+
+    def forget(self, paths: set[str]) -> None:
+        """Drop the index entries of `paths` (the files are the caller's)."""
+        with self._lock:
+            write_json(self._index, [t for t in self._load() if t.get("path") not in paths])
+
+    def _backfilled(self) -> list[JsonDict]:
+        """Return the index; entries from before `added_at` get the file mtime (stored once).
+
+        Persisted rather than derived on every list: an audit swap rewrites the
+        file in place and would move the date.
+        """
+        with self._lock:
+            items = self._load()
+            stale = False
+            for t in items:
+                path = Path(str(t.get("path")))
+                if t.get("added_at") is None and path.is_file():
+                    t["added_at"] = int(path.stat().st_mtime)
+                    stale = True
+            if stale:
+                write_json(self._index, items)
+            return items
 
     def _load(self) -> list[JsonDict]:
         data: list[JsonDict] = read_json(self._index, [], list)
@@ -126,12 +178,17 @@ class DownloadManager:
 
     def local_tracks(self) -> list[JsonDict]:
         """Indexed downloads still on disk, then every other audio file (source "local")."""
-        ours = [_keyed(t) for t in self._load() if Path(str(t.get("path"))).is_file()]
+        ours = [
+            _keyed(t) | {"size_bytes": Path(str(t["path"])).stat().st_size}
+            for t in self._backfilled()
+            if Path(str(t.get("path"))).is_file()
+        ]
         known = {Path(str(t["path"])).resolve() for t in ours}
         found = sorted(self._dir.rglob("*")) if self._dir.is_dir() else []
         foreign = [
             {"path": str(f), **read_any(f), "source": "local", "video_id": None, "guid": None}
             | dict.fromkeys(LOCAL_FIELDS)
+            | _disk(f)
             for f in found
             if f.suffix.lower() in LOCAL_EXTS and f.is_file() and f.resolve() not in known
         ]

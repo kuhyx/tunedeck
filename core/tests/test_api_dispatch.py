@@ -37,6 +37,7 @@ YOUTUBE_METHODS = {
     "download_start": {"source": "youtube", "video_id": "v"},
     "audit_downloads": {},
     "radio": {"video_id": "v"},
+    "video_details": {"video_id": "v"},
 }
 CONTRACT = {
     *YOUTUBE_METHODS,
@@ -54,6 +55,11 @@ CONTRACT = {
     "settings_set",
     "queue_get",
     "queue_set",
+    "delete_local",
+    "downloads_view_get",
+    "downloads_view_set",
+    "position_get",
+    "position_set",
 }
 
 

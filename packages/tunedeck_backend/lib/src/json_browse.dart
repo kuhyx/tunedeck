@@ -46,9 +46,27 @@ mixin JsonBrowse implements Backend {
   Future<Listing> searchYoutube(
     String query, {
     YoutubeFilter filter = YoutubeFilter.videos,
+    int page = 0,
+    YoutubeSort? sort,
+    YoutubeUploaded? uploaded,
+    YoutubeDuration? duration,
   }) async => Listing.fromJson(
-    await request('search_youtube', {'query': query, 'filter': filter.name}),
+    // Defaults stay off the wire: a plain search sends what it always did.
+    await request('search_youtube', {
+      'query': query,
+      'filter': filter.name,
+      if (page > 0) 'page': page,
+      'sort': ?sort?.wire,
+      'uploaded': ?uploaded?.name,
+      'duration': ?duration?.name,
+    }),
   );
+
+  @override
+  Future<VideoDetails> videoDetails(String videoId) async =>
+      VideoDetails.fromJson(
+        await request('video_details', {'video_id': videoId}),
+      );
 
   @override
   Future<RadioPage> radio(String videoId, {String? playlistId}) async =>

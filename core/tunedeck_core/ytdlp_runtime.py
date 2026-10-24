@@ -18,7 +18,6 @@ from tunedeck_core.audiotrack import Choice
 from tunedeck_core.cookies import inject_cookies
 from tunedeck_core.errors import ExtractFailed
 from tunedeck_core.ytdlp_select import TrackSelector
-from tunedeck_core.ytflat import flat_tracks
 
 # Flat listings select no stream; streams and downloads use TrackSelector.
 LISTING_FORMAT = "bestaudio/best"
@@ -178,14 +177,19 @@ class YtdlpRuntime:
         """Flat listing (search, channel tab, playlist); `items` is yt-dlp's "1-50" syntax."""
         opts = build_options(self._config, LISTING_FORMAT)
         opts["extract_flat"] = "in_playlist"
+        # Rows then carry `timestamp`, parsed from YouTube's "3 years ago" text
+        # (approximate: good for a relative age, never for a calendar date).
+        opts["extractor_args"] = {"youtubetab": {"approximate_date": [""]}}
         if items is not None:
             opts["playlist_items"] = items
         return self._run(url, opts, download=False)
 
-    def search_youtube(self, query: str, limit: int) -> list[dict[str, Any]]:
-        """All of YouTube (not just Music), flat results mapped to Track."""
-        info = self.flat(f"ytsearch{limit}:{query}")
-        return flat_tracks(info.get("entries") or [])
+    def details(self, video_id: str) -> dict[str, Any]:
+        """Full (non-flat) metadata of one video: exact upload date, comment count, ..."""
+        opts = build_options(self._config, LISTING_FORMAT)
+        # Only metadata is wanted: a video with no playable format still answers.
+        opts["ignore_no_formats_error"] = True
+        return self._run(WATCH_URL + video_id, opts, download=False)
 
     def download(
         self, video_id: str, dest_dir: Path, progress: Callable[[float], None]

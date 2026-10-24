@@ -1,0 +1,116 @@
+/// Downloads search box (query language), sort menu + direction, kind chips.
+library;
+
+import 'package:design_system/design_system.dart';
+import 'package:flutter/material.dart';
+import 'package:tunedeck_local/src/downloads_view.dart';
+import 'package:tunedeck_local/src/query_values.dart';
+
+const _hint = 'Search, or size>100M src:rss dur<10m added<7d artist:x';
+
+/// Search field, sort controls and the kind chips over the list.
+class DownloadsToolbar extends StatelessWidget {
+  /// Creates the toolbar.
+  const new({
+    required this.controller,
+    required this.view,
+    required this.errors,
+    required this.onChanged,
+    super.key,
+  });
+
+  /// The search box (owned by the screen so a restored view can fill it).
+  final TextEditingController controller;
+
+  /// The current view.
+  final DownloadsView view;
+
+  /// The query's parse errors, shown under the box.
+  final List<String> errors;
+
+  /// Called with the changed view.
+  final ValueChanged<DownloadsView> onChanged;
+
+  void _toggle(DownloadKind k) {
+    final kinds = {...view.kinds};
+    if (!kinds.remove(k)) kinds.add(k);
+    onChanged(view.copyWith(kinds: kinds));
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(
+      AppSpacing.md,
+      AppSpacing.sm,
+      AppSpacing.sm,
+      0,
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: controller,
+                onChanged: (q) => onChanged(view.copyWith(query: q)),
+                decoration: InputDecoration(
+                  isDense: true,
+                  prefixIcon: const Icon(Icons.search),
+                  hintText: _hint,
+                  errorText: errors.isEmpty ? null : errors.join('\n'),
+                  errorMaxLines: 4,
+                  suffixIcon: controller.text.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: 'Clear search',
+                          icon: const Icon(Icons.clear),
+                          onPressed: () {
+                            controller.clear();
+                            onChanged(view.copyWith(query: ''));
+                          },
+                        ),
+                ),
+              ),
+            ),
+            PopupMenuButton<DownloadSort>(
+              tooltip: 'Sort',
+              icon: const Icon(Icons.sort),
+              onSelected: (s) => onChanged(view.copyWith(sort: s)),
+              itemBuilder: (_) => [
+                for (final s in DownloadSort.values)
+                  CheckedPopupMenuItem(
+                    value: s,
+                    checked: s == view.sort,
+                    child: Text(s.label),
+                  ),
+              ],
+            ),
+            IconButton(
+              tooltip: view.desc ? 'Descending' : 'Ascending',
+              icon: Icon(view.desc ? Icons.arrow_downward : Icons.arrow_upward),
+              onPressed: () => onChanged(view.copyWith(desc: !view.desc)),
+            ),
+          ],
+        ),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+          child: Row(
+            children: [
+              for (final k in DownloadKind.values)
+                Padding(
+                  padding: const EdgeInsets.only(right: AppSpacing.sm),
+                  child: FilterChip(
+                    label: Text(k.label),
+                    selected: view.kinds.contains(k),
+                    onSelected: (_) => _toggle(k),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+}

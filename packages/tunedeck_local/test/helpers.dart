@@ -74,6 +74,24 @@ class ScriptedBackend extends FakeBackend {
     return List.of(files);
   }
 
+  /// Path lists of every [deleteLocal] call, in order.
+  final List<List<String>> deleteCalls = [];
+
+  @override
+  Future<DeleteResult> deleteLocal(List<String> paths) async {
+    deleteCalls.add(paths);
+    _maybeFail('deleteLocal');
+    final gone = [
+      for (final f in files)
+        if (paths.contains(f.path)) f,
+    ];
+    files.removeWhere(gone.contains);
+    return DeleteResult(
+      deleted: gone.length,
+      freedBytes: gone.fold(0, (sum, f) => sum + (f.sizeBytes ?? 0)),
+    );
+  }
+
   @override
   Future<List<Feed>> rssSubscriptions() async {
     _maybeFail('rssSubscriptions');

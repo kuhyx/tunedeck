@@ -155,6 +155,11 @@ class World:
     load_calls: list[str | None] = field(default_factory=list)
     # How often the core told the host that files on disk changed (MediaStore re-sync).
     files_changed: int = 0
+    # delete_local's host hook: each call's paths, the shared-copy size per
+    # path it reports freed, and an error to raise instead.
+    exports_deleted: list[list[str]] = field(default_factory=list)
+    export_bytes: dict[str, int] = field(default_factory=dict)
+    export_error: Exception | None = None
 
     def deps(self) -> Deps:
         def load(path: str | None) -> types.ModuleType:
@@ -176,10 +181,17 @@ class World:
             spawn=lambda fn: fn(),
             lookup_spawn=lambda fn: fn(),
             files_changed=self._files_changed,
+            delete_exports=self._delete_exports,
         )
 
     def _files_changed(self) -> None:
         self.files_changed += 1
+
+    def _delete_exports(self, paths: list[str]) -> int:
+        self.exports_deleted.append(list(paths))
+        if self.export_error is not None:
+            raise self.export_error
+        return sum(self.export_bytes.get(path, 0) for path in paths)
 
     def configure(self, **overrides: Any) -> None:
         config: dict[str, Any] = {

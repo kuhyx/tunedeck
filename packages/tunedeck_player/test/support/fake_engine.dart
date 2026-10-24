@@ -3,7 +3,11 @@ import 'dart:async';
 import 'package:tunedeck_player/tunedeck_player.dart';
 
 /// One `setSource` call as seen by the fake.
-typedef SourceCall = ({Uri uri, Map<String, String> headers});
+typedef SourceCall = ({
+  Uri uri,
+  Map<String, String> headers,
+  Duration? at,
+});
 
 /// Scriptable [AudioEngine]: records calls, lets tests push events.
 class FakeEngine implements AudioEngine {
@@ -11,6 +15,7 @@ class FakeEngine implements AudioEngine {
   final _playing = StreamController<bool>.broadcast(sync: true);
   final _pos = StreamController<Duration>.broadcast(sync: true);
   final _errors = StreamController<Object>.broadcast(sync: true);
+  final _focus = StreamController<Interruption>.broadcast(sync: true);
 
   /// Every source set, in order.
   final List<SourceCall> sources = [];
@@ -42,6 +47,9 @@ class FakeEngine implements AudioEngine {
   @override
   Duration position = Duration.zero;
 
+  /// The length every `setSource` reports.
+  Duration length = const Duration(minutes: 3);
+
   @override
   Stream<EngineState> get stateStream => _state.stream;
 
@@ -55,15 +63,19 @@ class FakeEngine implements AudioEngine {
   Stream<Object> get errorStream => _errors.stream;
 
   @override
+  Stream<Interruption> get interruptions => _focus.stream;
+
+  @override
   Future<Duration?> setSource(
     Uri uri, {
     Map<String, String> headers = const {},
+    Duration? at,
   }) async {
-    sources.add((uri: uri, headers: headers));
-    position = Duration.zero;
+    sources.add((uri: uri, headers: headers, at: at));
+    position = at ?? Duration.zero;
     if (loadFailures.isNotEmpty) throw loadFailures.removeAt(0);
     _state.add(EngineState.ready);
-    return const Duration(minutes: 3);
+    return length;
   }
 
   @override
@@ -109,6 +121,7 @@ class FakeEngine implements AudioEngine {
       _playing.close(),
       _pos.close(),
       _errors.close(),
+      _focus.close(),
     ]);
   }
 
@@ -123,4 +136,7 @@ class FakeEngine implements AudioEngine {
 
   /// Simulates a mid-playback failure.
   void emitError(Object e) => _errors.add(e);
+
+  /// Simulates an audio-focus change or a headphone unplug.
+  void interrupt(Interruption i) => _focus.add(i);
 }

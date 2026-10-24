@@ -22,10 +22,16 @@ def _live(entry: Mapping[str, Any]) -> bool | None:
     return None if status is None else status == "is_live"
 
 
+def opt_int(value: object) -> int | None:
+    """Return a JSON number as int (bools and anything else give None)."""
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        return None
+    return int(value)
+
+
 def flat_track(entry: Mapping[str, Any]) -> JsonDict:
     """One Track from a flat video entry (callers make sure `id` is present)."""
     channel = entry.get("channel") or entry.get("uploader")
-    duration = entry.get("duration")
     return {
         "video_id": entry["id"],
         "title": entry.get("title") or "",
@@ -34,12 +40,16 @@ def flat_track(entry: Mapping[str, Any]) -> JsonDict:
         # opened with `channel` (channel_id), never with `artist`.
         "artist_ids": [None] if channel else [],
         "album": None,
-        "duration_s": int(duration) if duration is not None else None,
+        "duration_s": opt_int(entry.get("duration")),
         "thumbnail": last_thumbnail(entry),
         "liked": None,
         "set_video_id": None,
         "channel_id": entry.get("channel_id"),
         "live": _live(entry),
+        # A live row's count is `concurrent_view_count` (watching now): not views.
+        "view_count": opt_int(entry.get("view_count")),
+        # Approximate epoch seconds ("3 years ago"); see YtdlpRuntime.flat.
+        "published": opt_int(entry.get("timestamp")),
     }
 
 

@@ -22,7 +22,8 @@ AudioProcessingState _map(EngineState s) => switch (s) {
   EngineState.completed => AudioProcessingState.completed,
 };
 
-/// Snapshot for the notification: prev / play-pause / next, compact view.
+/// Snapshot for the notification: prev / rewind / play-pause / fast-forward
+/// / next, with prev / play-pause / next in the compact view.
 PlaybackState buildPlaybackState({
   required bool playing,
   required bool resolving,
@@ -34,11 +35,13 @@ PlaybackState buildPlaybackState({
 }) => PlaybackState(
   controls: [
     MediaControl.skipToPrevious,
+    MediaControl.rewind,
     if (playing) MediaControl.pause else MediaControl.play,
+    MediaControl.fastForward,
     MediaControl.skipToNext,
   ],
   systemActions: kSystemActions,
-  androidCompactActionIndices: const [0, 1, 2],
+  androidCompactActionIndices: const [0, 2, 4],
   processingState: resolving ? AudioProcessingState.loading : _map(engineState),
   playing: playing,
   updatePosition: position,

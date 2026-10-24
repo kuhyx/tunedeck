@@ -114,6 +114,13 @@ void main() {
     );
     final busy = build(EngineState.ready, resolving: true);
     expect(busy.processingState, AudioProcessingState.loading);
-    expect(busy.controls[1], MediaControl.pause);
+    expect(busy.controls, [
+      MediaControl.skipToPrevious,
+      MediaControl.rewind,
+      MediaControl.pause,
+      MediaControl.fastForward,
+      MediaControl.skipToNext,
+    ]);
+    expect(busy.androidCompactActionIndices, [0, 2, 4]);
   });
 }

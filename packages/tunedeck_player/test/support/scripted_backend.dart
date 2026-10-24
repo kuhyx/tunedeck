@@ -35,6 +35,19 @@ class ScriptedBackend extends FakeBackend {
   /// When set, [extractAudio] waits for it before answering (a slow resolve).
   Future<void>? extractGate;
 
+  /// When set, [savePosition] waits for it before storing.
+  Future<void>? positionSaveGate;
+
+  /// Every [savePosition] call, in order (`positions` keeps only the last).
+  final List<(String, Duration?)> positionSaves = [];
+
+  @override
+  Future<void> savePosition(String key, Duration? position) async {
+    positionSaves.add((key, position));
+    await positionSaveGate;
+    await super.savePosition(key, position);
+  }
+
   @override
   Future<List<SponsorSegment>> sponsorSegments(String videoId) async {
     segmentCalls.add(videoId);

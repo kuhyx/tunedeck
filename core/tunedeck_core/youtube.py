@@ -3,15 +3,16 @@
 from __future__ import annotations
 
 from typing import Any
-from urllib.parse import quote_plus
+from urllib.parse import quote, quote_plus
 
 from tunedeck_core import params as p
-from tunedeck_core import ytflat
+from tunedeck_core import search_sp, ytflat
 from tunedeck_core.core import Core
-from tunedeck_core.errors import ExtractFailed, NotFound
+from tunedeck_core.errors import BadParams, ExtractFailed, NotFound
 
 JsonDict = dict[str, Any]
 SEARCH_LIMIT = 20
+VIDEO_ONLY = ("sort", "uploaded", "duration")
 SEARCH_URL = "https://www.youtube.com/results?search_query={}&sp={}"
 # YouTube's own search-filter protobufs (type = channel / playlist), URL-encoded once.
 SEARCH_SP = {"channels": "EgIQAg%3D%3D", "playlists": "EgIQAw%3D%3D"}
@@ -31,16 +32,40 @@ def _flat(core: Core, url: str, items: str | None = None) -> JsonDict:
         return core.runtime().flat(url, items)
 
 
+def _video_sp(params: p.Params) -> str:
+    """Build the videos search's `sp`: YouTube's own sort order and filters (search_sp.py)."""
+    sort = p.choice(params, "sort", search_sp.SORTS, "relevance")
+    uploaded = p.opt_str(params, "uploaded")
+    duration = p.opt_str(params, "duration")
+    if uploaded is not None:
+        p.choice(params, "uploaded", search_sp.UPLOADED)
+    if duration is not None:
+        p.choice(params, "duration", search_sp.DURATIONS)
+    return quote(search_sp.encode(sort, uploaded, duration), safe="")
+
+
 def search_youtube(core: Core, params: p.Params) -> JsonDict:
-    """All of YouTube: videos (ytsearch), or channel / playlist hits (search URL + sp)."""
+    """One page (SEARCH_LIMIT rows) of videos, channel or playlist hits (search URL + sp)."""
     query = p.req_str(params, "query")
     kind = p.choice(params, "filter", SEARCH_FILTERS, "videos")
+    page = p.opt_int(params, "page", 0, minimum=0)
     if kind == "videos":
-        with core.ytdlp_lock.shared():
-            return {"items": core.runtime().search_youtube(query, SEARCH_LIMIT), "collections": []}
-    url = SEARCH_URL.format(quote_plus(query), SEARCH_SP[kind])
-    entries = _flat(core, url, f"1-{SEARCH_LIMIT}").get("entries") or []
-    return {"items": [], "collections": ytflat.flat_collections(entries, SEARCH_KIND[kind])}
+        sp = _video_sp(params)
+    elif any(params.get(key) is not None for key in VIDEO_ONLY):
+        msg = f"{'/'.join(VIDEO_ONLY)} apply to filter 'videos' only"
+        raise BadParams(msg)
+    else:
+        sp = SEARCH_SP[kind]
+    first = page * SEARCH_LIMIT + 1
+    url = SEARCH_URL.format(quote_plus(query), sp)
+    entries = _flat(core, url, f"{first}-{first + SEARCH_LIMIT - 1}").get("entries") or []
+    videos = kind == "videos"
+    return {
+        "items": ytflat.flat_tracks(entries) if videos else [],
+        "collections": [] if videos else ytflat.flat_collections(entries, SEARCH_KIND[kind]),
+        # yt-dlp re-walks the earlier pages for page n: rows may shift; the app dedupes.
+        "next_page": page + 1 if len(entries) >= SEARCH_LIMIT else None,
+    }
 
 
 def _channel_tab(core: Core, channel_id: str, tab: str, page: int) -> JsonDict | None:

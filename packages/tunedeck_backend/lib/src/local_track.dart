@@ -32,6 +32,8 @@ class LocalTrack {
     this.acont,
     this.filesize,
     this.aiDub = false,
+    this.addedAt,
+    this.sizeBytes,
   });
 
   /// Parses the contract's LocalTrack shape. The audio-track fields are
@@ -50,6 +52,11 @@ class LocalTrack {
     acont: j['acont'] as String?,
     filesize: j['filesize'] as int?,
     aiDub: j['ai_dub'] as bool? ?? false,
+    addedAt: switch (j['added_at']) {
+      final int s => DateTime.fromMillisecondsSinceEpoch(s * 1000, isUtc: true),
+      _ => null,
+    },
+    sizeBytes: j['size_bytes'] as int?,
   );
 
   /// Absolute file path.
@@ -92,8 +99,34 @@ class LocalTrack {
   /// Only an AI voice-over (`acont=dubbed-auto`) existed; saved anyway.
   final bool aiDub;
 
+  /// When the download finished (UTC); a found file's mtime. Null from an
+  /// old core.
+  final DateTime? addedAt;
+
+  /// The file's size on disk now (unlike [filesize], tags included).
+  final int? sizeBytes;
+
   /// Parses a JSON list of local tracks.
   static List<LocalTrack> listFrom(Object? v) => listOf(v, LocalTrack.fromJson);
+}
+
+/// What one `delete_local` call removed.
+class DeleteResult {
+  /// Creates a result.
+  const new({required this.deleted, required this.freedBytes});
+
+  /// Parses `{deleted, freed_bytes}`.
+  factory fromJson(Json j) => DeleteResult(
+    deleted: j['deleted']! as int,
+    freedBytes: j['freed_bytes']! as int,
+  );
+
+  /// Files actually removed (one already gone does not count).
+  final int deleted;
+
+  /// Sum of the removed files' sizes, plus any shared (Android
+  /// `Music/tunedeck/`) copies deleted with them.
+  final int freedBytes;
 }
 
 /// What one `audit_downloads` pass did.

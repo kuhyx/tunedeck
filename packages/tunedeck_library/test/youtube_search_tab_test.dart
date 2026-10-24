@@ -23,6 +23,11 @@ Future<void> chip(WidgetTester tester, String label) async {
 
 void main() {
   testWidgets('YouTube chips: videos, channels, playlists', (tester) async {
+    // Tall enough for all five rows with their two-line subtitles.
+    tester.view
+      ..physicalSize = const Size(800, 1400)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     final b = await searchFor(tester, 'Fake');
     await tester.tap(find.text('YouTube'));
     await tester.pumpAndSettle();

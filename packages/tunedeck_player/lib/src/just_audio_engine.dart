@@ -5,6 +5,7 @@ import 'dart:async';
 
 import 'package:just_audio/just_audio.dart';
 import 'package:tunedeck_player/src/audio_engine.dart';
+import 'package:tunedeck_player/src/session_interruptions.dart';
 
 EngineState _map(ProcessingState s) => switch (s) {
   ProcessingState.idle => EngineState.idle,
@@ -28,9 +29,14 @@ class JustAudioEngine implements AudioEngine {
   /// itself, so Android needs no cleartext-to-localhost exception. Web cannot
   /// send custom headers at all; YouTube is hidden there (desktop host).
   /// [newPlayer] builds the prepared ones (tests inject their own).
-  new({AudioPlayer? player, AudioPlayer Function()? newPlayer})
-    : _newPlayer = newPlayer ?? _fastPlayer,
-      _player = player ?? (newPlayer ?? _fastPlayer)() {
+  /// `interruptions` default to the app's audio session; just_audio's own
+  /// interruption handling is off, the handler reacts to them instead.
+  new({
+    AudioPlayer? player,
+    AudioPlayer Function()? newPlayer,
+    this._interruptions,
+  }) : _newPlayer = newPlayer ?? _fastPlayer,
+       _player = player ?? (newPlayer ?? _fastPlayer)() {
     _bind();
   }
 
@@ -49,11 +55,13 @@ class JustAudioEngine implements AudioEngine {
   );
 
   static AudioPlayer _fastPlayer() => AudioPlayer(
+    handleInterruptions: false,
     useProxyForRequestHeaders: false,
     audioLoadConfiguration: fastStart,
   );
 
   final AudioPlayer Function() _newPlayer;
+  Stream<Interruption>? _interruptions;
   AudioPlayer _player;
   List<StreamSubscription<Object?>> _subs = const [];
   double _volume = 1;
@@ -100,6 +108,10 @@ class JustAudioEngine implements AudioEngine {
   Stream<Object> get errorStream => _errors.stream;
 
   @override
+  Stream<Interruption> get interruptions =>
+      _interruptions ??= sessionInterruptions();
+
+  @override
   Duration get position => _player.position;
 
   @override
@@ -133,17 +145,23 @@ class JustAudioEngine implements AudioEngine {
   Future<Duration?> setSource(
     Uri uri, {
     Map<String, String> headers = const {},
+    Duration? at,
   }) async {
     if (_prepared.remove('$uri') case final _Prepared prepared) {
       try {
         final length = await prepared.loaded;
+        // Still paused: moving its playhead first is silent.
+        if (at != null) await prepared.player.seek(at);
         await _swapTo(prepared.player);
         return length;
       } on Object {
         // The prepared copy failed after all: open it the normal way.
       }
     }
-    return await _player.setAudioSource(_source(uri, headers));
+    return await _player.setAudioSource(
+      _source(uri, headers),
+      initialPosition: at,
+    );
   }
 
   Future<void> _swapTo(AudioPlayer next) async {

@@ -1,0 +1,118 @@
+{
+  "songs": [
+    {
+      "category": "Songs",
+      "resultType": "song",
+      "title": "Lofi Rain Chill Beats for Sleep, Study & Relax (1 Hour)",
+      "album": {
+        "name": "Lofi Rain Chill Beats for Sleep, Study & Relax (1 Hour)",
+        "id": "MPREb_UTjgJqrzTUR"
+      },
+      "inLibrary": false,
+      "pinnedToListenAgain": false,
+      "videoId": "1N8hOpMqvYs",
+      "videoType": "MUSIC_VIDEO_TYPE_ATV",
+      "isAvailable": true,
+      "duration": "1:35:38",
+      "year": null,
+      "artists": [
+        {
+          "name": "Zyra Music",
+          "id": "UCt8wMIqe_f88X_7PUjJlHkw"
+        }
+      ],
+      "duration_seconds": 5738,
+      "views": "81K",
+      "isExplicit": false,
+      "thumbnails": [
+        {
+          "url": "https://yt3.googleusercontent.com/vXfnFWskeAHfnuLRZKmWu-KKisRGP0yGWI2CUl2eaR9kZrocb-qeyOW9TFG5Z0lpN_MDQLq8A_dATGqT=w120-h120-l90-rj",
+          "width": 120,
+          "height": 120
+        }
+      ]
+    },
+    {
+      "category": "Songs",
+      "resultType": "song",
+      "title": "Lofi Hip Hop Radio - Study Beats",
+      "album": {
+        "name": "Lofi Beats to Study/Relax To",
+        "id": "MPREb_CyrmE5Hi5jo"
+      },
+      "inLibrary": false,
+      "pinnedToListenAgain": false,
+      "videoId": "7lR4TWwVrlI",
+      "videoType": "MUSIC_VIDEO_TYPE_ATV",
+      "isAvailable": true,
+      "duration": "1:52",
+      "year": null,
+      "artists": [
+        {
+          "name": "Midnight Focus Studio",
+          "id": "UCvhaM5ZqOtO35Y_Z5ENEcwA"
+        }
+      ],
+      "duration_seconds": 112,
+      "views": "83",
+      "isExplicit": false,
+      "thumbnails": [
+        {
+          "url": "https://yt3.googleusercontent.com/MElwPryujF6QE8ukT1sFqll8P8nnBxXICo-Xqse3Xvv5ZdkhGYcmOfnfdhPvm1Yl7hpbwyo8aQMkdik=w120-h120-l90-rj",
+          "width": 120,
+          "height": 120
+        }
+      ]
+    }
+  ],
+  "videos": [
+    {
+      "category": "Videos",
+      "resultType": "video",
+      "title": "lofi hip hop radio 📚 beats to relax/study to",
+      "videoId": "rFZHOHl-L8A",
+      "videoType": "MUSIC_VIDEO_TYPE_UGC",
+      "isAvailable": true,
+      "duration": null,
+      "year": null,
+      "artists": [
+        {
+          "name": "Lofi Girl",
+          "id": "UCSJ4gkVC6NrvII8umztf0Ow"
+        }
+      ],
+      "views": "16M",
+      "thumbnails": [
+        {
+          "url": "https://i.ytimg.com/vi/rFZHOHl-L8A/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nFXb35AyGTSBvVU8QTkEaXkBtDjw",
+          "width": 400,
+          "height": 225
+        }
+      ]
+    },
+    {
+      "category": "Videos",
+      "resultType": "video",
+      "title": "lofi hip hop radio 💤 beats to sleep/chill to",
+      "videoId": "JD-kMIpDfnY",
+      "videoType": "MUSIC_VIDEO_TYPE_UGC",
+      "isAvailable": true,
+      "duration": null,
+      "year": null,
+      "artists": [
+        {
+          "name": "Lofi Girl",
+          "id": "UCSJ4gkVC6NrvII8umztf0Ow"
+        }
+      ],
+      "views": "4.1M",
+      "thumbnails": [
+        {
+          "url": "https://i.ytimg.com/vi/JD-kMIpDfnY/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3l4h4Uw44mZcI9ntiQkvEoyltXE_g",
+          "width": 400,
+          "height": 225
+        }
+      ]
+    }
+  ]
+}

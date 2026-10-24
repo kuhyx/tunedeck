@@ -1,15 +1,33 @@
-/// The all-of-YouTube search tab: Videos / Channels / Playlists.
+/// The all-of-YouTube search tab: Videos / Channels / Playlists, and for
+/// videos YouTube's own sort and filters plus local order and minimums.
 library;
 
 import 'package:flutter/material.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
-import 'package:tunedeck_library/src/async_loader.dart';
 import 'package:tunedeck_library/src/callbacks.dart';
-import 'package:tunedeck_library/src/listing_view.dart';
+import 'package:tunedeck_library/src/search_arrange.dart';
+import 'package:tunedeck_library/src/search_menus.dart';
 import 'package:tunedeck_library/src/search_parts.dart';
+import 'package:tunedeck_library/src/youtube_query.dart';
+import 'package:tunedeck_library/src/youtube_results.dart';
 
-/// `backend.searchYoutube(query, filter: ...)` behind filter chips; videos
-/// play audio-only, channels and playlists open their pages.
+const List<(YoutubeSort?, String)> _sortOptions = [
+  (null, 'Relevance'),
+  (YoutubeSort.uploadDate, 'Upload date'),
+  (YoutubeSort.viewCount, 'View count'),
+];
+
+const List<(YoutubeUploaded?, String)> _uploadedOptions = [
+  (null, 'Any'),
+  (YoutubeUploaded.hour, 'Last hour'),
+  (YoutubeUploaded.today, 'Today'),
+  (YoutubeUploaded.week, 'This week'),
+  (YoutubeUploaded.month, 'This month'),
+  (YoutubeUploaded.year, 'This year'),
+];
+
+/// `backend.searchYoutube(query, ...)` behind filter chips; videos play
+/// audio-only, channels and playlists open their pages.
 class YoutubeSearchTab extends StatefulWidget {
   /// Creates the tab for the committed [query].
   const new({
@@ -38,10 +56,52 @@ class YoutubeSearchTab extends StatefulWidget {
 
 class _YoutubeSearchTabState extends State<YoutubeSearchTab> {
   YoutubeFilter _filter = YoutubeFilter.videos;
+  YoutubeSort? _sort;
+  YoutubeUploaded? _uploaded;
+  YoutubeDuration? _duration;
+  var _local = const LocalView();
+
+  bool get _videos => _filter == YoutubeFilter.videos;
+
+  Widget _videoOptions() => OptionRow(
+    children: [
+      OptionMenu<YoutubeSort?>(
+        label: 'Sort',
+        options: _sortOptions,
+        value: _sort,
+        onChanged: (v) => setState(() => _sort = v),
+      ),
+      OptionMenu<YoutubeUploaded?>(
+        label: 'Uploaded',
+        options: _uploadedOptions,
+        value: _uploaded,
+        onChanged: (v) => setState(() => _uploaded = v),
+      ),
+      OptionMenu<YoutubeDuration?>(
+        label: 'Length',
+        options: durationOptions,
+        value: _duration,
+        onChanged: (v) => setState(() => _duration = v),
+      ),
+      ...localMenus(
+        _local,
+        (v) => setState(() => _local = v),
+        orders: LocalOrder.values,
+        withComments: true,
+      ),
+    ],
+  );
 
   @override
   Widget build(BuildContext context) {
     final query = widget.query;
+    final search = YoutubeQuery(
+      query: query,
+      filter: _filter,
+      sort: _videos ? _sort : null,
+      uploaded: _videos ? _uploaded : null,
+      duration: _videos ? _duration : null,
+    );
     return Column(
       children: [
         FilterChips(
@@ -49,26 +109,17 @@ class _YoutubeSearchTabState extends State<YoutubeSearchTab> {
           selected: _filter,
           onSelected: (f) => setState(() => _filter = f),
         ),
+        if (_videos && query.isNotEmpty) _videoOptions(),
         Expanded(
           child: query.isEmpty
               ? const SearchPrompt()
-              : AsyncLoader<Listing>(
-                  key: ValueKey(('youtube', query, _filter)),
-                  load: () =>
-                      widget.backend.searchYoutube(query, filter: _filter),
+              : YoutubeResults(
+                  key: ValueKey(search.key),
+                  backend: widget.backend,
+                  search: search,
+                  local: _videos ? _local : const LocalView(),
+                  onPlayTracks: widget.onPlayTracks,
                   onLogin: widget.onLogin,
-                  isEmpty: (l) => l.items.isEmpty && l.collections.isEmpty,
-                  emptyIcon: Icons.search_off,
-                  emptyTitle: 'No results',
-                  emptyMessage: 'Nothing found for "$query".',
-                  builder: (_, listing, _, _) => ListingView(
-                    rows: ListingRows(
-                      backend: widget.backend,
-                      listing: listing,
-                      onPlayTracks: widget.onPlayTracks,
-                      onLogin: widget.onLogin,
-                    ),
-                  ),
                 ),
         ),
       ],

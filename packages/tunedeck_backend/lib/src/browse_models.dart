@@ -117,24 +117,6 @@ enum ChannelTab {
   playlists,
 }
 
-/// Tracks plus collections: `artist_section` / `search_youtube` results.
-class Listing {
-  /// Creates a listing.
-  const new({this.items = const [], this.collections = const []});
-
-  /// Parses `{items, collections}`.
-  factory fromJson(Json j) => Listing(
-    items: Track.listFrom(j['items']),
-    collections: Collection.listFrom(j['collections']),
-  );
-
-  /// Playable rows.
-  final List<Track> items;
-
-  /// Openable rows.
-  final List<Collection> collections;
-}
-
 /// A shelf preview on an [ArtistPage].
 class ArtistSection {
   /// Creates a section.

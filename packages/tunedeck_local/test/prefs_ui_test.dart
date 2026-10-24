@@ -151,6 +151,6 @@ void main() {
       ),
     );
     final top = tester.getTopLeft(switchTile('Download everything I play'));
-    expect(top.dy, lessThan(tester.getTopLeft(find.text('Music')).dy));
+    expect(top.dy, lessThan(tester.getTopLeft(find.text('A')).dy));
   });
 }

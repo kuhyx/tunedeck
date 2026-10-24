@@ -37,6 +37,12 @@ mixin FakePrefs implements Backend {
   /// When set, [loadQueue] and [saveQueue] throw it.
   BackendException? queueError;
 
+  /// What [loadDownloadsView] answers; [saveDownloadsView] replaces it.
+  Json? savedView;
+
+  /// Number of [saveDownloadsView] calls.
+  int viewSaves = 0;
+
   /// Number of [auditDownloads] calls.
   int audits = 0;
 
@@ -86,5 +92,40 @@ mixin FakePrefs implements Backend {
     if (queueError case final BackendException e) throw e;
     savedQueue = snapshot;
     queueSaves++;
+  }
+
+  @override
+  Future<Json?> loadDownloadsView() async => savedView;
+
+  @override
+  Future<void> saveDownloadsView(Json view) async {
+    savedView = view;
+    viewSaves++;
+  }
+
+  /// Resume points by key ([savePosition] with `null` removes one).
+  final Map<String, Duration> positions = {};
+
+  /// Every key [loadPosition] was asked for, in order.
+  final List<String> positionLookups = [];
+
+  /// When set, [loadPosition] and [savePosition] throw it.
+  BackendException? positionError;
+
+  @override
+  Future<Duration?> loadPosition(String key) async {
+    positionLookups.add(key);
+    if (positionError case final BackendException e) throw e;
+    return positions[key];
+  }
+
+  @override
+  Future<void> savePosition(String key, Duration? position) async {
+    if (positionError case final BackendException e) throw e;
+    if (position == null) {
+      positions.remove(key);
+    } else {
+      positions[key] = position;
+    }
   }
 }

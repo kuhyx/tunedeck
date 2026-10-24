@@ -1,4 +1,4 @@
-/// In-progress and finished downloads.
+/// In-progress and finished downloads, as a power-user file manager.
 library;
 
 import 'dart:async';
@@ -7,12 +7,21 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
 import 'package:tunedeck_local/src/common.dart';
+import 'package:tunedeck_local/src/delete_downloads.dart';
+import 'package:tunedeck_local/src/download_job_tile.dart';
+import 'package:tunedeck_local/src/download_row.dart';
 import 'package:tunedeck_local/src/downloads_controller.dart';
+import 'package:tunedeck_local/src/downloads_footer.dart';
+import 'package:tunedeck_local/src/downloads_query.dart';
+import 'package:tunedeck_local/src/downloads_toolbar.dart';
+import 'package:tunedeck_local/src/downloads_view.dart';
 import 'package:tunedeck_local/src/settings_controller.dart';
 import 'package:tunedeck_local/src/sponsor_settings.dart';
 
 /// Jobs this session started (progress, or error + retry), then finished
-/// files grouped Music / Podcasts. Tapping a file plays its group from there.
+/// files filtered by kind chips and the query box, sorted, with sizes and
+/// a count/size footer. Tapping a file plays the shown list from there;
+/// long-press selects (bulk delete). The view is saved in the core.
 class DownloadsScreen extends StatefulWidget {
   /// Creates the screen.
   const new({
@@ -24,8 +33,7 @@ class DownloadsScreen extends StatefulWidget {
     super.key,
   });
 
-  /// A tag to lead a finished file's title with (the app's "AI dub"
-  /// badge); null builds or returns none.
+  /// Leads a file's title (the app's "AI dub" badge); null shows none.
   final Widget? Function(LocalTrack track)? trackBadge;
 
   /// App settings; "Download everything I play" sits on top when set.
@@ -45,19 +53,62 @@ class DownloadsScreen extends StatefulWidget {
 }
 
 class _DownloadsScreenState extends State<DownloadsScreen> {
+  static const _saveDelay = Duration(milliseconds: 400);
+
   late Future<List<LocalTrack>> _files = widget.backend.downloadsList();
   late int _seenFinished = widget.downloads.finished;
+  final _query = TextEditingController();
+  DownloadsView _view = DownloadsView.initial;
+  bool _touched = false;
+  Timer? _save;
+  final Set<String> _selected = {};
+  bool _selecting = false;
 
   @override
   void initState() {
     super.initState();
     widget.downloads.addListener(_changed);
+    unawaited(_restore());
   }
 
   @override
   void dispose() {
     widget.downloads.removeListener(_changed);
+    if (_save?.isActive ?? false) {
+      _save!.cancel();
+      unawaited(_persist());
+    }
+    _query.dispose();
     super.dispose();
+  }
+
+  Future<void> _restore() async {
+    Json? saved;
+    try {
+      saved = await widget.backend.loadDownloadsView();
+    } on Object {
+      return; // keep the default view
+    }
+    if (!mounted || _touched || saved == null) return;
+    setState(() => _view = DownloadsView.fromJson(saved));
+    _query.text = _view.query;
+  }
+
+  Future<void> _persist() async {
+    try {
+      await widget.backend.saveDownloadsView(_view.toJson());
+    } on Object {
+      // Not worth a toast: the view just won't survive a restart.
+    }
+  }
+
+  void _setView(DownloadsView v) {
+    setState(() {
+      _view = v;
+      _touched = true;
+    });
+    _save?.cancel();
+    _save = Timer(_saveDelay, () => unawaited(_persist()));
   }
 
   void _changed() {
@@ -76,64 +127,63 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
     });
   }
 
-  Widget _job(DownloadEntry e) {
-    final job = e.job;
-    final failed = job.state == JobState.failed;
-    final queued = job.state == JobState.queued;
-    final scheme = Theme.of(context).colorScheme;
-    return ListTile(
-      leading: Icon(failed ? Icons.error_outline : Icons.downloading),
-      iconColor: failed ? scheme.error : null,
-      title: Text(e.title),
-      subtitle: failed
-          ? Text(job.error ?? 'Failed', style: TextStyle(color: scheme.error))
-          : Padding(
-              padding: const EdgeInsets.only(top: AppSpacing.sm),
-              child: LinearProgressIndicator(
-                value: queued ? null : job.progress,
-              ),
-            ),
-      trailing: failed
-          ? Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                IconButton(
-                  tooltip: 'Retry download',
-                  icon: const Icon(Icons.refresh),
-                  onPressed: () => unawaited(widget.downloads.retry(e)),
-                ),
-                IconButton(
-                  tooltip: 'Dismiss',
-                  icon: const Icon(Icons.close),
-                  onPressed: () => widget.downloads.dismiss(e),
-                ),
-              ],
-            )
-          : Text(queued ? 'Queued' : '${(job.progress * 100).round()}%'),
+  void _toggle(LocalTrack t) => setState(() {
+    if (!_selected.remove(t.path)) _selected.add(t.path);
+    _selecting = _selected.isNotEmpty;
+  });
+
+  void _endSelection() => setState(() {
+    _selected.clear();
+    _selecting = false;
+  });
+
+  Future<void> _delete(List<LocalTrack> files) async {
+    if (await deleteDownloads(context, widget.backend, files)) {
+      _endSelection();
+      _reload();
+    }
+  }
+
+  Widget _row(List<LocalTrack> shown, int i) {
+    final t = shown[i];
+    return DownloadRow(
+      track: t,
+      selecting: _selecting,
+      selected: _selected.contains(t.path),
+      badge: widget.trackBadge?.call(t),
+      onTap: _selecting ? () => _toggle(t) : () => widget.onPlayLocal(shown, i),
+      onLongPress: () => _toggle(t),
+      onDelete: () => unawaited(_delete([t])),
     );
   }
 
-  List<Widget> _group(String title, List<LocalTrack> files) => [
-    if (files.isNotEmpty) SectionHeader(title),
-    for (var i = 0; i < files.length; i++)
-      ListTile(
-        leading: Icon(
-          files[i].source == TrackSource.rss
-              ? Icons.podcasts
-              : Icons.music_note,
+  /// Selection bar (shown files only count) above the still-usable toolbar.
+  Widget _top(List<LocalTrack> shown, List<String> errors) {
+    final toolbar = DownloadsToolbar(
+      controller: _query,
+      view: _view,
+      errors: errors,
+      onChanged: _setView,
+    );
+    if (!_selecting) return toolbar;
+    final picked = [
+      for (final t in shown)
+        if (_selected.contains(t.path)) t,
+    ];
+    return Column(
+      children: [
+        SelectionBar(
+          count: picked.length,
+          bytes: totalBytes(picked),
+          onClose: _endSelection,
+          onSelectAll: () =>
+              setState(() => _selected.addAll(shown.map((t) => t.path))),
+          onDelete: picked.isEmpty ? null : () => unawaited(_delete(picked)),
         ),
-        title: Row(
-          children: [
-            ?widget.trackBadge?.call(files[i]),
-            Flexible(child: Text(files[i].title)),
-          ],
-        ),
-        subtitle: Text(
-          joinMeta([files[i].artist, formatDuration(files[i].durationS)]),
-        ),
-        onTap: () => widget.onPlayLocal(files, i),
-      ),
-  ];
+        toolbar,
+      ],
+    );
+  }
 
   Widget _list(List<LocalTrack> files) {
     final jobs = [
@@ -156,20 +206,25 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
         ],
       );
     }
-    bool isRss(LocalTrack t) => t.source == TrackSource.rss;
-    return ListView(
+    final query = DownloadQuery.parse(_view.query, now: DateTime.now());
+    final shown = applyView(files, _view, query);
+    return Column(
       children: [
-        ?auto,
-        if (jobs.isNotEmpty) const SectionHeader('In progress'),
-        for (final e in jobs) _job(e),
-        ..._group('Music', [
-          for (final t in files)
-            if (!isRss(t)) t,
-        ]),
-        ..._group('Podcasts', [
-          for (final t in files)
-            if (isRss(t)) t,
-        ]),
+        _top(shown, query.errors),
+        Expanded(
+          child: ListView(
+            children: [
+              ?auto,
+              if (jobs.isNotEmpty) const SectionHeader('In progress'),
+              for (final e in jobs)
+                DownloadJobTile(entry: e, downloads: widget.downloads),
+              if (shown.isEmpty && files.isNotEmpty)
+                const ListTile(title: Text('No downloads match')),
+              for (var i = 0; i < shown.length; i++) _row(shown, i),
+            ],
+          ),
+        ),
+        DownloadsFooter(count: shown.length, bytes: totalBytes(shown)),
       ],
     );
   }

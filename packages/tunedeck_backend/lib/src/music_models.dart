@@ -1,6 +1,9 @@
 /// YouTube-side value types mirroring the shapes in DOCS-api.md.
 library;
 
+import 'package:tunedeck_backend/src/search_models.dart';
+
+export 'package:tunedeck_backend/src/search_models.dart';
 export 'package:tunedeck_backend/src/stream_info.dart';
 
 /// A decoded JSON object.
@@ -25,6 +28,9 @@ class Track {
     this.artistIds = const [],
     this.channelId,
     this.live = false,
+    this.viewCount,
+    this.published,
+    this.commentCount,
   });
 
   /// Parses the contract's Track shape.
@@ -40,6 +46,8 @@ class Track {
     artistIds: (j['artist_ids'] as List<Object?>? ?? const []).cast<String?>(),
     channelId: j['channel_id'] as String?,
     live: j['live'] as bool? ?? false,
+    viewCount: j['view_count'] as int?,
+    published: epochSeconds(j['published']),
   );
 
   /// YouTube video id.
@@ -74,6 +82,34 @@ class Track {
 
   /// A stream that is live right now.
   final bool live;
+
+  /// Total views, when the row carried them.
+  final int? viewCount;
+
+  /// Upload time: approximate on a search row ("3 years ago"), exact after
+  /// [withDetails]. Show it as an age only.
+  final DateTime? published;
+
+  /// Comment count; only [withDetails] knows it (not in the Track wire shape).
+  final int? commentCount;
+
+  /// This row with what `video_details` found; unknown fields keep the row's.
+  Track withDetails(VideoDetails d) => Track(
+    videoId: videoId,
+    title: title,
+    artists: artists,
+    album: album,
+    durationS: durationS,
+    thumbnail: thumbnail,
+    liked: liked,
+    setVideoId: setVideoId,
+    artistIds: artistIds,
+    channelId: channelId,
+    live: live,
+    viewCount: d.viewCount ?? viewCount,
+    published: d.timestamp ?? d.uploadDate ?? published,
+    commentCount: d.commentCount ?? commentCount,
+  );
 
   /// `(name, id)` of every artist with a page, paired by index.
   List<(String, String)> get artistLinks => [

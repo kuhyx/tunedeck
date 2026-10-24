@@ -9,6 +9,8 @@ import 'package:tunedeck_library/src/async_loader.dart';
 import 'package:tunedeck_library/src/callbacks.dart';
 import 'package:tunedeck_library/src/collection_screen.dart';
 import 'package:tunedeck_library/src/error_views.dart';
+import 'package:tunedeck_library/src/search_arrange.dart';
+import 'package:tunedeck_library/src/search_menus.dart';
 import 'package:tunedeck_library/src/search_parts.dart';
 import 'package:tunedeck_library/src/track_tile.dart';
 import 'package:tunedeck_library/src/youtube_search_tab.dart';
@@ -46,6 +48,7 @@ class _SearchScreenState extends State<SearchScreen> {
   var _query = '';
   MusicFilter _filter = MusicFilter.songs;
   var _youtubeAvailable = true;
+  var _local = const LocalView();
 
   @override
   void initState() {
@@ -96,14 +99,30 @@ class _SearchScreenState extends State<SearchScreen> {
       emptyIcon: Icons.search_off,
       emptyTitle: 'No results',
       emptyMessage: 'Nothing found for "$_query".',
-      builder: (_, tracks, _, _) => TrackListView(
-        backend: widget.backend,
-        tracks: tracks,
-        onPlayTracks: widget.onPlayTracks,
-        onLogin: widget.onLogin,
-      ),
+      builder: (_, tracks, _, _) {
+        // Local only: YouTube Music search has no server-side sort.
+        final shown = _local.apply(tracks);
+        return shown.isEmpty
+            ? const NoLocalMatch()
+            : TrackListView(
+                backend: widget.backend,
+                tracks: shown,
+                onPlayTracks: widget.onPlayTracks,
+                onLogin: widget.onLogin,
+              );
+      },
     );
   }
+
+  /// YouTube Music rows carry views and a length, no comments or dates.
+  Widget _songOptions() => OptionRow(
+    children: localMenus(
+      _local,
+      (v) => setState(() => _local = v),
+      orders: const [.found, .views, .longest, .shortest],
+      withLength: true,
+    ),
+  );
 
   Widget _collections() {
     if (_query.isEmpty) {
@@ -138,6 +157,7 @@ class _SearchScreenState extends State<SearchScreen> {
         selected: _filter,
         onSelected: (f) => setState(() => _filter = f),
       ),
+      if (_filter == MusicFilter.songs && _query.isNotEmpty) _songOptions(),
       Expanded(
         child: _filter == MusicFilter.songs
             ? _results(() => widget.backend.searchMusic(_query, _filter), (

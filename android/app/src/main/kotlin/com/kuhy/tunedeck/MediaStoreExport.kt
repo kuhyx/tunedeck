@@ -16,8 +16,9 @@ import java.io.File
  *
  * Decision (DOCS-spec.md Findings): the app keeps playing and listing its
  * app-private copy (`downloads_list` is unchanged, no storage permission,
- * works offline); the MediaStore copy is a one-way export. Each private path
- * remembers the size, mtime and row of its last export (SharedPreferences), so
+ * works offline); the MediaStore copy is an export, and deleting the download
+ * (`delete_local`) deletes it too ([delete]). Each private path remembers the
+ * size, mtime, row and display name of its last export (SharedPreferences), so
  * a re-sync after every finished job is cheap, and a file that audit_downloads
  * re-downloaded or retagged since is rewritten into that same row (never a
  * duplicate). Android < 10 has no RELATIVE_PATH and would need
@@ -73,13 +74,68 @@ object MediaStoreExport {
                     null
                 }
                 val uri = updated ?: insert(context, file, name)
-                records[path] = Exported(size, mtime, uri.toString())
+                records[path] = Exported(size, mtime, uri.toString(), name)
                 claimed.add(uri.toString())
             } catch (e: Exception) {
                 Log.w(TAG, "MediaStore export of $path failed: $e")
             }
         }
         prefs.edit().putString(KEY, encodeExported(records)).remove(LEGACY_KEY).apply()
+    }
+
+    /**
+     * Deletes the rows [sync] exported for these private paths (already deleted
+     * by the core) and returns the bytes that freed. Only ever the recorded row
+     * id, and only while it still sits in [RELATIVE_DIR] under the display name
+     * this app wrote (exports recorded before names were kept: a name
+     * [isExportOf] that file). Never a query-wide delete; a legacy record
+     * without a row id is left alone. Rows this install inserted are its own:
+     * deleting them needs no consent prompt. The app holds no storage
+     * permission, so on Android 10+ a row it does not own (left over from an
+     * earlier install, records restored by Auto Backup) is invisible to its
+     * query: counted 0 and the record dropped, the copy stays, and no
+     * createDeleteRequest prompt is ever shown. Any other failure is logged,
+     * counted 0 and keeps the record. Synchronized
+     * with [sync], so a sweep cannot write the dropped record back.
+     */
+    @Synchronized
+    fun delete(context: Context, paths: List<String>): Long {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return 0
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val records = decodeExported(prefs.getString(KEY, null))
+        var freed = 0L
+        var changed = false
+        for (path in paths) {
+            val record = records[path] ?: continue
+            val uri = record.uri?.let(Uri::parse) ?: continue
+            try {
+                freed += deleteRow(context, uri, record.name, File(path))
+                records.remove(path)
+                changed = true
+            } catch (e: Exception) {
+                Log.w(TAG, "MediaStore delete of $path ($uri) failed: $e")
+            }
+        }
+        if (changed) prefs.edit().putString(KEY, encodeExported(records)).apply()
+        return freed
+    }
+
+    /**
+     * Deletes [uri] if it is still ours, or returns 0: in [RELATIVE_DIR] and
+     * named [name]; without a recorded name, a name [isExportOf] [file].
+     * Returns the row's size when deleted.
+     */
+    private fun deleteRow(context: Context, uri: Uri, name: String?, file: File): Long {
+        val resolver = context.contentResolver
+        val dir = "${MediaStore.MediaColumns.RELATIVE_PATH}=?"
+        val projection = arrayOf(MediaStore.MediaColumns.SIZE, MediaStore.MediaColumns.DISPLAY_NAME)
+        val (size, shown) = resolver.query(uri, projection, dir, arrayOf(RELATIVE_DIR), null)?.use { c ->
+            if (c.moveToFirst()) c.getLong(0) to c.getString(1) else null
+        } ?: return 0 // gone, or moved out of Music/tunedeck/ by the user
+        val expected = name ?: shown?.takeIf { isExportOf(it, file.name) }
+        if (expected == null || shown != expected) return 0 // renamed: not ours to delete
+        val selection = "$dir AND ${MediaStore.MediaColumns.DISPLAY_NAME}=?"
+        return if (resolver.delete(uri, selection, arrayOf(RELATIVE_DIR, expected)) > 0) size else 0
     }
 
     private fun displayName(item: JSONObject, file: File): String {
@@ -100,7 +156,6 @@ object MediaStoreExport {
      * Rows in [claimed] belong to another path (e.g. two `ep.mp3` in two feeds).
      */
     private fun findRow(context: Context, file: File, claimed: Set<String>): Uri? {
-        val suffix = "[${file.nameWithoutExtension}].${file.extension}"
         val projection = arrayOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME)
         val selection = "${MediaStore.MediaColumns.RELATIVE_PATH}=?"
         val cursor = context.contentResolver.query(collection, projection, selection, arrayOf(RELATIVE_DIR), null)
@@ -108,7 +163,7 @@ object MediaStoreExport {
             while (c.moveToNext()) {
                 val name = c.getString(1) ?: continue
                 val uri = ContentUris.withAppendedId(collection, c.getLong(0))
-                if ((name == file.name || name.endsWith(suffix)) && uri.toString() !in claimed) return uri
+                if (isExportOf(name, file.name) && uri.toString() !in claimed) return uri
             }
         }
         return null

@@ -57,6 +57,8 @@ def test_downloads_list_includes_foreign_audio(world: World) -> None:
         "video_id": None,
         "guid": None,
         **dict.fromkeys(("itag", "audio_track_id", "acont", "filesize", "ai_dub")),
+        "added_at": int(tagged.stat().st_mtime),
+        "size_bytes": tagged.stat().st_size,
     }
     assert by_title["voice memo"]["duration_s"] == 2
     assert by_title["voice memo"]["artist"] is None

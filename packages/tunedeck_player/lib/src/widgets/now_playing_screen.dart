@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:tunedeck_player/src/player_controller.dart';
 import 'package:tunedeck_player/src/queue_item.dart';
 import 'package:tunedeck_player/src/widgets/artwork.dart';
+import 'package:tunedeck_player/src/widgets/artwork_seek_gestures.dart';
 import 'package:tunedeck_player/src/widgets/now_playing_actions.dart';
 import 'package:tunedeck_player/src/widgets/player_controls.dart';
 import 'package:tunedeck_player/src/widgets/queue_list.dart';
@@ -171,10 +172,13 @@ class _NowPlayingPanel extends StatelessWidget {
       padding: const EdgeInsets.all(AppSpacing.lg),
       child: Column(
         children: [
-          Artwork(
-            url: item?.artwork,
-            size: short ? _artSmall : _artLarge,
-            radius: AppRadius.md,
+          ArtworkSeekGestures(
+            controller: controller,
+            child: Artwork(
+              url: item?.artwork,
+              size: short ? _artSmall : _artLarge,
+              radius: AppRadius.md,
+            ),
           ),
           const SizedBox(height: AppSpacing.lg),
           Row(

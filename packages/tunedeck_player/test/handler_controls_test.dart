@@ -116,7 +116,7 @@ void main() {
     expect(handler.playbackState.value.playing, isFalse);
     await handler.seek(const Duration(seconds: 5));
     await handler.fastForward();
-    expect(engine.position, const Duration(seconds: 15));
+    expect(engine.position, const Duration(seconds: 10));
     await handler.rewind();
     await handler.rewind();
     expect(engine.position, Duration.zero);
@@ -126,6 +126,61 @@ void main() {
     expect(idx(), 2);
     await handler.onTaskRemoved();
     expect(engine.stopped, isTrue);
+  });
+
+  test('fast-forward stops short of the end; rewind stops at 0', () async {
+    await handler.setItems(three());
+    final end = engine.length; // FakeEngine: every source is 3 min
+    engine.position = end - const Duration(seconds: 2);
+    await handler.fastForward();
+    expect(engine.seeks.last, lessThan(end));
+    expect(engine.seeks.last, greaterThanOrEqualTo(end - fastForwardMargin));
+    // Already inside the margin: it never moves backwards.
+    final late = end - const Duration(milliseconds: 100);
+    engine.position = late;
+    await handler.fastForward();
+    expect(engine.position, late);
+    expect(idx(), 0); // the item finishes through natural completion
+    engine.position = const Duration(seconds: 2);
+    await handler.rewind();
+    expect(engine.seeks.last, Duration.zero);
+  });
+
+  test('a seek to or past the end lands the margin short of it', () async {
+    // The notification seek bar and the artwork gestures both seek through
+    // here: the item must still finish through the engine's own completion.
+    await handler.setItems(three());
+    final end = engine.length;
+    await handler.seek(end);
+    expect(engine.seeks.last, end - fastForwardMargin);
+    await handler.seek(end + const Duration(seconds: 10));
+    expect(engine.seeks.last, end - fastForwardMargin);
+    await handler.seek(end - const Duration(seconds: 1));
+    expect(engine.seeks.last, end - const Duration(seconds: 1));
+    expect(idx(), 0);
+  });
+
+  test(
+    'fast-forward 14.1 s before the end steps 5 s, then stops short',
+    () async {
+      await handler.setItems(three());
+      final end = engine.length;
+      engine.position = end - const Duration(milliseconds: 14100);
+      await handler.fastForward();
+      expect(engine.seeks.last, end - const Duration(milliseconds: 9100));
+      for (var i = 0; i < 3; i++) {
+        await handler.fastForward();
+      }
+      expect(engine.seeks.last, end - fastForwardMargin);
+    },
+  );
+
+  test('fast-forward without a known length seeks plainly', () async {
+    engine.length = Duration.zero; // stands in for "length unknown"
+    await handler.setItems(three());
+    engine.position = const Duration(hours: 1);
+    await handler.fastForward();
+    expect(engine.seeks.last, const Duration(hours: 1, seconds: 5));
   });
 
   test('addItems appends, or starts an empty queue', () async {

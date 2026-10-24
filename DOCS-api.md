@@ -13,10 +13,15 @@ Every result is a JSON object. Failures are
 
 ## Shapes
 
-- **Track** `{video_id, title, artists: [str], artist_ids: [str?], album?, duration_s?, thumbnail?, liked?, set_video_id?, channel_id?, live?: bool}`
+- **Track** `{video_id, title, artists: [str], artist_ids: [str?], album?, duration_s?, thumbnail?, liked?, set_video_id?, channel_id?, live?: bool, view_count?: int, published?: int}`
   (`artist_ids` is parallel to `artists`, `null` where YouTube Music gave no id; open with `artist`.
   `channel_id` = the uploading YouTube channel, set on every all-of-YouTube row; open with `channel`.
-  `live` = a stream that is live right now)
+  `live` = a stream that is live right now.
+  `view_count` = total views (all-of-YouTube flat rows; YouTube Music rows parse its rounded
+  `views` text, "81K" → 81000; null on a live row, whose count is viewers now).
+  `published` = epoch seconds parsed from YouTube's relative "3 years ago" text on
+  all-of-YouTube flat rows: approximate, show it only as an age; never on YouTube Music rows.
+  Old hosts omit both keys; read absent as null)
 - **Playlist** `{id, title, count?, thumbnail?}`
 - **Collection** `{browse_id, kind: "album"|"artist"|"playlist"|"podcast"|"channel"|"yt_playlist", title, subtitle?, thumbnail?}` (non-song hits; `artist` opens with `artist`, `channel` with `channel`, everything else with `browse`)
 - **ArtistSection** `{key: "songs"|"albums"|"singles"|"videos"|"playlists"|"related"|"collabs", title, items: [Track], collections: [Collection], more: bool}` (`more` = `artist_section` returns a longer list than this preview)
@@ -25,7 +30,7 @@ Every result is a JSON object. Failures are
 - **StreamInfo** `{url, headers: {str: str}, title, duration_s?, thumbnail?, mime?, live?: bool, source?: "innertube"|"ytdlp", ai_dub: bool}` (`live` = HLS manifest of a running stream; `source` = which extractor answered, for latency logs; `title` = the creator's untranslated title from YouTube oEmbed, or the extractor's (possibly auto-translated) title when oEmbed failed or took over 1.5 s after extraction; `ai_dub` = the only audio YouTube offered was an AI voice-over (`acont=dubbed-auto`), played anyway)
 - **Feed** `{url, title, author?, artwork?}`
 - **Episode** `{guid, feed_url, title, published?, duration_s?, audio_url, mime?}` (`published` ISO-8601)
-- **LocalTrack** `{path, title, artist?, album?, duration_s?, source: "youtube"|"rss"|"local", video_id?, guid?, itag?, audio_track_id?, acont?, filesize?, ai_dub?: bool}` (`title`/`artist` of a YouTube download = yt-dlp's music metadata `track`/`artist` when present, else the oEmbed original title / channel name, else yt-dlp's video title / uploader; `local` = any audio file found in the downloads dir that the core did not download itself; `video_id` set for YouTube downloads, `guid` = the episode guid for RSS ones, so the app can find the local copy of what it plays. The last five record which audio track a YouTube download saved: `itag`, `audio_track_id` (InnerTube `audioTrack.id`; null on the yt-dlp download path, which keeps only the language), `acont` (`original`, `dubbed`, `dubbed-auto`, `descriptive`, `secondary`, or null = untagged single-track video), `filesize` = YouTube's byte size of that track (before tagging), `ai_dub`; all null on RSS/local files and on downloads from before these fields existed)
+- **LocalTrack** `{path, title, artist?, album?, duration_s?, source: "youtube"|"rss"|"local", video_id?, guid?, itag?, audio_track_id?, acont?, filesize?, ai_dub?: bool, added_at?: int, size_bytes?: int}` (`title`/`artist` of a YouTube download = yt-dlp's music metadata `track`/`artist` when present, else the oEmbed original title / channel name, else yt-dlp's video title / uploader; `local` = any audio file found in the downloads dir that the core did not download itself; `video_id` set for YouTube downloads, `guid` = the episode guid for RSS ones, so the app can find the local copy of what it plays. The last five record which audio track a YouTube download saved: `itag`, `audio_track_id` (InnerTube `audioTrack.id`; null on the yt-dlp download path, which keeps only the language), `acont` (`original`, `dubbed`, `dubbed-auto`, `descriptive`, `secondary`, or null = untagged single-track video), `filesize` = YouTube's byte size of that track (before tagging), `ai_dub`; all null on RSS/local files and on downloads from before these fields existed. `added_at` = Unix seconds the download finished (`local` files and entries from before the field existed: the file mtime, stored once so an audit swap does not move it); `size_bytes` = the file's size on disk now (read on every list, never stored))
 - **Segment** `{category, action_type: "skip"|"mute"|"full"|"poi"|"chapter", start_s, end_s, uuid, description?}` (SponsorBlock; `start_s`/`end_s` are float seconds; `category` one of `sponsor`, `selfpromo`, `interaction`, `intro`, `outro`, `preview`, `filler`, `music_offtopic`, `exclusive_access`, `poi_highlight`, `chapter`; `description` = chapter name)
 - **Settings** `{auto_download: bool, sponsorblock: bool, sponsor_categories: {<category>: bool}}` (all 11 categories always present; everything defaults to `true`)
 - **DownloadJob** `{job_id, state: "queued"|"running"|"done"|"failed", progress: 0..1, path?, error?}`
@@ -47,7 +52,7 @@ Every result is a JSON object. Failures are
 | `artist` | `{artist_id}` | `ArtistPage` (shelf previews; `collabs` is always present, empty, `more: true`) |
 | `artist_section` | `{artist_id, section}` (an ArtistSection key) | `{items: [Track], collections: [Collection]}` (the whole list) |
 | `channel` | `{channel_id, tab: "videos"\|"live"\|"playlists", page?: int}` (page 0-based, 50 per page) | `{title, items: [Track], collections: [Collection], next_page?: int}` (videos/live → items newest first, live-now first; playlists → `yt_playlist` collections) |
-| `search_youtube` | `{query, filter?: "videos"\|"channels"\|"playlists"}` (default `videos`) | `{items: [Track], collections: [Collection]}` (videos → items; channels → `channel`, playlists → `yt_playlist` collections) |
+| `search_youtube` | `{query, filter?: "videos"\|"channels"\|"playlists", page?: int, sort?: "relevance"\|"upload_date"\|"view_count", uploaded?: "hour"\|"today"\|"week"\|"month"\|"year", duration?: "short"\|"medium"\|"long"}` (default `videos`, page 0, 20 per page; `sort`/`uploaded`/`duration` only with `videos`, see below) | `{items: [Track], collections: [Collection], next_page?: int}` (videos → items; channels → `channel`, playlists → `yt_playlist` collections) |
 | `home` | — | `{sections: [Section]}` |
 | `liked_songs` | `{limit?}` | `{items: [Track]}` |
 | `library_playlists` | — | `{items: [Playlist]}` |
@@ -73,6 +78,19 @@ Every result is a JSON object. Failures are
 | `settings_set` | any subset of `Settings` (`sponsor_categories` may be partial) | `Settings` |
 | `queue_get` | — | `{snapshot?: object}` (the player queue `queue_set` last stored; `null` when none or unreadable) |
 | `queue_set` | `{snapshot: object}` | `{}` (replaces the stored snapshot) |
+| `position_get` | `{key}` | `{position_ms?: int}` (the resume point `position_set` stored for `key`; `null` when none) |
+| `position_set` | `{key, position_ms?: int}` | `{}` (`null` or `0` clears `key`) |
+
+Downloads power-user view (local, never gated by `youtube_available`):
+
+| method | params | result |
+|---|---|---|
+| `delete_local` | `{paths: [str]}` (non-empty) | `{deleted: int, freed_bytes: int}` |
+| `downloads_view_get` | — | `{view?: object}` (what `downloads_view_set` stored last; `null` when none or unreadable) |
+| `downloads_view_set` | `{view: object}` | `{}` (replaces the stored view) |
+
+Search metadata (`video_details`, how `search_youtube` pages, sorts and
+filters): [DOCS-api-search.md](DOCS-api-search.md).
 
 `artist_section` lists: `songs` = the artist's whole "Songs" playlist,
 `albums`/`singles` = `get_artist_albums` without a limit, `videos` = the
@@ -180,6 +198,27 @@ the network, so offline playback of a download skips the same segments.
 A SponsorBlock failure never fails the download. Settings live in
 `<state_dir>/settings.json`.
 
+`delete_local` deletes downloaded or found audio files and their
+downloads.json entries. Every path must be one `downloads_list` shows (or a
+downloads.json entry whose file is already gone) and must resolve inside
+`downloads_dir` (no `..`, no symlink out); one bad path is `bad_params` and
+nothing is deleted. A YouTube download's `<video_id>.sponsor.json` sidecar
+goes with it. `deleted` counts files actually removed, `freed_bytes` sums
+their sizes (a file already gone counts 0; its entry is still dropped) plus
+the shared copies the host deleted. On Android, after the private files are
+gone, the core's `delete_exports` host hook hands every requested path to
+Kotlin, which deletes the `Music/tunedeck/` MediaStore row it exported for
+that path: only the recorded row id, only while it is still in
+`Music/tunedeck/` under the display name the app wrote, never a query-wide
+delete. Rows this install inserted are its own, so no consent prompt; a row
+it no longer owns (after a reinstall) or one the user moved or renamed is
+left alone and counts 0. A failing hook never fails the call.
+
+`downloads_view_get` / `downloads_view_set` keep the Downloads screen's
+sort, kind filter and query across launches, opaque in
+`<state_dir>/downloads_view.json` like the queue: `{query: str, sort:
+"added"|"size"|"duration"|"title"|"artist", desc: bool, kinds: [str]}`.
+
 `queue_get` / `queue_set` persist the player queue for the next launch (a
 separate store because `settings_set` rejects unknown keys). The core keeps
 the snapshot opaque in `<state_dir>/queue.json` (atomic write); its shape is
@@ -187,3 +226,12 @@ the app's `QueueSnapshot.toJson`: `{items: [{type: "youtube"|"episode"|"local",
 ...}], index, position_us, radio_tag?}` with `items` in play order and
 `radio_tag` = the radio's `playlist_id` while a radio runs. Neither method
 needs YouTube.
+
+`position_get` / `position_set` keep per-item resume points so an episode or
+long video continues where it stopped, also after another item played. `key`
+is opaque to the core; the app uses its queue item id (`rss:<guid>`,
+`yt:<video_id>`, `local:<path>`) and only stores RSS episodes and items over
+20 minutes (music always starts at 0), clearing an item once it is finished.
+The core keeps `{key: position_ms}` in `<state_dir>/positions.json` (atomic
+write, an unreadable file reads as empty), most recently saved last, and drops
+the oldest past 500 entries. Neither method needs YouTube.
