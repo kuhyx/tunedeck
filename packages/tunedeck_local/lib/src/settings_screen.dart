@@ -111,26 +111,31 @@ class _SettingsScreenState extends State<SettingsScreen> {
       appBar: AppBar(title: const Text('Settings')),
       body: !known
           ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              children: [
-                const SectionHeader('This device'),
-                _device(yt),
-                if (!yt)
-                  const ListTile(
-                    leading: Icon(Icons.info_outline),
-                    title: Text(youtubeDisabledText),
-                  ),
-                if (yt) YtdlpSection(backend: widget.backend),
-                if (yt) RecheckDownloadsTile(backend: widget.backend),
-                if (yt)
-                  AccountSection(
-                    backend: widget.backend,
-                    onLogin: widget.onLogin,
-                  ),
-                if (widget.settings case final SettingsController s when yt)
-                  SponsorBlockSettings(settings: s),
-                ..._diagnostics(),
-              ],
+          // Not a lazy ListView: the sections own state (a pending update
+          // retry, the version poll) that must survive being scrolled away.
+          : SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const SectionHeader('This device'),
+                  _device(yt),
+                  if (!yt)
+                    const ListTile(
+                      leading: Icon(Icons.info_outline),
+                      title: Text(youtubeDisabledText),
+                    ),
+                  if (yt) YtdlpSection(backend: widget.backend),
+                  if (yt) RecheckDownloadsTile(backend: widget.backend),
+                  if (yt)
+                    AccountSection(
+                      backend: widget.backend,
+                      onLogin: widget.onLogin,
+                    ),
+                  if (widget.settings case final SettingsController s when yt)
+                    SponsorBlockSettings(settings: s),
+                  ..._diagnostics(),
+                ],
+              ),
             ),
     );
   }

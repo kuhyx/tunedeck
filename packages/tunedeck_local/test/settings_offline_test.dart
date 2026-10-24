@@ -136,6 +136,34 @@ void main() {
     expect(b.updates, 3, reason: 'a successful update is not repeated');
   });
 
+  testWidgets('a pending update retry survives scrolling the section away', (
+    tester,
+  ) async {
+    keepResumed(tester);
+    b.updateFails = true;
+    await pumpScreen(
+      tester,
+      screen(
+        extraTiles: [
+          for (var i = 0; i < 30; i++) ListTile(title: Text('diag-$i')),
+        ],
+      ),
+    );
+    await tester.tap(find.text('Update yt-dlp (master)'));
+    // Let the ink splash end: while it runs it keeps the row alive anyway.
+    await tester.pump(const Duration(seconds: 2));
+    await tester.scrollUntilVisible(find.text('diag-29'), 300);
+    await tester.pump(const Duration(seconds: 2));
+    expect(
+      tester.getRect(find.text('Update yt-dlp (master)')).bottom,
+      lessThan(0),
+      reason: 'the section is scrolled out of view',
+    );
+    resumeApp(tester);
+    await tester.pump();
+    expect(b.updates, 2);
+  });
+
   testWidgets('extra tiles render under Diagnostics', (tester) async {
     await pumpScreen(
       tester,
