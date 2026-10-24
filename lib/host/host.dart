@@ -11,6 +11,7 @@ class Host {
     required this.localUrlFor,
     this.cookieReader,
     this.latency,
+    this.diagnostics,
   });
 
   /// MethodChannel on Android, HTTP to the desktop wrapper on web.
@@ -24,4 +25,8 @@ class Host {
 
   /// Where tap-to-audible records go (Android: logcat + a capped file).
   final LatencySink? latency;
+
+  /// Opens this platform's diagnostics (Android: log file, probes, upload);
+  /// null means the in-memory kind.
+  final Future<Diagnostics> Function()? diagnostics;
 }

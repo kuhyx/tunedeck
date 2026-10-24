@@ -11,6 +11,7 @@ export 'src/channel_screen.dart';
 export 'src/channel_tab.dart';
 export 'src/collection_screen.dart';
 export 'src/cookie_reader.dart';
+export 'src/copy_diagnostics_button.dart';
 export 'src/error_views.dart'
     show BackendErrorView, LoggedOutBanner, YoutubeUnavailableView;
 export 'src/feedback_text.dart' show errorText;

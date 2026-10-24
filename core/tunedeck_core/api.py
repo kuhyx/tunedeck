@@ -9,7 +9,9 @@ before any client, module or socket is touched.
 from __future__ import annotations
 
 import json
+import sys
 import threading
+import traceback
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any
@@ -175,7 +177,14 @@ def call(method: str, params: Mapping[str, Any]) -> JsonDict:
         return spec.handler(core, params)
     except Exception as exc:  # noqa: BLE001 - the host must always get a dict
         err = _translate(exc)
+        _print_failure(method, err.code, exc)
         return _error(err.code, str(err))
+
+
+def _print_failure(method: str, code: str, exc: Exception) -> None:
+    """Traceback to stderr (Chaquopy: logcat), never the params (secrets)."""
+    print(f"tunedeck core: {method} failed ({code})", file=sys.stderr)  # noqa: T201
+    traceback.print_exception(exc, file=sys.stderr)
 
 
 def _load_object(raw: str) -> JsonDict:

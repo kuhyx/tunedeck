@@ -42,6 +42,8 @@ class MainActivity : AudioServiceActivity() {
                 result.notImplemented()
             }
         }
+        // Error-report probes: network/power snapshot, own logcat, upload vault.
+        DiagnosticsChannel.attach(messenger, app)
         // The login WebView's jar: httpOnly cookies (SAPISID, ...) are only
         // readable natively. Same Cookie-header form the core expects.
         MethodChannel(messenger, COOKIE_CHANNEL).setMethodCallHandler { call, result ->
