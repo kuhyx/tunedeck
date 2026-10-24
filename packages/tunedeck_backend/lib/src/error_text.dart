@@ -5,9 +5,11 @@ library;
 import 'dart:async';
 
 import 'package:tunedeck_backend/src/backend_errors.dart';
+import 'package:tunedeck_backend/src/network_blocked_state.dart';
 
 /// Shown for a network error Android raised against the app itself
-/// (EACCES / EPERM on the socket), not a network that is down.
+/// ([NetworkBlockedState], or EACCES / EPERM on the socket), not a network
+/// that is down.
 const String networkBlockedText =
     "Android blocked tunedeck's network (app in background, battery "
     'saver/Doze, data saver, or the VPN). Open the app and tap Retry.';
@@ -56,13 +58,21 @@ Object? _firstOf(Object? errors) {
   return null;
 }
 
-/// Whether [error] is a network failure the OS imposed on the app (no
-/// socket permission: background restrictions, Doze, data saver, VPN).
-bool isNetworkBlocked(Object error) {
+/// Whether [error] is a network-coded backend failure.
+bool isNetworkError(Object error) {
   final e = unwrapError(error);
-  return e is BackendException &&
-      e.code == ErrorCode.network &&
-      _blockedMarkers.any(e.message.contains);
+  return e is BackendException && e.code == ErrorCode.network;
+}
+
+/// Whether [error] is a network failure the OS imposed on the app
+/// (background restrictions, Doze, data saver, VPN): Android says the
+/// default network is blocked ([NetworkBlockedState]), or the socket was
+/// refused with EACCES / EPERM.
+bool isNetworkBlocked(Object error) {
+  if (!isNetworkError(error)) return false;
+  if (NetworkBlockedState.blocked ?? false) return true;
+  final e = unwrapError(error) as BackendException;
+  return _blockedMarkers.any(e.message.contains);
 }
 
 /// One line for the user: [networkBlockedText] for a blocked network, else

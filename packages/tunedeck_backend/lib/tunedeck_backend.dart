@@ -11,5 +11,6 @@ export 'src/fake_backend.dart';
 export 'src/json_backend.dart';
 export 'src/local_models.dart';
 export 'src/music_models.dart';
+export 'src/network_blocked_state.dart';
 export 'src/report_break.dart';
 export 'src/sponsor_models.dart';

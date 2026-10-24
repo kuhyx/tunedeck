@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:tunedeck/diagnostics/app_diagnostics.dart';
+import 'package:tunedeck/diagnostics/network_blocked_watch.dart';
 import 'package:tunedeck/host/channel_cookie_reader.dart';
 import 'package:tunedeck/host/channel_latency.dart';
 import 'package:tunedeck/host/host.dart';
@@ -16,5 +19,9 @@ Host createHost() => Host(
 );
 
 // coverage:ignore-line -- needs the tunedeck/diagnostics platform channel
-Future<AppDiagnostics> _diagnostics() async =>
-    (await AppDiagnostics.open())..startBackground(); // coverage:ignore-line
+Future<AppDiagnostics> _diagnostics() async {
+  // Android's blocked flag, which errorText and reports read synchronously.
+  unawaited(watchNetworkBlocked()); // coverage:ignore-line
+  final d = await AppDiagnostics.open(); // coverage:ignore-line
+  return d..startBackground(); // coverage:ignore-line
+}

@@ -86,6 +86,28 @@ void main() {
     expect(find.text('Off: no password set'), findsOneWidget);
   });
 
+  testWidgets('the eye shows the password as plain, non-password text', (
+    tester,
+  ) async {
+    await _open(tester, _Fake());
+    TextField password() => tester.widget<TextField>(_field('Password'));
+    expect(password().obscureText, isTrue, reason: 'hidden by default');
+    await tester.tap(find.byTooltip('Show password'));
+    await tester.pump();
+    // A password-mode IME (Gboard) drops injected `adb input text`, so the
+    // shown field must not ask for one in any way.
+    expect(password().obscureText, isFalse);
+    expect(password().keyboardType, TextInputType.text);
+    expect(password().enableSuggestions, isTrue);
+    expect(password().autofillHints ?? const <String>[], isEmpty);
+    await tester.enterText(_field('Password'), 'hunter2');
+    await tester.pump();
+    expect(find.text('hunter2'), findsOneWidget);
+    await tester.tap(find.byTooltip('Hide password'));
+    await tester.pump();
+    expect(password().obscureText, isTrue);
+  });
+
   testWidgets('Test upload shows its outcome; live statuses update it', (
     tester,
   ) async {

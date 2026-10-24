@@ -16,7 +16,8 @@ from typing import Any
 
 from tunedeck_core.audiotrack import Choice
 from tunedeck_core.cookies import inject_cookies
-from tunedeck_core.errors import ExtractFailed
+from tunedeck_core.errors import ExtractFailed, YtdlpNetworkError
+from tunedeck_core.ytdlp_errors import classify, is_network
 from tunedeck_core.ytdlp_select import TrackSelector
 
 # Flat listings select no stream; streams and downloads use TrackSelector.
@@ -141,7 +142,11 @@ class YtdlpRuntime:
                     inject_cookies(ydl.cookiejar, self._cookie)
                 info: dict[str, Any] = ydl.extract_info(url, download=download)
         except self._error as exc:
-            raise ExtractFailed(str(exc)) from exc
+            raise classify(exc) from exc
+        except OSError as exc:  # a socket error yt-dlp let through unwrapped
+            if not is_network(exc):
+                raise
+            raise YtdlpNetworkError(str(exc)) from exc
         return info
 
     def extract_audio(self, video_id: str) -> dict[str, Any]:

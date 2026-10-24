@@ -25,6 +25,10 @@ import java.util.concurrent.TimeUnit
  *   app standby, data saver, background restriction, a lockdown VPN
  * - `logcat`: this process's own logcat tail (apps may read their own
  *   logs), which includes the Python core's stderr tracebacks
+ * - `networkBlocked`: the default network's blocked status (true / false,
+ *   null = unknown); every change is also pushed to Dart as
+ *   `networkBlockedChanged(Boolean?)`, so error texts have the real signal
+ *   (a blocked UID usually fails DNS first, with no EACCES anywhere)
  * - `credentialLoad` / `credentialSave`: [UploadVault]
  *
  * Every probe is caught on its own: one failing field never drops the rest.
@@ -37,11 +41,17 @@ object DiagnosticsChannel {
     @Volatile private var defaultBlocked: Boolean? = null
     @Volatile private var callbackRegistered = false
 
+    /** The latest engine's channel: where blocked-status changes are pushed. */
+    @Volatile private var channel: MethodChannel? = null
+
     fun attach(messenger: BinaryMessenger, app: Context) {
+        val ch = MethodChannel(messenger, NAME)
+        channel = ch
         watchDefaultNetwork(app)
-        MethodChannel(messenger, NAME).setMethodCallHandler { call, result ->
+        ch.setMethodCallHandler { call, result ->
             val work: (() -> Any?)? = when (call.method) {
                 "info" -> { -> info(app) }
+                "networkBlocked" -> { -> defaultBlocked }
                 "snapshot" -> { -> snapshot(app) }
                 "logcat" -> { -> logcat((call.arguments as? Int) ?: 2000) }
                 "credentialLoad" -> { -> UploadVault.load(app) }
@@ -70,17 +80,23 @@ object DiagnosticsChannel {
             val cm = app.getSystemService(ConnectivityManager::class.java)
             cm.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
                 override fun onBlockedStatusChanged(network: Network, blocked: Boolean) {
-                    defaultBlocked = blocked
+                    publish(blocked)
                 }
 
                 override fun onLost(network: Network) {
-                    defaultBlocked = null
+                    publish(null)
                 }
             })
             callbackRegistered = true
         } catch (e: Exception) {
             // Missing ACCESS_NETWORK_STATE or a vendor quirk: the snapshot says so.
         }
+    }
+
+    /** Called on ConnectivityThread; channels may only be used on the main looper. */
+    private fun publish(blocked: Boolean?) {
+        defaultBlocked = blocked
+        mainThread.post { channel?.invokeMethod("networkBlockedChanged", blocked) }
     }
 
     private fun info(app: Context): Map<String, Any?> {

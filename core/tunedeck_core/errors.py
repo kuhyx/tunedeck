@@ -56,3 +56,13 @@ class Internal(CoreError):
     """Corrupt local state or another bug-shaped failure."""
 
     code = "internal"
+
+
+class YtdlpNetworkError(ExtractFailed, NetworkError):
+    """A yt-dlp failure the network caused (DNS, refused/reset, timeout, EACCES).
+
+    Reported as `network` like every other transport failure, and still an
+    ExtractFailed so the extraction fallbacks and latency logging catch it.
+    """
+
+    code = "network"

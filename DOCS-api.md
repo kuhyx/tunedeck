@@ -9,7 +9,9 @@ desktop over `POST /api/call {method, params}`. The Dart mirror is
 Every result is a JSON object. Failures are
 `{"error": {"code": <code>, "message": str}}` with code one of
 `youtube_unavailable`, `not_logged_in`, `network`, `extract_failed`,
-`bad_params`, `not_found`, `internal`.
+`bad_params`, `not_found`, `internal`. A yt-dlp failure the network caused
+(DNS, refused / reset, timeout, EACCES on connect) is `network`, like any
+other transport failure; an HTTP answer (403, 404) keeps its usual code.
 
 ## Shapes
 

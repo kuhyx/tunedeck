@@ -8,8 +8,8 @@ import 'package:flutter/material.dart';
 import 'package:tunedeck_backend/diagnostics.dart';
 
 /// URL, user and password of the log upload, "Test upload" and the latest
-/// upload status. The password is only ever written, never shown: it lives
-/// in the platform vault.
+/// upload status. The stored password is never read back (it lives in the
+/// platform vault); the eye only reveals what is being typed.
 class LogUploadTile extends StatefulWidget {
   /// Creates the tile.
   const new({this.diagnostics, super.key});
@@ -26,6 +26,7 @@ class _LogUploadTileState extends State<LogUploadTile> {
   final _user = TextEditingController(text: defaultUploadUser);
   final _password = TextEditingController();
   bool _hasPassword = false;
+  bool _showPassword = false;
   bool _busy = false;
   UploadStatus? _status;
   StreamSubscription<UploadStatus>? _statuses;
@@ -117,10 +118,19 @@ class _LogUploadTileState extends State<LogUploadTile> {
       ),
       TextField(
         controller: _password,
-        obscureText: true,
+        // Shown, it is a plain text field: no visiblePassword type, no
+        // autofill hint, suggestions left on (Android maps "off" to
+        // VISIBLE_PASSWORD). A password-mode IME drops `adb input text`.
+        obscureText: !_showPassword,
+        keyboardType: TextInputType.text,
         decoration: InputDecoration(
           labelText: 'Password',
           helperText: _hasPassword ? 'Stored; leave empty to keep it' : null,
+          suffixIcon: IconButton(
+            tooltip: _showPassword ? 'Hide password' : 'Show password',
+            icon: Icon(_showPassword ? Icons.visibility_off : Icons.visibility),
+            onPressed: () => setState(() => _showPassword = !_showPassword),
+          ),
         ),
       ),
       const SizedBox(height: AppSpacing.md),

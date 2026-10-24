@@ -6,7 +6,8 @@ import 'dart:convert';
 
 import 'package:tunedeck_backend/src/diag/error_signature.dart';
 import 'package:tunedeck_backend/src/diag/redact.dart';
-import 'package:tunedeck_backend/src/error_text.dart' show networkBlockedText;
+import 'package:tunedeck_backend/src/error_text.dart';
+import 'package:tunedeck_backend/src/network_blocked_state.dart';
 
 /// First line of every report: tells Claude what it is looking at.
 const String reportHeadline =
@@ -122,9 +123,18 @@ Report composeReport(ReportInput input, {int capBytes = reportCapBytes}) {
   String r(String s) => redact(s, secrets: input.secrets);
   final error = input.error;
   final raw = error == null ? '' : '$error';
-  final blocked = error != null && classifyError(raw) != null;
+  // The same rule as the UI text, plus the text-only match that also
+  // catches Dart's own SocketExceptions.
+  final blocked =
+      error != null && (isNetworkBlocked(error) || classifyError(raw) != null);
   final head = StringBuffer('$reportHeadline\n\n');
-  if (blocked) head.write('**Classification:** $networkBlockedText\n\n');
+  if (blocked || (error != null && isNetworkError(error))) {
+    final flag = NetworkBlockedState.blocked ?? 'unknown';
+    head.write(
+      '**Classification:** ${blocked ? networkBlockedText : 'No connection'} '
+      '(Android network blocked flag: $flag)\n\n',
+    );
+  }
   head
     ..write('## Error\n- where: ${input.where}\n')
     ..write(error == null ? '' : '- signature: ')
