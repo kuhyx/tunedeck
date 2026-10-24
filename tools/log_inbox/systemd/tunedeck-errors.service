@@ -1,5 +1,5 @@
 [Unit]
-Description=Desktop-notify new tunedeck error reports (never starts Claude)
+Description=File new tunedeck error reports as TODO-fix tasks in ~/src/tunedeck (never starts Claude)
 
 [Service]
 Type=oneshot

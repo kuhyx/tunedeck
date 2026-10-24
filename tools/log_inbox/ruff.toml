@@ -1,6 +1,4 @@
 extend = "../../core/pyproject.toml"
 
 [lint.per-file-ignores]
-# notify-send is called with a fixed argv; only title/body text varies.
-"log_inbox.py" = ["S603"]
 "tests/**" = ["S101", "D", "PLR2004", "ANN", "INP001", "E402", "I001"]

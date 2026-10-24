@@ -1,5 +1,5 @@
 [Unit]
-Description=Notify the moment the phone uploads a tunedeck error report
+Description=Watch for tunedeck error reports the phone uploads
 
 [Path]
 # dufs-cloud (WebDAV) writes the phone's PUTs here. PathChanged fires as a
