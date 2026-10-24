@@ -1,0 +1,14 @@
+[Unit]
+Description=Notify the moment the phone uploads a tunedeck error report
+
+[Path]
+# dufs-cloud (WebDAV) writes the phone's PUTs here. PathChanged fires as a
+# file is created and again as it is closed; the service waits out an upload
+# still in flight.
+PathChanged=%h/data/cloud/tunedeck-logs/errors
+MakeDirectory=yes
+DirectoryMode=0755
+Unit=tunedeck-errors.service
+
+[Install]
+WantedBy=paths.target

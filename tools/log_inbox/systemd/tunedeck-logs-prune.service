@@ -1,0 +1,8 @@
+[Unit]
+Description=Delete tunedeck logs and error reports older than 14 days
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 %h/.local/share/tunedeck-log-inbox/log_inbox.py prune
+Nice=19
+IOSchedulingClass=idle
