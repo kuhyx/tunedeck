@@ -93,6 +93,9 @@ def test_playlist_is_bounded(world: World) -> None:
     assert api.call("playlist", {"id": "LM", "limit": 0})["error"]["code"] == "bad_params"
 
 
+TRACKED_SONG = {"playbackTracking": {"videostatsPlaybackUrl": {"baseUrl": "https://s.example/p"}}}
+
+
 def test_library_writes(world: World) -> None:
     a = world.ytm.answers
     a["rate_song"] = None
@@ -100,7 +103,7 @@ def test_library_writes(world: World) -> None:
     a["add_playlist_items"] = {"status": "STATUS_SUCCEEDED"}
     a["get_playlist"] = {"id": "p", "tracks": [SONG, {"videoId": "v2"}]}
     a["remove_playlist_items"] = "STATUS_SUCCEEDED"
-    a["get_song"] = {"playbackTracking": {}}
+    a["get_song"] = TRACKED_SONG
     resp = requests.Response()
     resp.status_code = 204
     a["add_history_item"] = resp
@@ -121,12 +124,23 @@ def test_library_writes(world: World) -> None:
     assert api.call("add_history_item", {"video_id": "v1"}) == {}
 
 
+def test_history_skipped_without_tracking_url(world: World) -> None:
+    """get_song answers without playbackTracking for some videos (report 1b7963c1bee0)."""
+    a = world.ytm.answers
+    for song in ({}, {"playbackTracking": {}}, {"playbackTracking": {"videostatsPlaybackUrl": {}}}):
+        a["get_song"] = song
+        a["add_history_item"] = lambda song: song["playbackTracking"]["videostatsPlaybackUrl"]
+        world.configure()
+        assert api.call("add_history_item", {"video_id": "v1"}) == {}
+    assert ("add_history_item",) not in [c[:1] for c in world.ytm.calls]
+
+
 def test_library_write_failures(world: World) -> None:
     a = world.ytm.answers
     a["create_playlist"] = {"error": "x"}
     a["add_playlist_items"] = "STATUS_FAILED"
     a["get_playlist"] = {"id": "p", "tracks": [{"videoId": "v9"}]}
-    a["get_song"] = {}
+    a["get_song"] = TRACKED_SONG
     resp = requests.Response()
     resp.status_code = 500
     a["add_history_item"] = resp

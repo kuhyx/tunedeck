@@ -63,7 +63,7 @@ other transport failure; an HTTP answer (403, 404) keeps its usual code.
 | `create_playlist` | `{title, description?, privacy?: "PRIVATE"\|"UNLISTED"\|"PUBLIC"}` | `{id}` |
 | `add_playlist_items` | `{playlist_id, video_ids: [str]}` | `{}` |
 | `remove_playlist_items` | `{playlist_id, video_ids: [str]}` | `{}` (core resolves set_video_id) |
-| `add_history_item` | `{video_id}` | `{}` |
+| `add_history_item` | `{video_id}` | `{}` (also when YouTube gives no tracking URL: nothing to report) |
 | `radio` | `{video_id, playlist_id?}` | `{playlist_id, tracks: [Track]}` (YouTube Music "Start radio" from `video_id`, up to ~25 tracks; the seed and repeated ids are dropped; `playlist_id` is never null. More: call again with the queue's last track id and this `playlist_id`) |
 | `extract_audio` | `{video_id, mode?: "auto"\|"fast"\|"ytdlp"}` | `StreamInfo` |
 | `download_start` | `{source: "youtube", video_id}` or `{source: "rss", episode: Episode}` | `DownloadJob` |

@@ -204,9 +204,17 @@ def remove_playlist_items(core: Core, params: p.Params) -> JsonDict:
 
 
 def add_history_item(core: Core, params: p.Params) -> JsonDict:
-    """Report a play to YouTube history (get_song -> playbackTracking -> ping)."""
+    """Report a play to YouTube history (get_song -> playbackTracking -> ping).
+
+    Some videos come back without a tracking URL; YouTube offers no way to
+    record those plays, so they are skipped, not failed (ytmusicapi would
+    raise KeyError there).
+    """
     client = _authed(core)
     song = client.get_song(p.req_str(params, "video_id"))
+    stats = (song.get("playbackTracking") or {}).get("videostatsPlaybackUrl") or {}
+    if not stats.get("baseUrl"):
+        return {}
     response = client.add_history_item(song)
     if not HTTP_OK_MIN <= response.status_code < HTTP_OK_MAX:
         msg = f"history ping returned HTTP {response.status_code}"
