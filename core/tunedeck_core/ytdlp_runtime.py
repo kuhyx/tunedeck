@@ -6,6 +6,7 @@ yt-dlp is in no manifest (SPEC); the host fetches it. Tests pass a fake module.
 from __future__ import annotations
 
 import importlib
+import re
 import sys
 import zipimport
 from collections.abc import Callable, Mapping
@@ -46,9 +47,26 @@ class YtdlpConfig:
     logger: Any = None
 
 
+def _unwrap_percent_re() -> None:
+    """Undo yt-dlp's import-time urllib3 `_PERCENT_RE` wrapper before a re-import.
+
+    Each import wraps the current value; a wrapper around a wrapper loses
+    `.sub` (its `__getattr__` calls `__getattribute__`), breaking every request.
+    """
+    url_module = sys.modules.get("urllib3.util.url")
+    if url_module is None:
+        return
+    current = getattr(url_module, "_PERCENT_RE", None)
+    while current is not None and not isinstance(current, re.Pattern):
+        current = getattr(current, "re", None)
+    if current is not None:
+        url_module._PERCENT_RE = current  # type: ignore[attr-defined]  # noqa: SLF001
+
+
 def _purge_modules() -> None:
     for name in [m for m in sys.modules if m == "yt_dlp" or m.startswith("yt_dlp.")]:
         del sys.modules[name]
+    _unwrap_percent_re()
 
 
 def load_ytdlp(zipapp_path: str | None) -> ModuleType:
