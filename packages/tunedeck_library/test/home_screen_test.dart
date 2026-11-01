@@ -68,4 +68,50 @@ void main() {
     await pumpHome(tester, FlakyBackend(youtubeAvailable: false));
     expect(find.text('YouTube unavailable on this device'), findsOneWidget);
   });
+
+  testWidgets('a section chip swaps the grid', (tester) async {
+    await pumpHome(tester, _TwoSections());
+    expect(find.text('Cover song'), findsOneWidget);
+    await tester.pump(); // the cover's failed load falls back to the icon
+    expect(find.byIcon(Icons.music_note), findsOneWidget);
+    await tester.tap(find.text('Mix B'));
+    await tester.pumpAndSettle();
+    expect(find.text('Cover song'), findsNothing);
+    expect(find.text('Fake song 2'), findsOneWidget);
+  });
+
+  testWidgets('long-press opens the sheet with a heart', (tester) async {
+    int? index;
+    await pumpHome(tester, FlakyBackend(), onPlay: (_, i) => index = i);
+    expect(find.byType(LikeButton), findsNothing);
+    // The tile's ink overlay sits on top of its title: press the tile.
+    await tester.longPress(
+      find
+          .ancestor(of: find.text('Fake song 2'), matching: find.byType(Stack))
+          .first,
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(LikeButton), findsOneWidget);
+    await tester.tap(find.text('Play'));
+    await tester.pumpAndSettle();
+    expect(index, 1);
+  });
+}
+
+/// Two sections; the first track has a cover URL that fails to load.
+class _TwoSections extends FlakyBackend {
+  @override
+  Future<List<Section>> home() async => [
+    Section(
+      title: 'Mix A',
+      items: const [
+        Track(
+          videoId: 'cover-1',
+          title: 'Cover song',
+          thumbnail: 'https://cover.invalid/1.jpg',
+        ),
+      ],
+    ),
+    Section(title: 'Mix B', items: [tracks[1]]),
+  ];
 }

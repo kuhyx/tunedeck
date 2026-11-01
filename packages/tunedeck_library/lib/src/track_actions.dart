@@ -11,6 +11,7 @@ import 'package:tunedeck_library/src/add_to_playlist.dart';
 import 'package:tunedeck_library/src/artist_links.dart';
 import 'package:tunedeck_library/src/callbacks.dart';
 import 'package:tunedeck_library/src/feedback_text.dart';
+import 'package:tunedeck_library/src/like_button.dart';
 import 'package:tunedeck_library/src/queue_actions.dart';
 import 'package:tunedeck_library/src/track_downloader.dart';
 
@@ -48,7 +49,8 @@ Future<void> downloadWithFeedback(
 /// [onRemove] is offered only inside a playlist; the caller performs the
 /// actual removal. "Go to artist" / "Go to channel" need [onPlayTracks]
 /// (playback from the opened page) and a link on the track. The queue
-/// entries come from the app's [QueueActions], when there is one.
+/// entries come from the app's [QueueActions], when there is one. A tile with
+/// no heart of its own sets [showLike] to put one in the header.
 Future<void> showTrackActions(
   BuildContext context, {
   required Backend backend,
@@ -57,6 +59,7 @@ Future<void> showTrackActions(
   VoidCallback? onRemove,
   VoidCallback? onLogin,
   PlayTracks? onPlayTracks,
+  bool showLike = false,
 }) {
   final channel = track.channelId;
   final queue = QueueActions.maybeOf(context);
@@ -78,6 +81,9 @@ Future<void> showTrackActions(
               ListTile(
                 title: Text(track.title, maxLines: 1),
                 subtitle: Text(trackSubtitle(track), maxLines: 1),
+                trailing: showLike
+                    ? LikeButton(backend: backend, track: track)
+                    : null,
               ),
               ListTile(
                 leading: const Icon(Icons.play_arrow),

@@ -47,8 +47,14 @@ void main() {
     await queue.playNext(backend.tracks[2]);
     expect(order(), ['fake-1', 'fake-3', 'fake-2']);
 
-    // "Start radio" from a Home row's sheet replaces the queue.
-    await tester.tap(find.byTooltip('More').first);
+    // "Start radio" from a Home tile's sheet (long-press) replaces the queue.
+    final title = find.descendant(
+      of: find.byType(HomeScreen),
+      matching: find.text(backend.tracks[0].title),
+    );
+    await tester.longPress(
+      find.ancestor(of: title.first, matching: find.byType(Stack)).first,
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Start radio'));
     await tester.pumpAndSettle();
