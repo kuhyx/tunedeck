@@ -70,3 +70,6 @@ __pycache__/
 # TODO-fix-<signature>.md tasks. Kept as .md: the md-naming and file-length
 # gates skip git-ignored paths, so they never trip on these.
 /.error-reports/
+
+# FVM Version Cache
+.fvm/
