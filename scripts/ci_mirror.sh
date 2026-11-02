@@ -140,6 +140,68 @@ enforce_full_coverage() {
     fi
 }
 
+# Stage ledger: "<HEAD tree> <stage>" lines in $GIT_DIR/ci-mirror-stages.
+#
+# The whole mirror is minutes long and a Claude Code action may not exceed 60 s,
+# so each stage can run alone (`ci_mirror.sh --stage <name>`) and a full run
+# skips stages that already passed, in order, on the SAME committed tree. The
+# ledger is only trusted while tracked files match HEAD; a dirty tree neither
+# records nor skips. `--fresh` forgets the ledger, so the next full run starts
+# from `flutter clean` again.
+readonly STAGES=(clean pub-get analyze format test coverage apk)
+
+ledger_path() { echo "$(git rev-parse --git-dir)/ci-mirror-stages"; }
+
+tree_is_clean() { [[ -z "$(git status --porcelain --untracked-files=no)" ]]; }
+
+stage_done() {
+    tree_is_clean || return 1
+    local path
+    path="$(ledger_path)"
+    [[ -f "$path" ]] && grep -qxF "$(git rev-parse 'HEAD^{tree}') $1" "$path"
+}
+
+record_stage() {
+    tree_is_clean || return 0
+    echo "$(git rev-parse 'HEAD^{tree}') $1" >>"$(ledger_path)"
+}
+
+run_stage() {
+    case "$1" in
+        clean) flutter clean ;;
+        pub-get) flutter pub get ;;
+        analyze) flutter analyze --fatal-infos --fatal-warnings ;;
+        format) dart format --set-exit-if-changed lib/ test/ ;;
+        # One test process at a time: parallel loaders race for the Dart
+        # Development Service under load and abort the coverage collection.
+        test) flutter test --coverage --concurrency=1 ;;
+        coverage)
+            enforce_coverage_completeness
+            enforce_full_coverage
+            ;;
+        # No `--flavor`: this repo declares no product flavors, so the artefact
+        # is app-release.apk. CI runs the same line; a gate that builds
+        # differently is not a gate.
+        apk) flutter build apk --release ;;
+        *)
+            echo "error: unknown stage '$1' (stages: ${STAGES[*]})" >&2
+            exit 2
+            ;;
+    esac
+}
+
+# Runs one stage, then records it. Skips it when the ledger already has it.
+do_stage() {
+    local name="$1"
+    if stage_done "$name"; then
+        log "$name (already passed on this tree; skipped)"
+        return
+    fi
+    log "$name"
+    run_stage "$name"
+    record_stage "$name"
+}
+
 main() {
     cd "$REPO_DIR"
 
@@ -161,30 +223,24 @@ main() {
         return
     fi
 
-    log "flutter clean"
-    flutter clean
+    if [[ "${1:-}" == "--fresh" ]]; then
+        rm -f "$(ledger_path)"
+        shift
+    fi
 
-    log "flutter pub get"
-    flutter pub get
+    if [[ "${1:-}" == "--stage" ]]; then
+        [[ -n "${2:-}" ]] || {
+            echo "usage: ci_mirror.sh --stage <${STAGES[*]}>" >&2
+            exit 2
+        }
+        do_stage "$2"
+        return
+    fi
 
-    log "flutter analyze --fatal-infos --fatal-warnings"
-    flutter analyze --fatal-infos --fatal-warnings
-
-    log "dart format --set-exit-if-changed"
-    dart format --set-exit-if-changed lib/ test/
-
-    log "flutter test --coverage"
-    flutter test --coverage
-
-    log "coverage gate"
-    enforce_coverage_completeness
-    enforce_full_coverage
-
-    # No `--flavor`: this repo declares no product flavors, so the artefact is
-    # app-release.apk. CI runs the same line; a gate that builds differently is
-    # not a gate.
-    log "flutter build apk --release"
-    flutter build apk --release
+    local name
+    for name in "${STAGES[@]}"; do
+        do_stage "$name"
+    done
 
     echo "CI mirror passed."
 }
