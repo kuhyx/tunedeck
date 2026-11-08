@@ -34,4 +34,5 @@ newest yt-dlp `master` build. Remote: `github.com/kuhyx/tunedeck` (private).
 - latency: `scripts/latency_report.sh [-s serial]` (count/p50/p90 per source from
   the app's `latency.jsonl`; exit 1 when a target is missed) after
   `scripts/check_latency.sh cold|prefetched|download|local <ids>` drives plays
+- kotlin-check: `scripts/check_export_dir.sh` (JVM test of the slot-safe export dir)
 - web-check: `flutter build web && scripts/check_web_desktop.sh` (Xvfb only)

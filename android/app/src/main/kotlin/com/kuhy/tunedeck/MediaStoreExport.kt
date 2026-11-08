@@ -11,7 +11,8 @@ import org.json.JSONObject
 import java.io.File
 
 /**
- * Copies finished downloads into the shared `Music/tunedeck/` collection so
+ * Copies finished downloads into the shared `Music/tunedeck/` collection (a slot build: its own
+ * `Music/tunedeck-slotN/`, see [exportRelativeDir]) so
  * other players and file managers see them.
  *
  * Decision (DOCS-spec.md Findings): the app keeps playing and listing its
@@ -29,12 +30,14 @@ object MediaStoreExport {
     private const val PREFS = "mediastore_export"
     private const val KEY = "exported"
     private const val LEGACY_KEY = "paths" // path-only record from before re-export
-    const val RELATIVE_DIR = "Music/tunedeck/"
 
     private val MIME = mapOf(
         "m4a" to "audio/mp4", "mp3" to "audio/mpeg", "aac" to "audio/aac",
         "ogg" to "audio/ogg", "oga" to "audio/ogg", "opus" to "audio/ogg",
     )
+
+    /** Prod: `Music/tunedeck/`; a slot build: its own directory (see [exportRelativeDir]). */
+    private fun relativeDir(context: Context) = exportRelativeDir(context.packageName)
 
     private val collection: Uri
         get() = MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
@@ -86,7 +89,7 @@ object MediaStoreExport {
     /**
      * Deletes the rows [sync] exported for these private paths (already deleted
      * by the core) and returns the bytes that freed. Only ever the recorded row
-     * id, and only while it still sits in [RELATIVE_DIR] under the display name
+     * id, and only while it still sits in [relativeDir] under the display name
      * this app wrote (exports recorded before names were kept: a name
      * [isExportOf] that file). Never a query-wide delete; a legacy record
      * without a row id is left alone. Rows this install inserted are its own:
@@ -121,7 +124,7 @@ object MediaStoreExport {
     }
 
     /**
-     * Deletes [uri] if it is still ours, or returns 0: in [RELATIVE_DIR] and
+     * Deletes [uri] if it is still ours, or returns 0: in [relativeDir] and
      * named [name]; without a recorded name, a name [isExportOf] [file].
      * Returns the row's size when deleted.
      */
@@ -129,13 +132,13 @@ object MediaStoreExport {
         val resolver = context.contentResolver
         val dir = "${MediaStore.MediaColumns.RELATIVE_PATH}=?"
         val projection = arrayOf(MediaStore.MediaColumns.SIZE, MediaStore.MediaColumns.DISPLAY_NAME)
-        val (size, shown) = resolver.query(uri, projection, dir, arrayOf(RELATIVE_DIR), null)?.use { c ->
+        val (size, shown) = resolver.query(uri, projection, dir, arrayOf(relativeDir(context)), null)?.use { c ->
             if (c.moveToFirst()) c.getLong(0) to c.getString(1) else null
         } ?: return 0 // gone, or moved out of Music/tunedeck/ by the user
         val expected = name ?: shown?.takeIf { isExportOf(it, file.name) }
         if (expected == null || shown != expected) return 0 // renamed: not ours to delete
         val selection = "$dir AND ${MediaStore.MediaColumns.DISPLAY_NAME}=?"
-        return if (resolver.delete(uri, selection, arrayOf(RELATIVE_DIR, expected)) > 0) size else 0
+        return if (resolver.delete(uri, selection, arrayOf(relativeDir(context), expected)) > 0) size else 0
     }
 
     private fun displayName(item: JSONObject, file: File): String {
@@ -158,7 +161,7 @@ object MediaStoreExport {
     private fun findRow(context: Context, file: File, claimed: Set<String>): Uri? {
         val projection = arrayOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME)
         val selection = "${MediaStore.MediaColumns.RELATIVE_PATH}=?"
-        val cursor = context.contentResolver.query(collection, projection, selection, arrayOf(RELATIVE_DIR), null)
+        val cursor = context.contentResolver.query(collection, projection, selection, arrayOf(relativeDir(context)), null)
         cursor?.use { c ->
             while (c.moveToNext()) {
                 val name = c.getString(1) ?: continue
@@ -174,7 +177,7 @@ object MediaStoreExport {
         val values = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, name)
             put(MediaStore.MediaColumns.MIME_TYPE, MIME[file.extension.lowercase()] ?: "audio/mpeg")
-            put(MediaStore.MediaColumns.RELATIVE_PATH, RELATIVE_DIR)
+            put(MediaStore.MediaColumns.RELATIVE_PATH, relativeDir(context))
             // Hidden from queries until the bytes are complete.
             put(MediaStore.MediaColumns.IS_PENDING, 1)
         }

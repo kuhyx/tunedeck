@@ -19,7 +19,8 @@ Python core; Android hosts it with Chaquopy, desktop with a local wrapper.
   (`scripts/build_qjs_android.sh`, `jniLibs/<abi>/libqjs.so`) solves
   YouTube's JS challenges.
 - Downloads land app-private (what the app lists and plays, offline) and
-  are copied once into shared `Music/tunedeck/` via MediaStore (Android 10+).
+  are copied once into shared `Music/tunedeck/` via MediaStore (Android 10+). A phone-slot build (`com.kuhy.slotN`)
+  uses its own `Music/tunedeck-slotN/`, never prod's (`ExportDir.kt`).
 - Login cookies are kept AES-GCM encrypted under an Android Keystore key
   (`CookieVault.kt`); the core only holds them in memory.
 
