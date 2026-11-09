@@ -127,7 +127,7 @@ void main() {
     expect(find.textContaining('Could not save'), findsOneWidget);
   });
 
-  testWidgets('Downloads: the switch also tops a non-empty list', (
+  testWidgets('Downloads: the switch sits behind an app-bar button', (
     tester,
   ) async {
     final b = ScriptedBackend()
@@ -150,7 +150,9 @@ void main() {
         onPlayLocal: (_, _) {},
       ),
     );
-    final top = tester.getTopLeft(switchTile('Download everything I play'));
-    expect(top.dy, lessThan(tester.getTopLeft(find.text('A')).dy));
+    expect(switchTile('Download everything I play'), findsNothing);
+    await tester.tap(find.byIcon(Icons.download_for_offline_outlined));
+    await tester.pumpAndSettle();
+    expect(isOn(tester, 'Download everything I play'), isTrue);
   });
 }

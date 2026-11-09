@@ -19,6 +19,7 @@ export 'src/google_web_view.dart'
     show GoogleWebView, LoginWebViewBuilder, googleWebView, loginUserAgent;
 export 'src/home_screen.dart';
 export 'src/library_screen.dart';
+export 'src/library_tile.dart';
 export 'src/like_button.dart';
 export 'src/liked_songs_screen.dart';
 export 'src/listing_view.dart';

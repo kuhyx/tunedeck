@@ -49,8 +49,10 @@ void main() {
   );
 
   List<String> shown(WidgetTester tester) => [
-    for (final row in tester.widgetList<DownloadRow>(find.byType(DownloadRow)))
-      row.track.title,
+    for (final tile in tester.widgetList<DownloadTile>(
+      find.byType(DownloadTile),
+    ))
+      tile.track.title,
   ];
 
   Future<void> sortBy(WidgetTester tester, String label) async {
@@ -60,19 +62,40 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// Selects [title] alone and opens its details sheet.
+  Future<void> details(WidgetTester tester, String title) async {
+    await tester.longPress(find.text(title));
+    await tester.pump();
+    await tester.tap(find.byIcon(Icons.info_outline));
+    await tester.pumpAndSettle();
+  }
+
+  final sheetDelete = find.descendant(
+    of: find.byType(BottomSheet),
+    matching: find.byIcon(Icons.delete_outline),
+  );
+
   Future<void> search(WidgetTester tester, String text) async {
     await tester.enterText(find.byType(TextField), text);
     await tester.pump();
   }
 
-  testWidgets('newest first, size on each row, footer totals', (tester) async {
+  testWidgets('newest first, size in the details, footer totals', (
+    tester,
+  ) async {
     await pumpScreen(tester, screen());
     expect(shown(tester), ['Clip', 'Talk', 'Song']);
-    expect(find.textContaining('80.0 MB'), findsOneWidget);
     expect(find.text('3 files · 385 MB'), findsOneWidget);
     await tester.tap(find.text('Talk'));
     expect(plays.single.$1.map((t) => t.title), ['Clip', 'Talk', 'Song']);
     expect(plays.single.$2, 1);
+    expect(find.textContaining('80.0 MB'), findsNothing);
+    await details(tester, 'Clip');
+    final meta = find.descendant(
+      of: find.byType(BottomSheet),
+      matching: find.textContaining('80.0 MB'),
+    );
+    expect(meta, findsOneWidget);
   });
 
   testWidgets('sort by size, then flip the direction', (tester) async {
@@ -151,19 +174,20 @@ void main() {
     expect(find.text('1 selected'), findsNothing);
   });
 
-  testWidgets('row delete asks first; cancel keeps the file', (tester) async {
+  testWidgets('details delete asks first; cancel keeps the file', (
+    tester,
+  ) async {
     await pumpScreen(tester, screen());
-    final rowDelete = find.descendant(
-      of: find.widgetWithText(DownloadRow, 'Song'),
-      matching: find.byTooltip('Delete'),
-    );
-    await tester.tap(rowDelete);
+    await details(tester, 'Song');
+    await tester.tap(sheetDelete);
     await tester.pumpAndSettle();
     expect(find.text('Delete 1 file?'), findsOneWidget);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(b.deleteCalls, isEmpty);
-    await tester.tap(rowDelete);
+    await tester.tap(find.byIcon(Icons.info_outline));
+    await tester.pumpAndSettle();
+    await tester.tap(sheetDelete);
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(TextButton, 'Delete'));
     await tester.pumpAndSettle();

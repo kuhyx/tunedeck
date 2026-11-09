@@ -1,4 +1,4 @@
-/// The podcast subscriptions list.
+/// The podcast subscriptions, as a one-screen grid of feed covers.
 library;
 
 import 'dart:async';
@@ -8,8 +8,10 @@ import 'package:flutter/material.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
 import 'package:tunedeck_local/src/add_feed_sheet.dart';
 import 'package:tunedeck_local/src/common.dart';
+import 'package:tunedeck_local/src/cover_tile.dart';
 import 'package:tunedeck_local/src/downloads_controller.dart';
 import 'package:tunedeck_local/src/feed_screen.dart';
+import 'package:tunedeck_local/src/feed_tile.dart';
 
 /// Subscribed feeds; pull-to-refresh (or the toolbar button) refetches every
 /// feed's episodes.
@@ -109,43 +111,52 @@ class _PodcastsScreenState extends State<PodcastsScreen> {
       title: const Text('Podcasts'),
       actions: [
         IconButton(
+          tooltip: 'Add podcast',
+          icon: const Icon(Icons.add),
+          onPressed: () => unawaited(_add()),
+        ),
+        IconButton(
           tooltip: 'Refresh all feeds',
           icon: const Icon(Icons.refresh),
           onPressed: () => unawaited(_refreshAll()),
         ),
       ],
     ),
-    floatingActionButton: FloatingActionButton.extended(
-      onPressed: () => unawaited(_add()),
-      icon: const Icon(Icons.add),
-      label: const Text('Add podcast'),
-    ),
     body: AsyncBody<List<Feed>>(
       future: _subs,
       onRetry: _reload,
       where: 'podcasts',
-      builder: (context, feeds) => RefreshIndicator(
+      builder: (context, feeds) => fitRefresh(
         onRefresh: _refreshAll,
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.only(bottom: AppSpacing.xxl * 2),
-          children: [
-            if (feeds.isEmpty)
-              const EmptyState(
+        child: feeds.isEmpty
+            ? const EmptyState(
                 icon: Icons.podcasts,
                 title: 'No podcasts yet',
                 message: 'Add one by RSS URL or search the directory.',
-              ),
-            for (final f in feeds)
-              ListTile(
-                leading: FeedArtwork(url: f.artwork),
-                title: Text(f.title),
-                subtitle: f.author == null ? null : Text(f.author!),
-                onTap: () => unawaited(_open(f)),
-              ),
-          ],
-        ),
+              )
+            : _grid(context, feeds),
       ),
     ),
   );
+
+  Widget _grid(BuildContext context, List<Feed> feeds) {
+    final label = coverLabelHeight(context);
+    return FitGrid(
+      itemCount: feeds.length,
+      labelHeight: label,
+      minSquare: 0.8,
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        AppSpacing.sm,
+        AppSpacing.md,
+        0,
+      ),
+      itemBuilder: (context, i) => FeedTile(
+        key: ValueKey(feeds[i].url),
+        feed: feeds[i],
+        labelHeight: label,
+        onOpen: () => unawaited(_open(feeds[i])),
+      ),
+    );
+  }
 }

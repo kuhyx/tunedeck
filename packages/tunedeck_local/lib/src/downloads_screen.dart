@@ -8,19 +8,19 @@ import 'package:flutter/material.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
 import 'package:tunedeck_local/src/common.dart';
 import 'package:tunedeck_local/src/delete_downloads.dart';
-import 'package:tunedeck_local/src/download_job_tile.dart';
-import 'package:tunedeck_local/src/download_row.dart';
+import 'package:tunedeck_local/src/download_tile.dart';
 import 'package:tunedeck_local/src/downloads_controller.dart';
 import 'package:tunedeck_local/src/downloads_footer.dart';
+import 'package:tunedeck_local/src/downloads_jobs.dart';
 import 'package:tunedeck_local/src/downloads_query.dart';
 import 'package:tunedeck_local/src/downloads_toolbar.dart';
 import 'package:tunedeck_local/src/downloads_view.dart';
 import 'package:tunedeck_local/src/settings_controller.dart';
 import 'package:tunedeck_local/src/sponsor_settings.dart';
 
-/// This session's jobs (progress, or error + retry), then finished files
-/// by kind chips and query, sorted, sizes + count footer (view saved in core).
-/// Tap plays the shown list from there; long-press selects (bulk delete).
+/// Finished files as one screen of tiles, by kind chips and query, sorted,
+/// sizes + count footer (view saved in core); this session's jobs behind a
+/// chip. Tap plays the shown list from there; long-press selects.
 class DownloadsScreen extends StatefulWidget {
   /// Creates the screen.
   const new({
@@ -143,64 +143,64 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
     }
   }
 
-  Widget _row(List<LocalTrack> shown, int i) {
+  Widget _tile(List<LocalTrack> shown, int i) {
     final t = shown[i];
-    return DownloadRow(
+    return DownloadTile(
+      key: ValueKey(t.path),
       track: t,
-      selecting: _selecting,
       selected: _selected.contains(t.path),
       badge: widget.trackBadge?.call(t),
       onTap: _selecting ? () => _toggle(t) : () => widget.onPlayLocal(shown, i),
       onLongPress: () => _toggle(t),
-      onDelete: () => unawaited(_delete([t])),
     );
   }
 
-  /// Selection bar (shown files only count) above the still-usable toolbar.
-  Widget _top(List<LocalTrack> shown, List<String> errors) {
+  /// The toolbar; while selecting, the selection bar covers it at the same
+  /// height so the grid below never moves.
+  Widget _top(List<LocalTrack> shown, List<String> errors, bool jobs) {
     final toolbar = DownloadsToolbar(
       controller: _query,
       view: _view,
       errors: errors,
       onChanged: _setView,
+      leading: jobs ? JobsChip(downloads: widget.downloads) : null,
     );
     if (!_selecting) return toolbar;
     final picked = [
       for (final t in shown)
         if (_selected.contains(t.path)) t,
     ];
-    return Column(
-      children: [
-        SelectionBar(
-          count: picked.length,
-          bytes: totalBytes(picked),
-          onClose: _endSelection,
-          onSelectAll: () =>
-              setState(() => _selected.addAll(shown.map((t) => t.path))),
-          onDelete: picked.isEmpty ? null : () => unawaited(_delete(picked)),
-        ),
-        toolbar,
-      ],
+    final bar = SelectionBar(
+      count: picked.length,
+      bytes: totalBytes(picked),
+      onClose: _endSelection,
+      onSelectAll: () =>
+          setState(() => _selected.addAll(shown.map((t) => t.path))),
+      onDelete: picked.isEmpty ? null : () => unawaited(_delete(picked)),
+      onDetails: picked.length != 1
+          ? null
+          : () => showDownloadDetails(
+              context,
+              picked.single,
+              onDelete: () => unawaited(_delete(picked)),
+            ),
     );
+    return SelectionBar.over(toolbar, bar);
   }
 
   Widget _list(List<LocalTrack> files) {
-    final jobs = [
-      for (final e in widget.downloads.jobs)
-        if (e.job.state != JobState.done) e,
-    ];
+    final jobs = widget.downloads.jobs.any((e) => e.job.state != JobState.done);
     final settings = widget.settings;
-    final auto = settings == null ? null : AutoDownloadTile(settings: settings);
-    if (jobs.isEmpty && files.isEmpty) {
+    if (!jobs && files.isEmpty) {
       const empty = EmptyState(
         icon: Icons.download_done,
         title: 'No downloads yet',
         message: 'Downloaded songs and episodes play offline from here.',
       );
-      if (auto == null) return empty;
+      if (settings == null) return empty;
       return Column(
         children: [
-          auto,
+          AutoDownloadTile(settings: settings),
           const Expanded(child: empty),
         ],
       );
@@ -209,19 +209,15 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
     final shown = applyView(files, _view, query);
     return Column(
       children: [
-        _top(shown, query.errors),
+        _top(shown, query.errors, jobs),
         Expanded(
-          child: ListView(
-            children: [
-              ?auto,
-              if (jobs.isNotEmpty) const SectionHeader('In progress'),
-              for (final e in jobs)
-                DownloadJobTile(entry: e, downloads: widget.downloads),
-              if (shown.isEmpty && files.isNotEmpty)
-                const ListTile(title: Text('No downloads match')),
-              for (var i = 0; i < shown.length; i++) _row(shown, i),
-            ],
-          ),
+          child: shown.isEmpty && files.isNotEmpty
+              ? const ListTile(title: Text('No downloads match'))
+              : DownloadsGrid(
+                  key: ValueKey(_view.toJson().toString()),
+                  count: shown.length,
+                  tile: (i) => _tile(shown, i),
+                ),
         ),
         DownloadsFooter(count: shown.length, bytes: totalBytes(shown)),
       ],
@@ -233,6 +229,8 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
     appBar: AppBar(
       title: const Text('Downloads'),
       actions: [
+        if (widget.settings case final settings?)
+          AutoDownloadAction(settings: settings),
         IconButton(
           tooltip: 'Refresh downloads',
           icon: const Icon(Icons.refresh),

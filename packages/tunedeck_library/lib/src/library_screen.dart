@@ -1,14 +1,18 @@
 /// Library: Liked songs entry plus the user's playlists.
 library;
 
+import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
 import 'package:tunedeck_library/src/async_loader.dart';
 import 'package:tunedeck_library/src/callbacks.dart';
+import 'package:tunedeck_library/src/home_tile.dart';
+import 'package:tunedeck_library/src/library_tile.dart';
 import 'package:tunedeck_library/src/liked_songs_screen.dart';
 import 'package:tunedeck_library/src/playlist_screen.dart';
 
-/// Lists `backend.libraryPlaylists()`; rows open [PlaylistScreen].
+/// `backend.libraryPlaylists()` as one screen of covers; tiles open
+/// [PlaylistScreen].
 class LibraryScreen extends StatelessWidget {
   /// Creates the screen.
   const new({
@@ -42,41 +46,74 @@ class LibraryScreen extends StatelessWidget {
       emptyMessage: '',
       builder: (ctx, playlists, _, reload) => RefreshIndicator(
         onRefresh: reload,
-        child: ListView(
-          children: [
-            ListTile(
-              leading: const Icon(Icons.favorite),
-              title: const Text('Liked songs'),
-              onTap: () => _open(
-                ctx,
-                LikedSongsScreen(
-                  backend: backend,
-                  onPlayTracks: onPlayTracks,
-                  onLogin: onLogin,
-                ),
-              ),
+        child: LayoutBuilder(
+          builder: (ctx, box) => SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            child: SizedBox(
+              height: box.maxHeight,
+              child: _grid(ctx, playlists),
             ),
-            if (playlists.isEmpty)
-              const ListTile(title: Text('No playlists yet')),
-            for (final p in playlists)
-              ListTile(
-                leading: const Icon(Icons.queue_music),
-                title: Text(p.title),
-                subtitle: p.count == null ? null : Text('${p.count} tracks'),
-                onTap: () => _open(
-                  ctx,
-                  PlaylistScreen(
-                    backend: backend,
-                    playlistId: p.id,
-                    title: p.title,
-                    onPlayTracks: onPlayTracks,
-                    onLogin: onLogin,
-                  ),
-                ),
-              ),
-          ],
+          ),
         ),
       ),
     ),
   );
+
+  Widget _grid(BuildContext context, List<Playlist> playlists) {
+    final label = homeLabelHeight(context);
+    final tiles = [
+      LibraryTile(
+        key: const ValueKey('liked'),
+        title: 'Liked songs',
+        icon: Icons.favorite,
+        labelHeight: label,
+        onOpen: () => _open(
+          context,
+          LikedSongsScreen(
+            backend: backend,
+            onPlayTracks: onPlayTracks,
+            onLogin: onLogin,
+          ),
+        ),
+      ),
+      for (final p in playlists)
+        LibraryTile(
+          key: ValueKey(p.id),
+          title: p.title,
+          icon: Icons.queue_music,
+          thumbnail: p.thumbnail,
+          count: p.count,
+          labelHeight: label,
+          onOpen: () => _open(
+            context,
+            PlaylistScreen(
+              backend: backend,
+              playlistId: p.id,
+              title: p.title,
+              onPlayTracks: onPlayTracks,
+              onLogin: onLogin,
+            ),
+          ),
+        ),
+    ];
+    return Column(
+      children: [
+        if (playlists.isEmpty) const ListTile(title: Text('No playlists yet')),
+        Expanded(
+          child: FitGrid(
+            itemCount: tiles.length,
+            labelHeight: label,
+            minSquare: 0.8,
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.md,
+              AppSpacing.sm,
+              AppSpacing.md,
+              0,
+            ),
+            itemBuilder: (_, i) => tiles[i],
+          ),
+        ),
+      ],
+    );
+  }
 }

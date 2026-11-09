@@ -83,7 +83,7 @@ void main() {
 
   testWidgets('add sheet subscribes by URL and reloads', (tester) async {
     await pumpScreen(tester, screen());
-    await tester.tap(find.text('Add podcast'));
+    await tester.tap(find.byTooltip('Add podcast'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'https://n.example/rss');
     await tester.testTextInput.receiveAction(TextInputAction.done);

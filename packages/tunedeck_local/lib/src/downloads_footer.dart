@@ -47,8 +47,24 @@ class SelectionBar extends StatelessWidget {
     required this.onClose,
     required this.onSelectAll,
     required this.onDelete,
+    this.onDetails,
     super.key,
   });
+
+  /// [bar] drawn over [below] at its size, so nothing under them moves.
+  static Widget over(Widget below, Widget bar) => Stack(
+    children: [
+      below,
+      Positioned.fill(
+        child: Builder(
+          builder: (context) => Material(
+            color: Theme.of(context).colorScheme.surface,
+            child: Align(alignment: Alignment.topCenter, child: bar),
+          ),
+        ),
+      ),
+    ],
+  );
 
   /// Selected files among those shown.
   final int count;
@@ -65,6 +81,9 @@ class SelectionBar extends StatelessWidget {
   /// Deletes the selection; null (disabled) when nothing is selected.
   final VoidCallback? onDelete;
 
+  /// Shows the one selected file's details; null hides the button.
+  final VoidCallback? onDetails;
+
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
@@ -75,10 +94,22 @@ class SelectionBar extends StatelessWidget {
           icon: const Icon(Icons.close),
           onPressed: onClose,
         ),
-        Text('$count selected'),
+        Flexible(
+          child: Text('$count selected', overflow: TextOverflow.ellipsis),
+        ),
         const SizedBox(width: AppSpacing.sm),
-        Text(formatBytes(bytes), style: Theme.of(context).textTheme.bodySmall),
-        const Spacer(),
+        Expanded(
+          child: Text(
+            formatBytes(bytes),
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ),
+        if (onDetails != null)
+          IconButton(
+            icon: const Icon(Icons.info_outline, semanticLabel: 'Details'),
+            onPressed: onDetails,
+          ),
         IconButton(
           tooltip: 'Select all shown',
           icon: const Icon(Icons.select_all),

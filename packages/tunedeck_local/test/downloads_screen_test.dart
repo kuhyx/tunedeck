@@ -41,6 +41,13 @@ void main() {
     onPlayLocal: (q, i) => plays.add((q, i)),
   );
 
+  /// Taps the in-progress chip and lets its sheet slide in.
+  Future<void> openJobs(WidgetTester tester) async {
+    await tester.tap(find.byKey(const ValueKey('downloads-jobs')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+  }
+
   testWidgets('empty state when nothing is downloaded', (tester) async {
     await pumpScreen(tester, screen());
     expect(find.byType(EmptyState), findsOneWidget);
@@ -50,10 +57,15 @@ void main() {
     b.files.addAll([song, pod, song2]);
     await pumpScreen(tester, screen());
     // No dates from this (old) core: unknowns sort last, ties by title.
-    expect(find.text('Band · 3:20'), findsOneWidget);
     await tester.tap(find.text('Tune'));
     expect(plays.single.$1.map((t) => t.title), ['Song', 'Talk', 'Tune']);
     expect(plays.single.$2, 2);
+    expect(find.text('Band · 3:20'), findsNothing);
+    await tester.longPress(find.text('Song'));
+    await tester.pump();
+    await tester.tap(find.byIcon(Icons.info_outline));
+    await tester.pumpAndSettle();
+    expect(find.text('Band · 3:20'), findsOneWidget);
   });
 
   testWidgets('progress bar updates, then the file list reloads', (
@@ -62,6 +74,7 @@ void main() {
     await pumpScreen(tester, screen());
     await c.startEpisode(ep1);
     await tester.pump();
+    await openJobs(tester);
     final bar = find.byType(LinearProgressIndicator);
     expect(tester.widget<LinearProgressIndicator>(bar).value, isNull);
     await tester.pump(tick);
@@ -80,6 +93,8 @@ void main() {
     await pumpScreen(tester, screen());
     await c.startTrack('v', title: 'Clip');
     await tester.pump(tick);
+    expect(find.text('HTTP 403'), findsNothing);
+    await openJobs(tester);
     expect(find.text('HTTP 403'), findsOneWidget);
     b.script = [running(0.5)];
     await tester.tap(find.byTooltip('Retry download'));

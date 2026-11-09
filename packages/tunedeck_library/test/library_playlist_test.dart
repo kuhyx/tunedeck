@@ -44,7 +44,14 @@ void main() {
     testWidgets('lists playlists and opens one', (tester) async {
       await pumpLibrary(tester, FlakyBackend());
       expect(find.text('Fake playlist'), findsOneWidget);
-      expect(find.text('2 tracks'), findsOneWidget);
+      await tester.longPress(find.text('Fake playlist'), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(of: find.byType(BottomSheet), matching: find.text('2')),
+        findsOneWidget,
+      );
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Fake playlist'));
       await settle(tester);
       expect(find.text('Fake song 3'), findsOneWidget);
