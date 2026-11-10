@@ -11,7 +11,7 @@
 #   * the 100% line-coverage gate, which is this repo's hard bar;
 #   * the completeness gate that keeps it honest, since a lib/ file no test
 #     imports is missing from lcov.info entirely rather than reported at 0%;
-#   * `flutter build apk --release`, the shipping artefact. No product
+#   * the release APK build (staged, warm gradle daemon), the shipping artefact. No product
 #     flavors, so the artefact is app-release.apk. The web build is not built
 #     here yet: desktop (web in a Chrome --app window) is a later phase.
 # ============================================================================
@@ -148,7 +148,8 @@ enforce_full_coverage() {
 # ledger is only trusted while tracked files match HEAD; a dirty tree neither
 # records nor skips. `--fresh` forgets the ledger, so the next full run starts
 # from `flutter clean` again.
-readonly STAGES=(clean pub-get analyze format test coverage apk)
+readonly APK_STAGE_HELPER="${CI_APK_STAGE:-$HOME/.claude/scripts/ci_apk_stage.sh}"
+readonly STAGES=(clean pub-get analyze format test coverage apk-prep apk-dart apk-kotlin apk-assemble)
 
 ledger_path() { echo "$(git rev-parse --git-dir)/ci-mirror-stages"; }
 
@@ -179,10 +180,11 @@ run_stage() {
             enforce_coverage_completeness
             enforce_full_coverage
             ;;
-        # No `--flavor`: this repo declares no product flavors, so the artefact
-        # is app-release.apk. CI runs the same line; a gate that builds
-        # differently is not a gate.
-        apk) flutter build apk --release ;;
+        # The release APK, split so each stage fits the 60 s action cap and
+        # reuses the warm gradle daemon (ci_apk_stage.sh). No `--flavor`: this
+        # repo declares no product flavors. One ABI (arm64) locally; CI builds
+        # the fat `flutter build apk --release` itself.
+        apk-prep | apk-dart | apk-kotlin | apk-assemble) "$APK_STAGE_HELPER" "$REPO_DIR" "${1#apk-}" ;;
         *)
             echo "error: unknown stage '$1' (stages: ${STAGES[*]})" >&2
             exit 2
