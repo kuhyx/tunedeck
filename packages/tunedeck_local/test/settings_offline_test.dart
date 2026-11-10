@@ -46,13 +46,13 @@ void main() {
     b.failing = {'authStatus'};
     await pumpScreen(tester, screen());
     expect(find.textContaining('ParallelWaitError'), findsNothing);
-    expect(find.text('YouTube: available'), findsOneWidget);
+    expect(find.bySemanticsLabel('YouTube: available'), findsOneWidget);
     expect(find.text('2026.10.10.211620'), findsOneWidget);
-    expect(find.text('Re-check downloads'), findsOneWidget);
+    expect(find.bySemanticsLabel('Re-check downloads'), findsOneWidget);
     // The account section fails in place, with the actionable text.
-    expect(find.text('YouTube Music account'), findsOneWidget);
+    expect(find.bySemanticsLabel('YouTube Music account'), findsOneWidget);
     expect(find.text(networkBlockedText), findsOneWidget);
-    await tester.tap(find.text('Update yt-dlp (master)'));
+    await tester.tap(find.bySemanticsLabel('Update yt-dlp (master)'));
     await tester.pump();
     expect(find.text('Updated to 2026.10.15.000000'), findsOneWidget);
   });
@@ -61,10 +61,10 @@ void main() {
     b.failing = {'authStatus'};
     await pumpScreen(tester, screen());
     b.failing = {};
-    await tester.tap(find.widgetWithText(TextButton, 'Retry'));
+    await tester.tap(find.bySemanticsLabel('Retry'));
     await tester.pump();
     await tester.pump();
-    expect(find.text('Logged in as Fake'), findsOneWidget);
+    expect(find.text('Fake'), findsOneWidget);
     expect(find.text(networkBlockedText), findsNothing);
   });
 
@@ -72,8 +72,8 @@ void main() {
     b.failing = {'ytdlpVersion'};
     await pumpScreen(tester, screen());
     expect(find.text(networkBlockedText), findsOneWidget);
-    expect(find.text('Logged in as Fake'), findsOneWidget);
-    await tester.tap(find.text('Update yt-dlp (master)'));
+    expect(find.text('Fake'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Update yt-dlp (master)'));
     await tester.pump();
     expect(find.text('2026.10.15.000000'), findsOneWidget);
   });
@@ -84,12 +84,12 @@ void main() {
     b.failing = {'capabilities'};
     await pumpScreen(tester, screen());
     expect(find.text(networkBlockedText), findsOneWidget);
-    expect(find.text('Update yt-dlp (master)'), findsOneWidget);
+    expect(find.bySemanticsLabel('Update yt-dlp (master)'), findsOneWidget);
     b.failing = {};
-    await tester.tap(find.widgetWithText(TextButton, 'Retry'));
+    await tester.tap(find.bySemanticsLabel('Retry'));
     await tester.pump();
     await tester.pump();
-    expect(find.text('YouTube: available'), findsOneWidget);
+    expect(find.bySemanticsLabel('YouTube: available'), findsOneWidget);
   });
 
   testWidgets('resume reloads a failed account, once per resume', (
@@ -108,7 +108,7 @@ void main() {
     resumeApp(tester);
     await tester.pump();
     await tester.pump();
-    expect(find.text('Logged in as Fake'), findsOneWidget);
+    expect(find.text('Fake'), findsOneWidget);
   });
 
   testWidgets('a network-failed update is retried on the next resume', (
@@ -117,7 +117,7 @@ void main() {
     keepResumed(tester);
     b.updateFails = true;
     await pumpScreen(tester, screen());
-    await tester.tap(find.text('Update yt-dlp (master)'));
+    await tester.tap(find.bySemanticsLabel('Update yt-dlp (master)'));
     await tester.pump();
     expect(find.text('Update failed: $networkBlockedText'), findsOneWidget);
     expect(b.updates, 1);
@@ -149,13 +149,13 @@ void main() {
         ],
       ),
     );
-    await tester.tap(find.text('Update yt-dlp (master)'));
+    await tester.tap(find.bySemanticsLabel('Update yt-dlp (master)'));
     // Let the ink splash end: while it runs it keeps the row alive anyway.
     await tester.pump(const Duration(seconds: 2));
     await tester.scrollUntilVisible(find.text('diag-29'), 300);
     await tester.pump(const Duration(seconds: 2));
     expect(
-      tester.getRect(find.text('Update yt-dlp (master)')).bottom,
+      tester.getRect(find.bySemanticsLabel('Update yt-dlp (master)')).bottom,
       lessThan(0),
       reason: 'the section is scrolled out of view',
     );
@@ -170,11 +170,11 @@ void main() {
       screen(extraTiles: const [ListTile(title: Text('diag-tile'))]),
     );
     await tester.scrollUntilVisible(find.text('diag-tile'), 200);
-    expect(find.text('Diagnostics'), findsOneWidget);
+    expect(find.bySemanticsLabel('Diagnostics'), findsOneWidget);
   });
 
   testWidgets('no extra tiles, no Diagnostics header', (tester) async {
     await pumpScreen(tester, screen());
-    expect(find.text('Diagnostics'), findsNothing);
+    expect(find.bySemanticsLabel('Diagnostics'), findsNothing);
   });
 }

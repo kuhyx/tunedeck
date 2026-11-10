@@ -22,7 +22,18 @@ void main() {
     return s;
   }
 
-  Finder switchTile(String title) => find.widgetWithText(SwitchListTile, title);
+  // A switch row by its category word (content) or, for the icon-only rows,
+  // by the icon's spoken label.
+  Finder switchTile(String title) => find.ancestor(
+    of: find.byWidgetPredicate(
+      (w) =>
+          (w is Text && w.data == title) ||
+          (w is Icon && w.semanticLabel == title),
+    ),
+    matching: find.byType(SwitchListTile),
+  );
+
+  const master = 'Skip sponsored segments, via SponsorBlock';
 
   bool isOn(WidgetTester t, String title) =>
       t.widget<SwitchListTile>(switchTile(title)).value;
@@ -36,7 +47,7 @@ void main() {
       tester,
       SettingsScreen(backend: b, settings: s, onLogin: () async {}),
     );
-    expect(find.text('SponsorBlock'), findsOneWidget);
+    expect(switchTile(master), findsOneWidget);
     for (final c in SponsorCategory.values) {
       expect(isOn(tester, c.label), isTrue, reason: c.wire);
     }
@@ -46,9 +57,9 @@ void main() {
     await tester.pump();
     expect((await b.settings()).categoryOn(SponsorCategory.intro), isFalse);
     expect(isOn(tester, 'Intro'), isFalse);
-    await tester.ensureVisible(switchTile('Skip sponsored segments'));
+    await tester.ensureVisible(switchTile(master));
     await tester.pump();
-    await tester.tap(switchTile('Skip sponsored segments'));
+    await tester.tap(switchTile(master));
     await tester.pump();
     expect((await b.settings()).sponsorblock, isFalse);
     final intro = tester.widget<SwitchListTile>(switchTile('Outro'));
@@ -80,7 +91,7 @@ void main() {
       tester,
       SettingsScreen(backend: b, settings: s, onLogin: () async {}),
     );
-    expect(find.text('SponsorBlock'), findsNothing);
+    expect(switchTile(master), findsNothing);
   });
 
   testWidgets('Downloads: "Download everything I play" switch on top', (
@@ -100,7 +111,7 @@ void main() {
       ),
     );
     expect(isOn(tester, 'Download everything I play'), isTrue);
-    expect(find.byType(EmptyState), findsOneWidget);
+    expect(find.byType(EmptyIcon), findsOneWidget);
     await tester.tap(switchTile('Download everything I play'));
     await tester.pump();
     expect((await b.settings()).autoDownload, isFalse);

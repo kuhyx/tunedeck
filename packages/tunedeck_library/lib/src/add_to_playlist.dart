@@ -88,8 +88,10 @@ class _AddToPlaylistSheet extends StatelessWidget {
         children: [
           const SectionHeader('Add to playlist'),
           ListTile(
-            leading: const Icon(Icons.add),
-            title: const Text('New playlist'),
+            leading: const Icon(
+              Icons.playlist_add,
+              semanticLabel: 'New playlist',
+            ),
             onTap: () => _createAndAdd(context),
           ),
           Flexible(
@@ -98,8 +100,7 @@ class _AddToPlaylistSheet extends StatelessWidget {
               onLogin: onLogin,
               isEmpty: (l) => l.isEmpty,
               emptyIcon: Icons.queue_music,
-              emptyTitle: 'No playlists yet',
-              emptyMessage: 'Create one with "New playlist".',
+              emptyLabel: 'No playlists yet',
               builder: (ctx, playlists, _, _) => ListView(
                 shrinkWrap: true,
                 children: [
@@ -148,21 +149,23 @@ class _NewPlaylistDialogState extends State<_NewPlaylistDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('New playlist'),
+    icon: const Icon(Icons.playlist_add, semanticLabel: 'New playlist'),
     content: TextField(
       controller: _controller,
       autofocus: true,
-      decoration: const InputDecoration(labelText: 'Title'),
+      decoration: const InputDecoration(
+        prefixIcon: Icon(Icons.title, semanticLabel: 'Title'),
+      ),
       onSubmitted: (v) => Navigator.of(context).pop(v),
     ),
     actions: [
-      TextButton(
+      IconButton(
         onPressed: () => Navigator.of(context).pop(),
-        child: const Text('Cancel'),
+        icon: const Icon(Icons.close, semanticLabel: 'Cancel'),
       ),
-      FilledButton(
+      IconButton.filled(
         onPressed: () => Navigator.of(context).pop(_controller.text),
-        child: const Text('Create'),
+        icon: const Icon(Icons.check, semanticLabel: 'Create'),
       ),
     ],
   );

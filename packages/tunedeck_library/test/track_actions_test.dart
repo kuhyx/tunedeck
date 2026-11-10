@@ -92,7 +92,7 @@ void main() {
       await tester.tap(find.text('Fake song 3'));
       expect(plays, 1);
       await openMenu(tester);
-      await tester.tap(find.text('Play'));
+      await tester.tap(find.bySemanticsLabel('Play'));
       await tester.pumpAndSettle();
       expect(plays, 2);
     });
@@ -100,13 +100,13 @@ void main() {
     testWidgets('Remove only appears with onRemove', (tester) async {
       await pumpRow(tester);
       await openMenu(tester);
-      expect(find.text('Remove from playlist'), findsNothing);
+      expect(find.bySemanticsLabel('Remove from playlist'), findsNothing);
     });
 
     testWidgets('download shows a snackbar', (tester) async {
       final b = await pumpRow(tester);
       await openMenu(tester);
-      await tester.tap(find.text('Download'));
+      await tester.tap(find.bySemanticsLabel('Download'));
       await tester.pumpAndSettle();
       expect(b.calls, contains('downloadTrack:fake-3'));
       expect(find.text('Downloading "Fake song 3"'), findsOneWidget);
@@ -116,9 +116,12 @@ void main() {
       final b = FlakyBackend()..failures['downloadTrack'] = ytUnavailable;
       await pumpRow(tester, backend: b);
       await openMenu(tester);
-      await tester.tap(find.text('Download'));
+      await tester.tap(find.bySemanticsLabel('Download'));
       await tester.pumpAndSettle();
-      expect(find.text('YouTube unavailable on this device'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('YouTube unavailable on this device'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('failed job reports its error', (tester) async {

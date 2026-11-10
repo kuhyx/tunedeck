@@ -138,7 +138,10 @@ class ErrorRetry extends StatelessWidget {
               spacing: AppSpacing.sm,
               runSpacing: AppSpacing.sm,
               children: [
-                OutlinedButton(onPressed: onRetry, child: const Text('Retry')),
+                OutlinedButton(
+                  onPressed: onRetry,
+                  child: const Icon(Icons.refresh, semanticLabel: 'Retry'),
+                ),
                 ?copy,
               ],
             ),
@@ -148,6 +151,59 @@ class ErrorRetry extends StatelessWidget {
     );
     return RetryOnResume(onResume: onRetry, child: view);
   }
+}
+
+/// A settings section heading drawn as an icon in the primary colour
+/// (textgate: no heading words). [label] is spoken only.
+class SectionIcon extends StatelessWidget {
+  /// Creates the heading.
+  const new(this.icon, {required this.semanticLabel, super.key});
+
+  /// The section's pictogram.
+  final IconData icon;
+
+  /// Screen-reader name of the section; never painted.
+  final String semanticLabel;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(
+      AppSpacing.md,
+      AppSpacing.lg,
+      AppSpacing.md,
+      AppSpacing.xs,
+    ),
+    child: Icon(
+      icon,
+      color: Theme.of(context).colorScheme.primary,
+      semanticLabel: semanticLabel,
+    ),
+  );
+}
+
+/// An empty state: one large muted outlined icon, no heading or body.
+class EmptyIcon extends StatelessWidget {
+  /// Creates the empty state.
+  const new(this.icon, {required this.semanticLabel, super.key});
+
+  /// The pictogram of what is missing.
+  final IconData icon;
+
+  /// Screen-reader description; never painted.
+  final String semanticLabel;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(AppSpacing.xl),
+      child: Icon(
+        icon,
+        size: AppSpacing.xxl * 2,
+        color: Theme.of(context).colorScheme.outline,
+        semanticLabel: semanticLabel,
+      ),
+    ),
+  );
 }
 
 /// Square podcast artwork with an icon fallback (no URL or load failure).

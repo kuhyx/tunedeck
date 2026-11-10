@@ -56,7 +56,7 @@ void main() {
       find.ancestor(of: title.first, matching: find.byType(Stack)).first,
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Start radio'));
+    await tester.tap(find.bySemanticsLabel('Start radio'));
     await tester.pumpAndSettle();
     expect(player.radioActive, isTrue);
     expect(backend.radioCalls.first.$1, player.entries.first.item.videoId);

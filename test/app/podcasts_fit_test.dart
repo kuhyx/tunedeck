@@ -43,7 +43,7 @@ void main() {
     // Every tile on the first page is clear, the last row included.
     expect(tiles.length, find.byType(FeedTile).evaluate().length);
     await rig.expectNoVerticalScroll(tiles);
-    expect(find.byTooltip('Add podcast'), findsOneWidget);
+    expect(find.bySemanticsLabel('Add podcast'), findsOneWidget);
   });
 
   testWidgets('swipe for more, tap opens, long-press shows the author', (

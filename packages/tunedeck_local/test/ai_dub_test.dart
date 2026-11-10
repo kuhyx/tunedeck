@@ -99,7 +99,7 @@ void main() {
       final gate = Completer<void>();
       b.auditGate = gate.future;
       await pumpScreen(tester, screen());
-      final button = find.text('Re-check downloads');
+      final button = find.byIcon(Icons.fact_check_outlined);
       await tester.scrollUntilVisible(button, 100);
       await tester.tap(button);
       await tester.pump();
@@ -126,7 +126,7 @@ void main() {
           "unknown method 'audit_downloads'",
         );
       await pumpScreen(tester, screen());
-      final button = find.text('Re-check downloads');
+      final button = find.byIcon(Icons.fact_check_outlined);
       await tester.scrollUntilVisible(button, 100);
       await tester.tap(button);
       await tester.pump();
@@ -141,7 +141,7 @@ void main() {
     testWidgets('not offered where YouTube is unavailable', (tester) async {
       b = ScriptedBackend(youtubeAvailable: false);
       await pumpScreen(tester, screen());
-      expect(find.text('Re-check downloads'), findsNothing);
+      expect(find.byIcon(Icons.fact_check_outlined), findsNothing);
     });
   });
 }

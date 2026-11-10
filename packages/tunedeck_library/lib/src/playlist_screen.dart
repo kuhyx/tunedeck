@@ -70,8 +70,7 @@ class PlaylistScreen extends StatelessWidget {
       onLogin: onLogin,
       isEmpty: (d) => d.$2.isEmpty,
       emptyIcon: Icons.queue_music,
-      emptyTitle: 'This playlist is empty',
-      emptyMessage: 'Add tracks from search or the track menu.',
+      emptyLabel: 'This playlist is empty',
       builder: (ctx, data, update, _) => TrackListView(
         backend: backend,
         tracks: data.$2,

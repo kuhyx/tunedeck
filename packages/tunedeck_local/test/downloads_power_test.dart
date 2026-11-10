@@ -56,7 +56,7 @@ void main() {
   ];
 
   Future<void> sortBy(WidgetTester tester, String label) async {
-    await tester.tap(find.byTooltip('Sort'));
+    await tester.tap(find.bySemanticsLabel('Sort'));
     await tester.pumpAndSettle();
     await tester.tap(find.text(label).last);
     await tester.pumpAndSettle();
@@ -69,6 +69,11 @@ void main() {
     await tester.tap(find.byIcon(Icons.info_outline));
     await tester.pumpAndSettle();
   }
+
+  // The selection bar's count (a bare number, textgate).
+  Finder selected(int n) => find.byWidgetPredicate(
+    (w) => w is Text && w.key == const Key('selected-count') && w.data == '$n',
+  );
 
   final sheetDelete = find.descendant(
     of: find.byType(BottomSheet),
@@ -102,10 +107,10 @@ void main() {
     await pumpScreen(tester, screen());
     await sortBy(tester, 'Size');
     expect(shown(tester), ['Talk', 'Clip', 'Song']);
-    await tester.tap(find.byTooltip('Descending'));
+    await tester.tap(find.bySemanticsLabel('Descending'));
     await tester.pump();
     expect(shown(tester), ['Song', 'Clip', 'Talk']);
-    expect(find.byTooltip('Ascending'), findsOneWidget);
+    expect(find.bySemanticsLabel('Ascending'), findsOneWidget);
   });
 
   testWidgets('kind chips filter and the footer follows', (tester) async {
@@ -129,7 +134,7 @@ void main() {
     expect(find.textContaining('size: expected a size'), findsOneWidget);
     expect(shown(tester), ['Clip']);
     await search(tester, 'nothing-matches-this');
-    expect(find.text('No downloads match'), findsOneWidget);
+    expect(find.bySemanticsLabel('No downloads match'), findsOneWidget);
     expect(find.text('0 files · 0 B'), findsOneWidget);
   });
 
@@ -139,31 +144,29 @@ void main() {
     await pumpScreen(tester, screen());
     await tester.longPress(find.text('Clip'));
     await tester.pump();
-    expect(find.text('1 selected'), findsOneWidget);
+    expect(selected(1), findsOneWidget);
     await tester.tap(find.text('Song'));
     await tester.pump();
     expect(plays, isEmpty);
-    expect(find.text('2 selected'), findsOneWidget);
+    expect(selected(2), findsOneWidget);
     await tester.tap(find.text('Song'));
     await tester.pump();
-    await tester.tap(find.byTooltip('Select all shown'));
+    await tester.tap(find.bySemanticsLabel('Select all shown'));
     await tester.pump();
-    expect(find.text('3 selected'), findsOneWidget);
+    expect(selected(3), findsOneWidget);
     await search(tester, 'src:yt');
-    expect(find.text('1 selected'), findsOneWidget);
-    await tester.tap(find.byTooltip('Delete selected'));
+    expect(selected(1), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Delete selected'));
     await tester.pumpAndSettle();
-    expect(find.text('Delete 1 file?'), findsOneWidget);
-    // The shared Music/tunedeck/ copy goes too: not "of app storage" alone.
-    expect(find.textContaining('app storage'), findsNothing);
+    // Count and size, as numbers, in the confirmation.
+    expect(find.bySemanticsLabel('Delete 1 file'), findsOneWidget);
+    final dialog = find.byType(AlertDialog);
+    expect(find.descendant(of: dialog, matching: find.text('1')), findsOne);
     expect(
-      find.text(
-        'Deletes 80.0 MB of downloads, plus their Music/tunedeck/ copies '
-        "on Android. This can't be undone.",
-      ),
-      findsOneWidget,
+      find.descendant(of: dialog, matching: find.text('80.0 MB')),
+      findsOne,
     );
-    await tester.tap(find.widgetWithText(TextButton, 'Delete'));
+    await tester.tap(find.bySemanticsLabel('Confirm'));
     await tester.pumpAndSettle();
     expect(b.deleteCalls, [
       ['/m/Clip'],
@@ -171,7 +174,7 @@ void main() {
     expect(find.text('Deleted 1 file, freed 80.0 MB'), findsOneWidget);
     await search(tester, '');
     expect(shown(tester), ['Talk', 'Song']);
-    expect(find.text('1 selected'), findsNothing);
+    expect(find.byKey(const Key('selected-count')), findsNothing);
   });
 
   testWidgets('details delete asks first; cancel keeps the file', (
@@ -181,15 +184,15 @@ void main() {
     await details(tester, 'Song');
     await tester.tap(sheetDelete);
     await tester.pumpAndSettle();
-    expect(find.text('Delete 1 file?'), findsOneWidget);
-    await tester.tap(find.text('Cancel'));
+    expect(find.bySemanticsLabel('Delete 1 file'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Cancel'));
     await tester.pumpAndSettle();
     expect(b.deleteCalls, isEmpty);
     await tester.tap(find.byIcon(Icons.info_outline));
     await tester.pumpAndSettle();
     await tester.tap(sheetDelete);
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(TextButton, 'Delete'));
+    await tester.tap(find.bySemanticsLabel('Confirm'));
     await tester.pumpAndSettle();
     expect(b.deleteCalls, [
       ['/m/Song'],
@@ -202,9 +205,9 @@ void main() {
     await pumpScreen(tester, screen());
     await tester.longPress(find.text('Clip'));
     await tester.pump();
-    await tester.tap(find.byTooltip('Delete selected'));
+    await tester.tap(find.bySemanticsLabel('Delete selected'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(TextButton, 'Delete'));
+    await tester.tap(find.bySemanticsLabel('Confirm'));
     await tester.pumpAndSettle();
     expect(find.textContaining('boom'), findsOneWidget);
     expect(shown(tester), ['Clip', 'Talk', 'Song']);

@@ -81,7 +81,8 @@ class _AccountSectionState extends State<AccountSection> {
   Widget _row() {
     if (_error case final e?) {
       return SectionErrorTile(
-        title: 'Login status',
+        area: 'login_status',
+        icon: Icons.account_circle,
         error: e,
         stack: _stack,
         onRetry: _load,
@@ -89,28 +90,38 @@ class _AccountSectionState extends State<AccountSection> {
     }
     final auth = _auth;
     if (auth == null) {
+      // Checking: the spinner says "busy" without words (textgate).
       return const ListTile(
         leading: Icon(Icons.account_circle),
-        title: Text('Checking login…'),
+        title: Align(
+          alignment: Alignment.centerLeft,
+          child: SizedBox.square(
+            dimension: 20,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+        ),
       );
     }
+    final scheme = Theme.of(context).colorScheme;
+    // Logged in: filled account icon in the primary colour plus the account
+    // name (user data); logged out: outlined, muted icon.
     return ListTile(
-      leading: const Icon(Icons.account_circle),
-      title: Text(
-        !auth.loggedIn
-            ? 'Not logged in'
-            : auth.accountName == null
-            ? 'Logged in'
-            : 'Logged in as ${auth.accountName}',
+      leading: Icon(
+        auth.loggedIn ? Icons.account_circle : Icons.no_accounts_outlined,
+        color: auth.loggedIn ? scheme.primary : scheme.outline,
+        semanticLabel: auth.loggedIn ? 'Logged in' : 'Not logged in',
       ),
+      title: auth.accountName == null || !auth.loggedIn
+          ? null
+          : Text(auth.accountName!),
       trailing: auth.loggedIn
-          ? TextButton(
+          ? IconButton(
               onPressed: () => unawaited(_logout()),
-              child: const Text('Log out'),
+              icon: const Icon(Icons.logout, semanticLabel: 'Log out'),
             )
-          : FilledButton(
+          : IconButton.filled(
               onPressed: () => unawaited(_login()),
-              child: const Text('Log in'),
+              icon: const Icon(Icons.login, semanticLabel: 'Log in'),
             ),
     );
   }
@@ -118,6 +129,12 @@ class _AccountSectionState extends State<AccountSection> {
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
-    children: [const SectionHeader('YouTube Music account'), _row()],
+    children: [
+      const SectionIcon(
+        Icons.library_music,
+        semanticLabel: 'YouTube Music account',
+      ),
+      _row(),
+    ],
   );
 }

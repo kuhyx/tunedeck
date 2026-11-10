@@ -132,6 +132,7 @@ class _ArtworkSeekGesturesState extends State<ArtworkSeekGestures>
   Widget build(BuildContext context) {
     final on = _total != null;
     final jump = (kDoubleTapStep * _taps).inSeconds;
+    final sign = _side < 0 ? '−' : '+';
     return Stack(
       children: [
         GestureDetector(
@@ -145,7 +146,8 @@ class _ArtworkSeekGesturesState extends State<ArtworkSeekGestures>
         ),
         if (_taps > 0)
           _overlay(
-            SeekBubble(icon: _icon, label: '${_side < 0 ? '−' : '+'}$jump s'),
+            // textgate: signed number only; the icon already says "seek".
+            SeekBubble(icon: _icon, label: '$sign$jump'),
             at: _side < 0 ? Alignment.centerLeft : Alignment.centerRight,
           ),
         if (_scrubbing && on)

@@ -127,8 +127,7 @@ class TrackTile extends StatelessWidget {
           initiallyLiked: initiallyLiked,
         ),
         IconButton(
-          tooltip: 'More',
-          icon: const Icon(Icons.more_vert),
+          icon: const Icon(Icons.more_vert, semanticLabel: 'More'),
           onPressed: () => showTrackActions(
             context,
             backend: backend,

@@ -39,7 +39,10 @@ void main() {
   testWidgets('starts with a prompt and no search', (tester) async {
     final b = FlakyBackend();
     await pumpSearch(tester, b);
-    expect(find.text('Type a song, artist or video to start.'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('Type a song, artist or video to start.'),
+      findsOneWidget,
+    );
     expect(searches(b, 'searchMusic'), isEmpty);
   });
 
@@ -113,15 +116,21 @@ void main() {
     await pumpSearch(tester, b);
     await tester.tap(find.widgetWithText(ChoiceChip, 'Artists'));
     await tester.pump();
-    expect(find.text('Type a song, artist or video to start.'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('Type a song, artist or video to start.'),
+      findsOneWidget,
+    );
     b.empty = true;
     await type(tester, 'zzz');
     await afterDebounce(tester);
-    expect(find.text('No results'), findsOneWidget);
+    expect(find.bySemanticsLabel('No results'), findsOneWidget);
     b.failures['searchCollections'] = ytUnavailable;
     await type(tester, 'yyy');
     await afterDebounce(tester);
-    expect(find.text('YouTube unavailable on this device'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('YouTube unavailable on this device'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('YouTube tab searches all of YouTube once and keeps state', (
@@ -131,13 +140,18 @@ void main() {
     await pumpSearch(tester, b);
     await type(tester, 'Fake song 2');
     await afterDebounce(tester);
-    await tester.tap(find.text('YouTube'));
+    await tester.tap(find.byIcon(Icons.smart_display));
     await tester.pumpAndSettle();
     expect(searches(b, 'searchYoutube'), ['searchYoutube:Fake song 2/videos']);
     expect(find.widgetWithText(ListTile, 'Fake song 2'), findsOneWidget);
-    await tester.tap(find.text('Music'));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(TabBar),
+        matching: find.byIcon(Icons.music_note),
+      ),
+    );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('YouTube'));
+    await tester.tap(find.byIcon(Icons.smart_display));
     await tester.pumpAndSettle();
     expect(searches(b, 'searchYoutube'), hasLength(1));
     expect(searches(b, 'searchMusic'), hasLength(1));
@@ -145,17 +159,19 @@ void main() {
 
   testWidgets('YouTube tab shows the prompt before any query', (tester) async {
     await pumpSearch(tester, FlakyBackend());
-    await tester.tap(find.text('YouTube'));
+    await tester.tap(find.byIcon(Icons.smart_display));
     await tester.pumpAndSettle();
-    expect(find.text('Type a song, artist or video to start.'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('Type a song, artist or video to start.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('no results', (tester) async {
     await pumpSearch(tester, FlakyBackend());
     await type(tester, 'zzz');
     await afterDebounce(tester);
-    expect(find.text('No results'), findsOneWidget);
-    expect(find.text('Nothing found for "zzz".'), findsOneWidget);
+    expect(find.bySemanticsLabel('No results'), findsOneWidget);
   });
 
   testWidgets('same text twice does not search twice', (tester) async {
@@ -173,9 +189,9 @@ void main() {
     await pumpSearch(tester, b);
     await type(tester, 'Fake');
     await afterDebounce(tester);
-    expect(find.text('No connection'), findsOneWidget);
+    expect(find.byIcon(Icons.wifi_off), findsOneWidget);
     b.failures.clear();
-    await tester.tap(find.text('Retry'));
+    await tester.tap(find.bySemanticsLabel('Retry'));
     await tester.pump();
     await tester.pump();
     expect(find.text('Fake song 1'), findsOneWidget);
@@ -187,9 +203,9 @@ void main() {
     await pumpSearch(tester, b, onLogin: () => logins++);
     await type(tester, 'Fake');
     await afterDebounce(tester);
-    await tester.tap(find.text('YouTube'));
+    await tester.tap(find.byIcon(Icons.smart_display));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Log in'));
+    await tester.tap(find.bySemanticsLabel('Log in'));
     expect(logins, 1);
   });
 
@@ -197,7 +213,10 @@ void main() {
     tester,
   ) async {
     await pumpSearch(tester, FlakyBackend(youtubeAvailable: false));
-    expect(find.text('YouTube unavailable on this device'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('YouTube unavailable on this device'),
+      findsOneWidget,
+    );
     expect(find.byType(TextField), findsNothing);
   });
 
@@ -208,9 +227,12 @@ void main() {
     await pumpSearch(tester, b);
     await type(tester, 'Fake');
     await afterDebounce(tester);
-    await tester.tap(find.text('YouTube'));
+    await tester.tap(find.byIcon(Icons.smart_display));
     await tester.pumpAndSettle();
-    expect(find.text('YouTube unavailable on this device'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('YouTube unavailable on this device'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('a failing capabilities call is ignored', (tester) async {

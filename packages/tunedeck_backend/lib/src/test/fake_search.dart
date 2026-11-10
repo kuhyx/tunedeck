@@ -4,8 +4,8 @@ library;
 
 import 'package:tunedeck_backend/src/backend.dart';
 import 'package:tunedeck_backend/src/browse_models.dart';
-import 'package:tunedeck_backend/src/fake_browse.dart';
 import 'package:tunedeck_backend/src/music_models.dart';
+import 'package:tunedeck_backend/src/test/fake_browse.dart';
 
 /// Comments per seed id: an order unlike the views (`fake-n` has n * 1000).
 const Map<String, int> fakeComments = {

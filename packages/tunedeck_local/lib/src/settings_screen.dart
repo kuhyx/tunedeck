@@ -7,6 +7,7 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
 import 'package:tunedeck_local/src/account_section.dart';
+import 'package:tunedeck_local/src/common.dart';
 import 'package:tunedeck_local/src/downloads_audit.dart';
 import 'package:tunedeck_local/src/retry_on_resume.dart';
 import 'package:tunedeck_local/src/settings_controller.dart';
@@ -87,24 +88,46 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget _device(bool yt) {
     if (_capsError case final e?) {
       return SectionErrorTile(
-        title: 'Device capabilities',
+        area: 'device_capabilities',
+        icon: Icons.phone_android,
         error: e,
         stack: _capsStack,
         onRetry: () => unawaited(_loadCaps()),
       );
     }
+    // What this device can do, as pictograms (textgate): YouTube in the
+    // primary colour when available, a red block when disabled; podcasts
+    // and local files always work.
+    final scheme = Theme.of(context).colorScheme;
     return ListTile(
-      leading: Icon(yt ? Icons.smart_display : Icons.block),
-      title: Text(yt ? 'YouTube: available' : 'YouTube: disabled'),
-      subtitle: Text(
-        yt ? 'Music, YouTube, podcasts, downloads' : 'Podcasts, local files',
+      leading: Icon(
+        yt ? Icons.smart_display : Icons.block,
+        key: Key(yt ? 'youtube-available' : 'youtube-disabled'),
+        color: yt ? scheme.primary : scheme.error,
+        semanticLabel: yt ? 'YouTube: available' : 'YouTube: disabled',
+      ),
+      title: Row(
+        children: [
+          if (yt) ...const [
+            Icon(Icons.library_music_outlined),
+            SizedBox(width: AppSpacing.sm),
+            Icon(Icons.download_outlined),
+            SizedBox(width: AppSpacing.sm),
+          ],
+          const Icon(Icons.podcasts),
+          const SizedBox(width: AppSpacing.sm),
+          const Icon(Icons.folder_outlined),
+        ],
       ),
     );
   }
 
   List<Widget> _diagnostics() => [
     if (widget.extraTiles.isNotEmpty) ...[
-      const SectionHeader('Diagnostics'),
+      const SectionIcon(
+        Icons.bug_report_outlined,
+        semanticLabel: 'Diagnostics',
+      ),
       ...widget.extraTiles,
     ],
   ];
@@ -115,7 +138,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final known = caps != null || _capsError != null;
     final yt = caps?.youtubeAvailable ?? true;
     return Scaffold(
-      appBar: AppBar(title: const Text('Settings')),
+      appBar: AppBar(),
       body: !known
           ? const Center(child: CircularProgressIndicator())
           // Not a lazy ListView: the sections own state (a pending update
@@ -124,7 +147,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const SectionHeader('This device'),
+                  const SectionIcon(
+                    Icons.phone_android,
+                    semanticLabel: 'This device',
+                  ),
                   _device(yt),
                   if (!yt)
                     const ListTile(

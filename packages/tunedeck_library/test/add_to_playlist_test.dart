@@ -45,10 +45,10 @@ void main() {
 
     testWidgets('New playlist creates then adds', (tester) async {
       final b = await openPicker(tester);
-      await tester.tap(find.text('New playlist'));
+      await tester.tap(find.bySemanticsLabel('New playlist'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), '  Road trip ');
-      await tester.tap(find.text('Create'));
+      await tester.tap(find.bySemanticsLabel('Create'));
       await tester.pumpAndSettle();
       expect(b.calls, contains('createPlaylist:Road trip'));
       expect(b.calls, contains('addPlaylistItems:PL2/fake-3'));
@@ -57,7 +57,7 @@ void main() {
 
     testWidgets('submitting from the keyboard works', (tester) async {
       final b = await openPicker(tester);
-      await tester.tap(find.text('New playlist'));
+      await tester.tap(find.bySemanticsLabel('New playlist'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'Kb');
       await tester.testTextInput.receiveAction(TextInputAction.done);
@@ -67,14 +67,14 @@ void main() {
 
     testWidgets('cancel or blank title creates nothing', (tester) async {
       final b = await openPicker(tester);
-      await tester.tap(find.text('New playlist'));
+      await tester.tap(find.bySemanticsLabel('New playlist'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Cancel'));
+      await tester.tap(find.bySemanticsLabel('Cancel'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('New playlist'));
+      await tester.tap(find.bySemanticsLabel('New playlist'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), '   ');
-      await tester.tap(find.text('Create'));
+      await tester.tap(find.bySemanticsLabel('Create'));
       await tester.pumpAndSettle();
       expect(b.calls.where((c) => c.startsWith('createPlaylist')), isEmpty);
     });
@@ -82,10 +82,10 @@ void main() {
     testWidgets('create failure is reported', (tester) async {
       final b = FlakyBackend()..failures['createPlaylist'] = notLoggedIn;
       await openPicker(tester, backend: b);
-      await tester.tap(find.text('New playlist'));
+      await tester.tap(find.bySemanticsLabel('New playlist'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'X');
-      await tester.tap(find.text('Create'));
+      await tester.tap(find.bySemanticsLabel('Create'));
       await tester.pumpAndSettle();
       expect(find.text('Log in to YouTube Music first'), findsOneWidget);
     });
@@ -100,7 +100,7 @@ void main() {
 
     testWidgets('no playlists shows the empty hint', (tester) async {
       await openPicker(tester, backend: FlakyBackend()..empty = true);
-      expect(find.text('No playlists yet'), findsOneWidget);
+      expect(find.bySemanticsLabel('No playlists yet'), findsOneWidget);
     });
 
     testWidgets('logged out shows the banner', (tester) async {
@@ -110,14 +110,14 @@ void main() {
         backend: FlakyBackend(loggedIn: false),
         onLogin: () => logins++,
       );
-      await tester.tap(find.text('Log in'));
+      await tester.tap(find.bySemanticsLabel('Log in'));
       expect(logins, 1);
     });
 
     testWidgets('via the track menu', (tester) async {
       final b = await pumpRow(tester);
       await openMenu(tester);
-      await tester.tap(find.text('Add to playlist'));
+      await tester.tap(find.bySemanticsLabel('Add to playlist'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Fake playlist'));
       await tester.pumpAndSettle();

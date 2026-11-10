@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
 import 'package:tunedeck_local/src/common.dart';
 import 'package:tunedeck_local/src/downloads_controller.dart';
+import 'package:tunedeck_local/src/icon_confirm.dart';
 
 /// Newest first; undated episodes go last, in feed order.
 List<Episode> newestFirst(List<Episode> episodes) {
@@ -89,11 +90,12 @@ class _FeedScreenState extends State<FeedScreen> {
   }
 
   Future<void> _unsubscribe() async {
-    final yes = await confirmDestructive(
+    // The feed title is content; the question is the red remove icon.
+    final yes = await confirmDestructiveIcons(
       context,
-      title: 'Unsubscribe?',
-      message: 'Remove "${widget.feed.title}" from your podcasts?',
-      confirmLabel: 'Unsubscribe',
+      icon: Icons.remove_circle,
+      semanticLabel: 'Unsubscribe',
+      content: Text(widget.feed.title, textAlign: TextAlign.center),
     );
     if (!yes || !mounted) return;
     try {
@@ -118,13 +120,11 @@ class _FeedScreenState extends State<FeedScreen> {
       mainAxisSize: MainAxisSize.min,
       children: [
         IconButton(
-          tooltip: 'Play',
-          icon: const Icon(Icons.play_arrow),
+          icon: const Icon(Icons.play_arrow, semanticLabel: 'Play'),
           onPressed: () => widget.onPlayEpisode(e),
         ),
         IconButton(
-          tooltip: 'Download',
-          icon: const Icon(Icons.download),
+          icon: const Icon(Icons.download, semanticLabel: 'Download'),
           onPressed: () => unawaited(_download(e)),
         ),
       ],
@@ -137,13 +137,11 @@ class _FeedScreenState extends State<FeedScreen> {
       title: Text(widget.feed.title),
       actions: [
         IconButton(
-          tooltip: 'Refresh feed',
-          icon: const Icon(Icons.refresh),
+          icon: const Icon(Icons.refresh, semanticLabel: 'Refresh feed'),
           onPressed: () => _reload(refresh: true),
         ),
         IconButton(
-          tooltip: 'Unsubscribe',
-          icon: const Icon(Icons.delete_outline),
+          icon: const Icon(Icons.delete_outline, semanticLabel: 'Unsubscribe'),
           onPressed: () => unawaited(_unsubscribe()),
         ),
       ],
@@ -153,11 +151,7 @@ class _FeedScreenState extends State<FeedScreen> {
       onRetry: _reload,
       where: 'podcast_feed',
       builder: (context, eps) => eps.isEmpty
-          ? const EmptyState(
-              icon: Icons.podcasts,
-              title: 'No episodes',
-              message: 'This feed has no playable episodes yet.',
-            )
+          ? const EmptyIcon(Icons.podcasts, semanticLabel: 'No episodes')
           : ListView(children: [for (final e in eps) _tile(e)]),
     ),
   );

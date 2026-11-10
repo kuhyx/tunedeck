@@ -35,6 +35,8 @@ class TrackHeading extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final names = artists.join(', ');
+    // Spoken-only (textgate): screen readers hear it, nothing paints it.
+    final artistSemanticLabel = 'Go to artist $names';
     final line = Text(
       names,
       style: theme.textTheme.bodyMedium?.copyWith(
@@ -55,7 +57,7 @@ class TrackHeading extends StatelessWidget {
         if (onArtist case final open?)
           Semantics(
             button: true,
-            label: 'Go to artist $names',
+            label: artistSemanticLabel,
             excludeSemantics: true,
             child: InkWell(
               key: const ValueKey('now-playing-artist'),

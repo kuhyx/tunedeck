@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tunedeck/app/app.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
@@ -11,13 +10,11 @@ import '../support/rig.dart';
 const Size _phone = Size(412, 915);
 
 void main() {
-  Future<void> pumpApp(WidgetTester tester, double textScale) async {
+  Future<void> pumpApp(WidgetTester tester) async {
     tester.view
       ..physicalSize = _phone
       ..devicePixelRatio = 1;
-    tester.platformDispatcher.textScaleFactorTestValue = textScale;
     addTearDown(tester.view.reset);
-    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     final backend = FakeBackend(loggedIn: false);
     final player = fakePlayer(backend);
     final downloads = DownloadsController(backend);
@@ -37,41 +34,45 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Finder inBar(String label) => find.descendant(
-    of: find.byType(NavigationBar),
-    matching: find.text(label),
-  );
-
-  /// Lines the bar's [label] is laid out on.
-  int lines(WidgetTester tester, String label) {
-    final paragraph = tester.renderObject<RenderParagraph>(inBar(label));
-    final oneLine = TextPainter(
-      text: paragraph.text,
-      textScaler: paragraph.textScaler,
-      textDirection: TextDirection.ltr,
-    )..layout();
-    addTearDown(oneLine.dispose);
-    return (paragraph.size.height / oneLine.height).round();
-  }
-
-  for (final scale in [1.0, 1.3]) {
-    testWidgets('every selected tab label stays on one line at x$scale', (
-      tester,
-    ) async {
-      await pumpApp(tester, scale);
-      final labels = [
-        for (final d in tester.widgetList<NavigationDestination>(
-          find.byType(NavigationDestination),
-        ))
-          d.label,
-      ];
-      expect(labels, hasLength(6));
-      for (final label in labels) {
-        await tester.tap(inBar(label));
-        await tester.pumpAndSettle();
-        expect(lines(tester, label), 1, reason: '"$label" wraps');
-        expect(tester.takeException(), isNull);
-      }
-    });
-  }
+  // textgate: the bar is icons only. Labels stay for screen readers but are
+  // never painted, on any tab, and long-press shows no tooltip.
+  testWidgets('no tab paints its label, selected or not', (tester) async {
+    await pumpApp(tester);
+    final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
+    expect(bar.labelBehavior, NavigationDestinationLabelBehavior.alwaysHide);
+    final destinations = tester
+        .widgetList<NavigationDestination>(find.byType(NavigationDestination))
+        .toList();
+    expect(destinations, hasLength(6));
+    for (final d in destinations) {
+      expect(d.tooltip, isEmpty);
+      await tester.tap(find.byIcon((d.icon as Icon).icon!));
+      await tester.pumpAndSettle();
+      final fades = tester
+          .widgetList<FadeTransition>(
+            find.ancestor(
+              of: find.descendant(
+                of: find.byType(NavigationBar),
+                matching: find.text(d.label),
+              ),
+              matching: find.byType(FadeTransition),
+            ),
+          )
+          .toList();
+      expect(fades, isNotEmpty);
+      expect(
+        fades.any((f) => f.opacity.value == 0),
+        isTrue,
+        reason: '"${d.label}" is painted',
+      );
+      // An empty message is Flutter's "no tooltip": long-press shows nothing.
+      final tips = tester.widgetList<Tooltip>(
+        find.descendant(
+          of: find.byType(NavigationBar),
+          matching: find.byType(Tooltip),
+        ),
+      );
+      expect(tips.every((t) => (t.message ?? '').isEmpty), isTrue);
+    }
+  });
 }

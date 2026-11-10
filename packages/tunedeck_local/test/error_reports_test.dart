@@ -54,17 +54,19 @@ void main() {
     final error = StateError('boom');
     Widget tile() => Scaffold(
       body: SectionErrorTile(
-        title: 'yt-dlp version',
+        area: 'ytdlp_version',
+        icon: Icons.terminal,
         error: error,
         onRetry: () {},
       ),
     );
     await pumpScreen(tester, tile());
     await pumpScreen(tester, tile());
-    expect(d.reports.single, (error, 'settings: yt-dlp version'));
-    await tester.tap(find.byTooltip('Copy for Claude'));
+    expect(d.reports.single, (error, 'settings: ytdlp_version'));
+    expect(find.byIcon(Icons.terminal), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Copy for Claude'));
     await tester.pumpAndSettle();
-    expect(d.built.single, (error, 'settings: yt-dlp version'));
+    expect(d.built.single, (error, 'settings: ytdlp_version'));
     expect(clipboard.single, 'report');
   });
 
@@ -73,7 +75,8 @@ void main() {
       tester,
       Scaffold(
         body: SectionErrorTile(
-          title: 'Login status',
+          area: 'login_status',
+          icon: Icons.account_circle,
           error: const BackendException(ErrorCode.notLoggedIn, 'login'),
           onRetry: () {},
         ),
@@ -98,7 +101,7 @@ void main() {
         ),
       ),
     );
-    expect(find.text('Copy for Claude'), findsOneWidget);
+    expect(find.bySemanticsLabel('Copy for Claude'), findsOneWidget);
     expect(d.reports.single, (netError, 'podcasts'));
   });
 
@@ -107,10 +110,10 @@ void main() {
   ) async {
     final b = _FailingUpdate();
     await pumpScreen(tester, Scaffold(body: YtdlpSection(backend: b)));
-    await tester.tap(find.text('Update yt-dlp (master)'));
+    await tester.tap(find.bySemanticsLabel('Update yt-dlp (master)'));
     await tester.pump();
     expect(find.textContaining('Update failed'), findsOneWidget);
-    expect(find.byTooltip('Copy for Claude'), findsOneWidget);
+    expect(find.bySemanticsLabel('Copy for Claude'), findsOneWidget);
     expect(d.reports.single.$2, 'settings: yt-dlp update');
   });
 }

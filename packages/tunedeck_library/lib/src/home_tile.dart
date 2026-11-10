@@ -12,13 +12,13 @@ import 'package:tunedeck_library/src/track_tile.dart';
 /// Height a [HomeTile] reserves under its cover: two lines of title in the
 /// current text scale, plus the gap above them.
 double homeLabelHeight(BuildContext context) {
+  // One line box of the title style, doubled: no sample glyphs needed.
   final painter = TextPainter(
-    text: TextSpan(text: 'A\nA', style: homeTitleStyle(context)),
+    text: TextSpan(style: homeTitleStyle(context)),
     textDirection: Directionality.of(context),
     textScaler: MediaQuery.textScalerOf(context),
-    maxLines: 2,
-  )..layout();
-  final height = painter.height;
+  );
+  final height = painter.preferredLineHeight * 2;
   painter.dispose();
   return height + AppSpacing.xs;
 }

@@ -28,14 +28,13 @@ class LikedSongsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Liked songs')),
+    appBar: AppBar(),
     body: AsyncLoader<List<Track>>(
       load: backend.likedSongs,
       onLogin: onLogin,
       isEmpty: (t) => t.isEmpty,
       emptyIcon: Icons.favorite_border,
-      emptyTitle: 'No liked songs yet',
-      emptyMessage: 'Tap the heart on a track to add it here.',
+      emptyLabel: 'No liked songs yet',
       builder: (_, tracks, _, _) => TrackListView(
         backend: backend,
         tracks: tracks,

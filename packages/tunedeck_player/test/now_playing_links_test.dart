@@ -69,13 +69,13 @@ void main() {
     expect(find.byKey(const ValueKey('now-playing-artist')), findsNothing);
   });
 
-  testWidgets('a live item: LIVE instead of a length, no seeking', (
+  testWidgets('a live item: live dot instead of a length, no seeking', (
     tester,
   ) async {
     await open(tester, [
       const YoutubeItem(Track(videoId: 'fake-1', title: 'Stream', live: true)),
     ]);
-    expect(find.text('LIVE'), findsOneWidget);
+    expect(find.byKey(const ValueKey('seek-live')), findsOneWidget);
     expect(tester.widget<Slider>(find.byType(Slider)).onChanged, isNull);
   });
 

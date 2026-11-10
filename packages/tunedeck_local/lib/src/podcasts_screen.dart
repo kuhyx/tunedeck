@@ -108,16 +108,13 @@ class _PodcastsScreenState extends State<PodcastsScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text('Podcasts'),
       actions: [
         IconButton(
-          tooltip: 'Add podcast',
-          icon: const Icon(Icons.add),
+          icon: const Icon(Icons.add, semanticLabel: 'Add podcast'),
           onPressed: () => unawaited(_add()),
         ),
         IconButton(
-          tooltip: 'Refresh all feeds',
-          icon: const Icon(Icons.refresh),
+          icon: const Icon(Icons.refresh, semanticLabel: 'Refresh all feeds'),
           onPressed: () => unawaited(_refreshAll()),
         ),
       ],
@@ -129,11 +126,7 @@ class _PodcastsScreenState extends State<PodcastsScreen> {
       builder: (context, feeds) => fitRefresh(
         onRefresh: _refreshAll,
         child: feeds.isEmpty
-            ? const EmptyState(
-                icon: Icons.podcasts,
-                title: 'No podcasts yet',
-                message: 'Add one by RSS URL or search the directory.',
-              )
+            ? const EmptyIcon(Icons.podcasts, semanticLabel: 'No podcasts yet')
             : _grid(context, feeds),
       ),
     ),

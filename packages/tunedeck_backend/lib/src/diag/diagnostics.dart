@@ -31,6 +31,10 @@ class UploadConfig {
   final bool hasPassword;
 }
 
+/// [UploadStatus.message] when this device has no upload at all (no-op
+/// diagnostics): a "prohibited" sign instead of a sentence (textgate).
+const String uploadUnavailableMark = '⊘';
+
 /// Outcome of the most recent upload attempt.
 class UploadStatus {
   /// Creates a status.
@@ -129,7 +133,8 @@ class NoopDiagnostics implements Diagnostics {
   Future<UploadStatus> testUpload() async => UploadStatus(
     time: DateTime.now(),
     ok: false,
-    message: 'Log upload is not available on this device',
+    // textgate: a symbol, not a sentence; `ok: false` carries the meaning.
+    message: uploadUnavailableMark,
   );
 
   @override

@@ -27,6 +27,6 @@ Future<FlakyBackend> pumpRow(
 }
 
 Future<void> openMenu(WidgetTester tester) async {
-  await tester.tap(find.byTooltip('More'));
+  await tester.tap(find.bySemanticsLabel('More'));
   await tester.pumpAndSettle();
 }

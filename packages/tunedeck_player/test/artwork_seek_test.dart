@@ -45,13 +45,13 @@ void main() {
     await open(tester, const Duration(seconds: 60));
     await doubleTap(tester, right(tester));
     expect(rig.engine.seeks.last, near(65));
-    expect(find.text('+5 s'), findsOneWidget);
+    expect(find.text('+5'), findsOneWidget);
     await settle(tester);
-    expect(find.text('+5 s'), findsNothing);
+    expect(find.text('+5'), findsNothing);
     rig.engine.emitPosition(const Duration(seconds: 60));
     await doubleTap(tester, left(tester));
     expect(rig.engine.seeks.last, near(55));
-    expect(find.text('−5 s'), findsOneWidget);
+    expect(find.text('−5'), findsOneWidget);
     await settle(tester);
   });
 
@@ -114,13 +114,13 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
     }
     expect(rig.engine.seeks.last, near(45));
-    expect(find.text('+15 s'), findsOneWidget);
+    expect(find.text('+15'), findsOneWidget);
     await settle(tester);
     rig.engine.emitPosition(const Duration(seconds: 45));
     await doubleTap(tester, left(tester));
     await doubleTap(tester, left(tester));
     expect(rig.engine.seeks.last, near(35));
-    expect(find.text('−10 s'), findsOneWidget);
+    expect(find.text('−10'), findsOneWidget);
     await settle(tester);
   });
 

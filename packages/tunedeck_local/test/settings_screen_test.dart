@@ -29,22 +29,22 @@ void main() {
       find.text('YouTube disabled on this device (blocked by design)'),
       findsOneWidget,
     );
-    expect(find.text('YouTube: disabled'), findsOneWidget);
-    expect(find.text('Update yt-dlp (master)'), findsNothing);
-    expect(find.text('Log in'), findsNothing);
-    expect(find.text('Log out'), findsNothing);
+    expect(find.bySemanticsLabel('YouTube: disabled'), findsOneWidget);
+    expect(find.bySemanticsLabel('Update yt-dlp (master)'), findsNothing);
+    expect(find.bySemanticsLabel('Log in'), findsNothing);
+    expect(find.bySemanticsLabel('Log out'), findsNothing);
   });
 
   testWidgets('shows version, capabilities and account', (tester) async {
     await pumpScreen(tester, screen());
     expect(find.text('2026.10.10.211620'), findsOneWidget);
-    expect(find.text('YouTube: available'), findsOneWidget);
-    expect(find.text('Logged in as Fake'), findsOneWidget);
+    expect(find.bySemanticsLabel('YouTube: available'), findsOneWidget);
+    expect(find.text('Fake'), findsOneWidget);
   });
 
   testWidgets('update shows the new version', (tester) async {
     await pumpScreen(tester, screen());
-    await tester.tap(find.text('Update yt-dlp (master)'));
+    await tester.tap(find.bySemanticsLabel('Update yt-dlp (master)'));
     await tester.pump();
     expect(find.text('2026.10.15.000000'), findsOneWidget);
     expect(find.text('Updated to 2026.10.15.000000'), findsOneWidget);
@@ -53,22 +53,22 @@ void main() {
   testWidgets('update error is shown', (tester) async {
     b.failing = {'ytdlpUpdate'};
     await pumpScreen(tester, screen());
-    await tester.tap(find.text('Update yt-dlp (master)'));
+    await tester.tap(find.bySemanticsLabel('Update yt-dlp (master)'));
     await tester.pump();
     expect(find.text('Update failed: boom'), findsOneWidget);
   });
 
   testWidgets('log out, then log in via callback', (tester) async {
     await pumpScreen(tester, screen());
-    await tester.tap(find.text('Log out'));
+    await tester.tap(find.bySemanticsLabel('Log out'));
     await tester.pump();
     await tester.pump();
-    expect(find.text('Not logged in'), findsOneWidget);
-    await tester.tap(find.text('Log in'));
+    expect(find.bySemanticsLabel('Not logged in'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Log in'));
     await tester.pump();
     await tester.pump();
     expect(logins, 1);
-    expect(find.text('Logged in as Fake'), findsOneWidget);
+    expect(find.text('Fake'), findsOneWidget);
   });
 
   testWidgets('login callback error is reported, status reread', (
@@ -79,17 +79,17 @@ void main() {
       tester,
       SettingsScreen(backend: b, onLogin: () async => throw netError),
     );
-    await tester.tap(find.text('Log in'));
+    await tester.tap(find.bySemanticsLabel('Log in'));
     await tester.pump();
     await tester.pump();
     expect(find.text('Log in failed: boom'), findsOneWidget);
-    expect(find.text('Not logged in'), findsOneWidget);
+    expect(find.bySemanticsLabel('Not logged in'), findsOneWidget);
   });
 
   testWidgets('log out failure is reported', (tester) async {
     b.failing = {'authLogout'};
     await pumpScreen(tester, screen());
-    await tester.tap(find.text('Log out'));
+    await tester.tap(find.bySemanticsLabel('Log out'));
     await tester.pump();
     expect(find.text('Log out failed: boom'), findsOneWidget);
   });
@@ -99,10 +99,10 @@ void main() {
     await pumpScreen(tester, screen());
     expect(find.text('boom'), findsOneWidget);
     b.failing = {};
-    await tester.tap(find.text('Retry'));
+    await tester.tap(find.bySemanticsLabel('Retry'));
     await tester.pump();
     await tester.pump();
-    expect(find.text('Logged in as Fake'), findsOneWidget);
+    expect(find.text('Fake'), findsOneWidget);
   });
 
   testWidgets('launch-time download pending, then the version appears', (
@@ -111,15 +111,15 @@ void main() {
     final nv = _NoVersion();
     b = nv;
     await pumpScreen(tester, screen());
-    expect(find.text('Downloading newest master…'), findsOneWidget);
-    expect(find.text('Logged in'), findsOneWidget);
+    expect(find.byKey(const Key('ytdlp-busy')), findsOneWidget);
+    expect(find.bySemanticsLabel('Logged in'), findsOneWidget);
     await tester.pump(versionPollInterval);
-    expect(find.text('Downloading newest master…'), findsOneWidget);
+    expect(find.byKey(const Key('ytdlp-busy')), findsOneWidget);
     nv
       ..version = '2026.10.16.000000'
       ..versionFails = true;
     await tester.pump(versionPollInterval);
-    expect(find.text('Downloading newest master…'), findsOneWidget);
+    expect(find.byKey(const Key('ytdlp-busy')), findsOneWidget);
     nv.versionFails = false;
     await tester.pump(versionPollInterval);
     expect(find.text('2026.10.16.000000'), findsOneWidget);
@@ -134,8 +134,10 @@ void main() {
     b = _NoVersion();
     await pumpScreen(tester, screen());
     await tester.pump(versionPollInterval * versionPollLimit);
-    expect(find.text(ytdlpMissingText), findsOneWidget);
-    await tester.tap(find.text('Update yt-dlp (master)'));
+    final missing = find.byKey(const Key('ytdlp-missing'));
+    expect(missing, findsOneWidget);
+    expect(tester.widget<Icon>(missing).semanticLabel, ytdlpMissingText);
+    await tester.tap(find.bySemanticsLabel('Update yt-dlp (master)'));
     await tester.pump();
     expect(find.text('2026.10.15.000000'), findsOneWidget);
   });

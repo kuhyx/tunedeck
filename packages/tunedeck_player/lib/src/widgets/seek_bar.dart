@@ -1,6 +1,7 @@
 /// Position slider plus elapsed / total labels.
 library;
 
+import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:tunedeck_player/src/player_controller.dart';
 import 'package:tunedeck_player/src/widgets/segment_marks.dart';
@@ -56,7 +57,17 @@ class SeekBar extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(formatDuration(pos), style: muted),
-                Text(live ? 'LIVE' : formatDuration(total), style: muted),
+                // textgate: a red live dot instead of the word.
+                if (live)
+                  Icon(
+                    Icons.circle,
+                    key: const ValueKey('seek-live'),
+                    size: AppSpacing.md,
+                    color: Theme.of(context).colorScheme.error,
+                    semanticLabel: 'Live',
+                  )
+                else
+                  Text(formatDuration(total), style: muted),
               ],
             ),
           ],

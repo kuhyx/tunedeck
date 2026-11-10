@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:tunedeck/app/one_line_destination.dart';
 import 'package:tunedeck/app/radio.dart';
 import 'package:tunedeck/app/tabs.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
@@ -150,16 +149,18 @@ class _AppShellState extends State<AppShell> {
         children: [
           MiniPlayer(controller: _player, onOpen: _openNowPlaying),
           NavigationBar(
-            // Six destinations: a label only under the selected one, and
-            // OneLineDestination shrinks it to one line ("Downloads" wrapped
-            // on a 412 dp phone).
-            labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
+            // textgate: icons only. The label string is kept for screen
+            // readers (alwaysHide fades it to zero) and the long-press
+            // tooltip is switched off with an empty string.
+            labelBehavior: NavigationDestinationLabelBehavior.alwaysHide,
             selectedIndex: index,
             onDestinationSelected: (i) => setState(() => _index = i),
             destinations: [
               for (final t in tabs)
-                OneLineDestination(
-                  NavigationDestination(icon: Icon(t.icon), label: t.label),
+                NavigationDestination(
+                  icon: Icon(t.icon),
+                  label: t.semanticLabel,
+                  tooltip: '',
                 ),
             ],
           ),

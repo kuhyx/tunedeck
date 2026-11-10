@@ -48,7 +48,7 @@ Future<FlakyBackend> pumpMenu(WidgetTester tester, Track track) async {
     tester,
     TrackTile(backend: b, track: track, onPlay: () {}, onPlayTracks: (_, _) {}),
   );
-  await tester.tap(find.byTooltip('More'));
+  await tester.tap(find.bySemanticsLabel('More'));
   await tester.pumpAndSettle();
   return b;
 }
@@ -64,7 +64,7 @@ void main() {
     tester,
   ) async {
     final b = await pumpOpener(tester, _duo);
-    expect(find.text('Go to artist'), findsOneWidget);
+    expect(find.byType(BottomSheet), findsOneWidget);
     expect(find.text('Guest'), findsOneWidget);
     expect(find.text('Nameless'), findsNothing);
     await tester.tap(find.text('Guest'));
@@ -87,24 +87,24 @@ void main() {
 
   testWidgets('menu: Go to artist and Go to channel', (tester) async {
     await pumpMenu(tester, FlakyBackend().tracks.first);
-    expect(find.text('Go to channel'), findsOneWidget);
-    await tester.tap(find.text('Go to artist'));
+    expect(find.bySemanticsLabel('Go to channel'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Go to artist'));
     await tester.pumpAndSettle();
     expect(find.byType(ArtistScreen), findsOneWidget);
   });
 
   testWidgets('menu: Go to channel opens the channel', (tester) async {
     await pumpMenu(tester, _upload);
-    expect(find.text('Go to artist'), findsNothing);
-    await tester.tap(find.text('Go to channel'));
+    expect(find.bySemanticsLabel('Go to artist'), findsNothing);
+    await tester.tap(find.bySemanticsLabel('Go to channel'));
     await tester.pumpAndSettle();
     expect(find.byType(ChannelScreen), findsOneWidget);
   });
 
   testWidgets('menu: several artists go through the picker', (tester) async {
     await pumpMenu(tester, _duo);
-    expect(find.text('Go to channel'), findsNothing);
-    await tester.tap(find.text('Go to artist'));
+    expect(find.bySemanticsLabel('Go to channel'), findsNothing);
+    await tester.tap(find.bySemanticsLabel('Go to artist'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Fake Artist').last);
     await tester.pumpAndSettle();
@@ -116,9 +116,9 @@ void main() {
       tester,
       TrackTile(backend: FlakyBackend(), track: _upload, onPlay: () {}),
     );
-    await tester.tap(find.byTooltip('More'));
+    await tester.tap(find.bySemanticsLabel('More'));
     await tester.pumpAndSettle();
-    expect(find.text('Go to channel'), findsNothing);
+    expect(find.bySemanticsLabel('Go to channel'), findsNothing);
   });
 
   testWidgets('a live track row carries the LIVE badge', (tester) async {

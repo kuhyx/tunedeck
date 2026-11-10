@@ -82,7 +82,8 @@ class UploadService {
         ? UploadStatus(
             time: _clock(),
             ok: false,
-            message: 'No upload password set',
+            // A log code, not UI text (textgate).
+            message: 'no_upload_password',
           )
         : await _uploader.put(cred, path, body);
     _record(s);

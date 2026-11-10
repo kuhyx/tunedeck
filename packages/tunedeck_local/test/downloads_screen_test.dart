@@ -50,7 +50,7 @@ void main() {
 
   testWidgets('empty state when nothing is downloaded', (tester) async {
     await pumpScreen(tester, screen());
-    expect(find.byType(EmptyState), findsOneWidget);
+    expect(find.byType(EmptyIcon), findsOneWidget);
   });
 
   testWidgets('plays the shown list from the tapped row', (tester) async {
@@ -97,14 +97,14 @@ void main() {
     await openJobs(tester);
     expect(find.text('HTTP 403'), findsOneWidget);
     b.script = [running(0.5)];
-    await tester.tap(find.byTooltip('Retry download'));
+    await tester.tap(find.bySemanticsLabel('Retry download'));
     await tester.pump();
     expect(b.startCalls, 2);
     expect(find.text('HTTP 403'), findsNothing);
     await tester.pump(tick);
     b.script = [failedJob];
     await tester.pump(tick);
-    await tester.tap(find.byTooltip('Dismiss'));
+    await tester.tap(find.bySemanticsLabel('Dismiss'));
     await tester.pump();
     expect(find.text('Clip'), findsNothing);
     c.dispose();
@@ -116,12 +116,12 @@ void main() {
     expect(find.text('boom'), findsOneWidget);
     b.failing = {};
     b.files.add(song);
-    await tester.tap(find.text('Retry'));
+    await tester.tap(find.bySemanticsLabel('Retry'));
     await tester.pump();
     await tester.pump();
     expect(find.text('Song'), findsOneWidget);
     b.files.add(pod);
-    await tester.tap(find.byTooltip('Refresh downloads'));
+    await tester.tap(find.bySemanticsLabel('Refresh downloads'));
     await tester.pump();
     await tester.pump();
     expect(find.text('Talk'), findsOneWidget);

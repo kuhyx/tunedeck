@@ -19,8 +19,12 @@ class _CountingBackend extends FakeBackend {
 void main() {
   final playlist = RegExp(r'^P \d+$');
   late FakeBackend backend;
-  Finder tile(String title) =>
-      find.ancestor(of: find.text(title), matching: find.byType(LibraryTile));
+  Finder tile(String title) => find.ancestor(
+    of: title == 'Liked songs'
+        ? find.bySemanticsLabel(title)
+        : find.text(title),
+    matching: find.byType(LibraryTile),
+  );
 
   /// The fake's own playlist plus `P 1`..`P 24`, so tap-through still works.
   Future<FitRig> pumpLibrary(WidgetTester tester) async {

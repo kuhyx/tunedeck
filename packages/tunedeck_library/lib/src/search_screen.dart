@@ -97,8 +97,7 @@ class _SearchScreenState extends State<SearchScreen> {
       onLogin: widget.onLogin,
       isEmpty: (t) => t.isEmpty,
       emptyIcon: Icons.search_off,
-      emptyTitle: 'No results',
-      emptyMessage: 'Nothing found for "$_query".',
+      emptyLabel: 'No results',
       builder: (_, tracks, _, _) {
         // Local only: YouTube Music search has no server-side sort.
         final shown = _local.apply(tracks);
@@ -134,8 +133,7 @@ class _SearchScreenState extends State<SearchScreen> {
       onLogin: widget.onLogin,
       isEmpty: (c) => c.isEmpty,
       emptyIcon: Icons.search_off,
-      emptyTitle: 'No results',
-      emptyMessage: 'Nothing found for "$_query".',
+      emptyLabel: 'No results',
       builder: (_, items, _, _) => ListView(
         children: [
           for (final c in items)
@@ -173,10 +171,7 @@ class _SearchScreenState extends State<SearchScreen> {
   @override
   Widget build(BuildContext context) {
     if (!_youtubeAvailable) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Search')),
-        body: const YoutubeUnavailableView(),
-      );
+      return Scaffold(appBar: AppBar(), body: const YoutubeUnavailableView());
     }
     return DefaultTabController(
       length: 2,
@@ -186,16 +181,15 @@ class _SearchScreenState extends State<SearchScreen> {
             controller: _controller,
             textInputAction: TextInputAction.search,
             decoration: const InputDecoration(
-              hintText: 'Search',
-              prefixIcon: Icon(Icons.search),
+              prefixIcon: Icon(Icons.search, semanticLabel: 'Search'),
             ),
             onChanged: _onChanged,
             onSubmitted: _commit,
           ),
           bottom: const TabBar(
             tabs: [
-              Tab(text: 'Music'),
-              Tab(text: 'YouTube'),
+              Tab(icon: Icon(Icons.music_note, semanticLabel: 'Music')),
+              Tab(icon: Icon(Icons.smart_display, semanticLabel: 'YouTube')),
             ],
           ),
         ),

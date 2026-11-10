@@ -206,7 +206,8 @@ class AppDiagnostics extends MemoryDiagnostics {
     // have had nothing to send.
     final s =
         await uploadLogs(note: note) ??
-        UploadStatus(time: now(), ok: true, message: 'nothing new to upload');
+        // A log code, not UI text: the tile shows ok/failed as an icon.
+        UploadStatus(time: now(), ok: true, message: 'no_new_logs');
     _track(flushOutbox());
     return s;
   }

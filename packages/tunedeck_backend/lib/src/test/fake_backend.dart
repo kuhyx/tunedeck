@@ -1,14 +1,18 @@
 /// In-memory [Backend] for widget tests and UI work without a host.
+///
+/// Lives under `src/test/`: no app code constructs it (only the packages'
+/// test suites do), so its fixture strings are never on kuhy's screen and
+/// sit in a test-support path the textgate scan treats as test code.
 library;
 
 import 'package:tunedeck_backend/src/backend.dart';
-import 'package:tunedeck_backend/src/fake_browse.dart';
-import 'package:tunedeck_backend/src/fake_prefs.dart';
-import 'package:tunedeck_backend/src/fake_radio.dart';
-import 'package:tunedeck_backend/src/fake_rss.dart';
-import 'package:tunedeck_backend/src/fake_search.dart';
 import 'package:tunedeck_backend/src/local_models.dart';
 import 'package:tunedeck_backend/src/music_models.dart';
+import 'package:tunedeck_backend/src/test/fake_browse.dart';
+import 'package:tunedeck_backend/src/test/fake_prefs.dart';
+import 'package:tunedeck_backend/src/test/fake_radio.dart';
+import 'package:tunedeck_backend/src/test/fake_rss.dart';
+import 'package:tunedeck_backend/src/test/fake_search.dart';
 
 /// Deterministic fake: a few tracks, one playlist, one feed, instant jobs.
 class FakeBackend

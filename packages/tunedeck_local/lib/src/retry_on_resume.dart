@@ -45,21 +45,26 @@ class _RetryOnResumeState extends State<RetryOnResume> {
   Widget build(BuildContext context) => widget.child;
 }
 
-/// One section's failed load, in place: what failed, why, "Copy for Claude"
-/// and Retry (also run on the next return to the foreground). The failure
-/// is reported once, as `settings: <title>`.
+/// One section's failed load, in place: the section icon, why, "Copy for
+/// Claude" and Retry (also run on the next return to the foreground). The
+/// failure is reported once, as `settings: <area>`.
 class SectionErrorTile extends StatelessWidget {
   /// Creates the row.
   const new({
-    required this.title,
+    required this.area,
+    required this.icon,
     required this.error,
     required this.onRetry,
     this.stack,
     super.key,
   });
 
-  /// What could not be loaded ("yt-dlp version").
-  final String title;
+  /// Report key for what could not be loaded (`ytdlp_version`). Goes only
+  /// into the Claude report, never on screen (textgate).
+  final String area;
+
+  /// The failed section's icon, shown in place of a heading.
+  final IconData icon;
 
   /// What the load threw.
   final Object error;
@@ -72,7 +77,7 @@ class SectionErrorTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final where = 'settings: $title';
+    final where = 'settings: $area';
     return ReportedError(
       error: error,
       stack: stack,
@@ -84,7 +89,7 @@ class SectionErrorTile extends StatelessWidget {
             Icons.error_outline,
             color: Theme.of(context).colorScheme.error,
           ),
-          title: Text(title),
+          title: Align(alignment: Alignment.centerLeft, child: Icon(icon)),
           subtitle: Text(describeError(error)),
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
@@ -95,7 +100,10 @@ class SectionErrorTile extends StatelessWidget {
                 where: where,
                 compact: true,
               ),
-              TextButton(onPressed: onRetry, child: const Text('Retry')),
+              IconButton(
+                onPressed: onRetry,
+                icon: const Icon(Icons.refresh, semanticLabel: 'Retry'),
+              ),
             ],
           ),
         ),

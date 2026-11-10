@@ -57,10 +57,10 @@ void main() {
     tester,
   ) async {
     await openNowPlaying(tester);
-    await tester.tap(find.byTooltip('Save queue as playlist'));
+    await tester.tap(find.bySemanticsLabel('Save queue as playlist'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Mix');
-    await tester.tap(find.text('Create'));
+    await tester.tap(find.bySemanticsLabel('Create'));
     await tester.pumpAndSettle();
     final mix = (await backend.libraryPlaylists()).last;
     final (_, tracks) = await backend.playlist(mix.id);
@@ -73,9 +73,9 @@ void main() {
 
   testWidgets('logged out: Save queue offers the login screen', (tester) async {
     await openNowPlaying(tester, loggedIn: false);
-    await tester.tap(find.byTooltip('Save queue as playlist'));
+    await tester.tap(find.bySemanticsLabel('Save queue as playlist'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Log in'));
+    await tester.tap(find.bySemanticsLabel('Log in'));
     await tester.pumpAndSettle();
     expect(find.byType(LoginScreen), findsOneWidget);
   });
@@ -84,18 +84,18 @@ void main() {
     tester,
   ) async {
     await openNowPlaying(tester);
-    expect(find.text('Radio'), findsNothing);
-    await tester.tap(find.byTooltip('Start radio'));
+    expect(find.byKey(const ValueKey('now-playing-radio')), findsNothing);
+    await tester.tap(find.bySemanticsLabel('Start radio'));
     await tester.pumpAndSettle();
     expect(backend.radioCalls.first, ('fake-2', null));
     expect(player.radioActive, isTrue);
     expect(player.current?.videoId, 'fake-2');
-    expect(find.text('Radio'), findsOneWidget);
+    expect(find.byKey(const ValueKey('now-playing-radio')), findsOneWidget);
   });
 
   testWidgets('no YouTube: neither action', (tester) async {
     await openNowPlaying(tester, youtube: false);
-    expect(find.byTooltip('Start radio'), findsNothing);
-    expect(find.byTooltip('Save queue as playlist'), findsNothing);
+    expect(find.bySemanticsLabel('Start radio'), findsNothing);
+    expect(find.bySemanticsLabel('Save queue as playlist'), findsNothing);
   });
 }

@@ -116,8 +116,14 @@ class _AddFeedSheetState extends State<AddFeedSheet> {
           children: [
             SegmentedButton<_Mode>(
               segments: const [
-                ButtonSegment(value: _Mode.url, label: Text('RSS URL')),
-                ButtonSegment(value: _Mode.search, label: Text('Search')),
+                ButtonSegment(
+                  value: _Mode.url,
+                  icon: Icon(Icons.rss_feed, semanticLabel: 'RSS URL'),
+                ),
+                ButtonSegment(
+                  value: _Mode.search,
+                  icon: Icon(Icons.search, semanticLabel: 'Search'),
+                ),
               ],
               selected: {_mode},
               onSelectionChanged: _switch,
@@ -133,14 +139,17 @@ class _AddFeedSheetState extends State<AddFeedSheet> {
                   : TextInputAction.search,
               onSubmitted: (_) => isUrl ? _subscribeUrl() : _search(),
               decoration: InputDecoration(
-                labelText: isUrl ? 'Feed URL' : 'Podcast name',
-                hintText: isUrl ? 'https://example.com/feed.xml' : null,
+                prefixIcon: isUrl
+                    ? const Icon(Icons.link, semanticLabel: 'Feed URL')
+                    : const Icon(Icons.podcasts, semanticLabel: 'Podcast name'),
                 errorText: _error,
                 suffixIcon: isUrl
                     ? null
                     : IconButton(
-                        tooltip: 'Search podcasts',
-                        icon: const Icon(Icons.search),
+                        icon: const Icon(
+                          Icons.search,
+                          semanticLabel: 'Search podcasts',
+                        ),
                         onPressed: _busy ? null : _search,
                       ),
               ),
@@ -150,12 +159,17 @@ class _AddFeedSheetState extends State<AddFeedSheet> {
             if (isUrl)
               FilledButton(
                 onPressed: _busy ? null : _subscribeUrl,
-                child: const Text('Subscribe'),
+                child: const Icon(Icons.check, semanticLabel: 'Subscribe'),
               ),
             if (!isUrl && results != null && results.isEmpty)
-              const Padding(
-                padding: EdgeInsets.all(AppSpacing.md),
-                child: Text('No podcasts found', textAlign: TextAlign.center),
+              Padding(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                child: Icon(
+                  Icons.search_off,
+                  size: AppSpacing.xxl,
+                  color: Theme.of(context).colorScheme.outline,
+                  semanticLabel: 'No podcasts found',
+                ),
               ),
             if (!isUrl && results != null)
               for (final f in results)

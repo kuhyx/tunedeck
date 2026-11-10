@@ -46,8 +46,7 @@ class ArtistScreen extends StatelessWidget {
       onLogin: onLogin,
       // Collabs always comes back (empty, `more`): never "empty" as a page.
       isEmpty: (_) => false,
-      emptyTitle: '',
-      emptyMessage: '',
+      emptyLabel: '',
       builder: (context, page, _, _) => ListView(
         children: [
           _ArtistHeader(page),
@@ -72,7 +71,11 @@ class ArtistScreen extends StatelessWidget {
         s.title,
         padding: SectionHeader.defaultPadding,
         action: s.more
-            ? TextButton(
+            ? IconButton(
+                icon: const Icon(
+                  Icons.chevron_right,
+                  semanticLabel: 'Show all',
+                ),
                 onPressed: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (_) => ArtistSectionScreen(
@@ -84,7 +87,6 @@ class ArtistScreen extends StatelessWidget {
                     ),
                   ),
                 ),
-                child: const Text('Show all'),
               )
             : null,
       ),

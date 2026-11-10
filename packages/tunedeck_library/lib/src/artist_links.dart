@@ -112,7 +112,6 @@ Future<(String, String)?> _pickArtist(
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const ListTile(title: Text('Go to artist')),
         for (final link in links)
           ListTile(
             leading: const Icon(Icons.person),

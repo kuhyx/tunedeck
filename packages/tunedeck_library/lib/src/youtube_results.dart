@@ -4,12 +4,12 @@ library;
 
 import 'dart:async';
 
-import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
 import 'package:tunedeck_library/src/callbacks.dart';
 import 'package:tunedeck_library/src/details_queue.dart';
 import 'package:tunedeck_library/src/error_views.dart';
+import 'package:tunedeck_library/src/icon_state.dart';
 import 'package:tunedeck_library/src/listing_view.dart';
 import 'package:tunedeck_library/src/paging_footer.dart';
 import 'package:tunedeck_library/src/scroll_anchor.dart';
@@ -193,10 +193,9 @@ class _YoutubeResultsState extends State<YoutubeResults> {
       if (_busy || _next != null) {
         return const Center(child: CircularProgressIndicator());
       }
-      return EmptyState(
+      return const IconState(
         icon: Icons.search_off,
-        title: 'No results',
-        message: 'Nothing found for "${widget.search.query}".',
+        semanticLabel: 'No results',
       );
     }
     final rows = _rows();

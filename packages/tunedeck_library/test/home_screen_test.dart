@@ -50,7 +50,7 @@ void main() {
 
   testWidgets('empty home', (tester) async {
     await pumpHome(tester, FlakyBackend()..empty = true);
-    expect(find.text('Nothing here yet'), findsOneWidget);
+    expect(find.bySemanticsLabel('Nothing here yet'), findsOneWidget);
   });
 
   testWidgets('not logged in shows banner', (tester) async {
@@ -60,13 +60,16 @@ void main() {
       FlakyBackend(loggedIn: false),
       onLogin: () => logins++,
     );
-    await tester.tap(find.text('Log in'));
+    await tester.tap(find.bySemanticsLabel('Log in'));
     expect(logins, 1);
   });
 
   testWidgets('youtube unavailable', (tester) async {
     await pumpHome(tester, FlakyBackend(youtubeAvailable: false));
-    expect(find.text('YouTube unavailable on this device'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('YouTube unavailable on this device'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('a section chip swaps the grid', (tester) async {
@@ -92,7 +95,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byType(LikeButton), findsOneWidget);
-    await tester.tap(find.text('Play'));
+    await tester.tap(find.bySemanticsLabel('Play'));
     await tester.pumpAndSettle();
     expect(index, 1);
   });

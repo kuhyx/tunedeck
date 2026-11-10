@@ -30,8 +30,7 @@ Widget? pagingFooter({
       child: RetryOnResume(
         onResume: onLoad,
         child: ListTile(
-          leading: const Icon(Icons.error_outline),
-          title: Text(errorText(error), maxLines: 2),
+          leading: Icon(Icons.error_outline, semanticLabel: errorText(error)),
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -41,7 +40,10 @@ Widget? pagingFooter({
                 where: where,
                 compact: true,
               ),
-              TextButton(onPressed: onLoad, child: const Text('Retry')),
+              IconButton(
+                onPressed: onLoad,
+                icon: const Icon(Icons.refresh, semanticLabel: 'Retry'),
+              ),
             ],
           ),
         ),
@@ -51,7 +53,10 @@ Widget? pagingFooter({
   if (!hasNext) return null;
   if (!busy && !plain) {
     return Center(
-      child: TextButton(onPressed: onLoad, child: const Text('Load more')),
+      child: IconButton(
+        onPressed: onLoad,
+        icon: const Icon(Icons.expand_more, semanticLabel: 'Load more'),
+      ),
     );
   }
   return const Padding(

@@ -3,6 +3,7 @@ library;
 
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
+import 'package:tunedeck_library/src/icon_state.dart';
 
 /// The "type something" state of an empty search.
 class SearchPrompt extends StatelessWidget {
@@ -10,10 +11,9 @@ class SearchPrompt extends StatelessWidget {
   const new({super.key});
 
   @override
-  Widget build(BuildContext context) => const EmptyState(
+  Widget build(BuildContext context) => const IconState(
     icon: Icons.search,
-    title: 'Search',
-    message: 'Type a song, artist or video to start.',
+    semanticLabel: 'Type a song, artist or video to start.',
   );
 }
 

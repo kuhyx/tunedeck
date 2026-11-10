@@ -49,9 +49,11 @@ class _RecheckDownloadsTileState extends State<RecheckDownloadsTile> {
 
   @override
   Widget build(BuildContext context) => ListTile(
-    leading: const Icon(Icons.fact_check_outlined),
-    title: const Text('Re-check downloads'),
-    subtitle: const Text('Replace AI dubs and translated titles'),
+    // Icon-only row (textgate); tapping it runs the audit.
+    leading: const Icon(
+      Icons.fact_check_outlined,
+      semanticLabel: 'Re-check downloads',
+    ),
     trailing: _running
         ? const SizedBox.square(
             dimension: AppSpacing.lg,

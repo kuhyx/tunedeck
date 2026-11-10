@@ -14,11 +14,16 @@ class LibraryTile extends StatelessWidget {
     required this.onOpen,
     this.thumbnail,
     this.count,
+    this.spokenTitle,
     super.key,
   });
 
-  /// Playlist title.
+  /// Playlist title (user content; empty for built-in tiles).
   final String title;
+
+  /// Screen-reader name when [title] is empty (built-in tiles carry no
+  /// painted words, textgate).
+  final String? spokenTitle;
 
   /// Cover glyph when there is no [thumbnail].
   final IconData icon;
@@ -64,7 +69,7 @@ class LibraryTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-    label: title,
+    label: spokenTitle ?? title,
     button: true,
     excludeSemantics: true,
     onTap: onOpen,

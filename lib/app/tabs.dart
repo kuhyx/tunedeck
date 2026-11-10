@@ -6,7 +6,10 @@ import 'package:tunedeck_library/tunedeck_library.dart';
 import 'package:tunedeck_local/tunedeck_local.dart';
 
 /// One bottom-navigation destination and the page behind it.
-typedef AppTab = ({String label, IconData icon, Widget page});
+///
+/// textgate: the bar shows icons only; [semanticLabel] is read by screen
+/// readers and never painted.
+typedef AppTab = ({String semanticLabel, IconData icon, Widget page});
 
 /// Everything a tab page needs from the app.
 class TabDeps {
@@ -52,7 +55,7 @@ List<AppTab> buildTabs(TabDeps d, {required bool youtubeAvailable}) {
   return [
     if (youtubeAvailable) ...[
       (
-        label: 'Home',
+        semanticLabel: 'Home',
         icon: Icons.home_outlined,
         page: HomeScreen(
           backend: d.backend,
@@ -61,7 +64,7 @@ List<AppTab> buildTabs(TabDeps d, {required bool youtubeAvailable}) {
         ),
       ),
       (
-        label: 'Search',
+        semanticLabel: 'Search',
         icon: Icons.search,
         page: SearchScreen(
           backend: d.backend,
@@ -70,7 +73,7 @@ List<AppTab> buildTabs(TabDeps d, {required bool youtubeAvailable}) {
         ),
       ),
       (
-        label: 'Library',
+        semanticLabel: 'Library',
         icon: Icons.library_music_outlined,
         page: LibraryScreen(
           backend: d.backend,
@@ -80,7 +83,7 @@ List<AppTab> buildTabs(TabDeps d, {required bool youtubeAvailable}) {
       ),
     ],
     (
-      label: 'Podcasts',
+      semanticLabel: 'Podcasts',
       icon: Icons.podcasts,
       page: PodcastsScreen(
         backend: d.backend,
@@ -89,7 +92,7 @@ List<AppTab> buildTabs(TabDeps d, {required bool youtubeAvailable}) {
       ),
     ),
     (
-      label: 'Downloads',
+      semanticLabel: 'Downloads',
       icon: Icons.download_done,
       page: DownloadsScreen(
         backend: d.backend,
@@ -100,7 +103,7 @@ List<AppTab> buildTabs(TabDeps d, {required bool youtubeAvailable}) {
       ),
     ),
     (
-      label: 'Settings',
+      semanticLabel: 'Settings',
       icon: Icons.settings_outlined,
       page: SettingsScreen(
         backend: d.backend,

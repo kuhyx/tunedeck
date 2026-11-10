@@ -108,6 +108,7 @@ void main() {
     expect(text.split('\n').first, reportHeadline);
     final status = await Diagnostics.instance.testUpload();
     expect(status.ok, isFalse);
+    expect(status.message, uploadUnavailableMark);
     final config = await Diagnostics.instance.uploadConfig();
     expect(config.url, defaultUploadUrl);
     expect(config.user, defaultUploadUser);

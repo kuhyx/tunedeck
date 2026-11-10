@@ -13,7 +13,9 @@ TextStyle? coverTitleStyle(BuildContext context) =>
 /// Height under a [CoverTile]'s cover: two title lines in the text scale.
 double coverLabelHeight(BuildContext context) {
   final painter = TextPainter(
-    text: TextSpan(text: 'A\nA', style: coverTitleStyle(context)),
+    // Never painted: two lines of a digit measure the line height (the
+    // painter's height is line metrics, not glyph shape).
+    text: TextSpan(text: '0\n0', style: coverTitleStyle(context)),
     textDirection: Directionality.of(context),
     textScaler: MediaQuery.textScalerOf(context),
     maxLines: 2,

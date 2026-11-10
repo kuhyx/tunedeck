@@ -45,7 +45,7 @@ class _ThumbBackend extends FlakyBackend {
 
 Finder showAll(String section) => find.descendant(
   of: find.byKey(ValueKey('artist-section-$section')),
-  matching: find.text('Show all'),
+  matching: find.bySemanticsLabel('Show all'),
 );
 
 void main() {
@@ -150,7 +150,7 @@ void main() {
   testWidgets('unknown artist shows the error view', (tester) async {
     final b = FlakyBackend()..failures['artist'] = networkDown;
     await pumpArtist(tester, b);
-    expect(find.text('No connection'), findsOneWidget);
+    expect(find.bySemanticsLabel('No connection'), findsOneWidget);
   });
 
   testWidgets('empty shelf list says so', (tester) async {
@@ -159,7 +159,7 @@ void main() {
     b.empty = true;
     await tester.tap(showAll('videos'));
     await tester.pumpAndSettle();
-    expect(find.text('Nothing here yet'), findsOneWidget);
+    expect(find.bySemanticsLabel('Nothing here yet'), findsOneWidget);
   });
 }
 

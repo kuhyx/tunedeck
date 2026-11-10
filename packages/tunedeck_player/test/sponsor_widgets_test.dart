@@ -52,7 +52,7 @@ void main() {
     expect(marks.segments.map((s) => s.uuid), ['', 's', 'h']);
     expect(marks.total, const Duration(minutes: 3));
     expect(find.text('Chapter'), findsOneWidget);
-    await tester.tap(find.text('Jump to highlight'));
+    await tester.tap(find.byKey(const ValueKey('sponsor-jump-highlight')));
     await tester.pump();
     expect(rig.engine.seeks.last, const Duration(seconds: 90));
   });
@@ -60,24 +60,32 @@ void main() {
   testWidgets('no segments: no marks, no highlight button', (tester) async {
     await open(tester, const []);
     expect(find.byType(SegmentMarks), findsNothing);
-    expect(find.text('Jump to highlight'), findsNothing);
+    expect(find.byKey(const ValueKey('sponsor-jump-highlight')), findsNothing);
   });
 
-  testWidgets('a skip shows "Skipped Sponsor" with Undo', (tester) async {
+  testWidgets('a skip shows the sponsor-coloured skip icon with undo', (
+    tester,
+  ) async {
+    const notice = ValueKey('sponsor-skip-notice');
     await open(tester, [_sponsor]);
     rig.engine.emitPosition(const Duration(seconds: 12));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('Skipped Sponsor'), findsOneWidget);
-    // With an action, SnackBars persist by default: this one must not.
+    expect(find.byKey(notice), findsOneWidget);
+    expect(
+      tester.widget<Icon>(find.byKey(notice)).color,
+      segmentColor(SponsorCategory.sponsor),
+    );
+    expect(find.bySemanticsLabel('Skipped Sponsor'), findsOneWidget);
+    // The notice must go away on its own.
     await tester.pump(const Duration(seconds: 5));
     await tester.pump(const Duration(seconds: 1));
-    expect(find.text('Skipped Sponsor'), findsNothing);
+    expect(find.byKey(notice), findsNothing);
     rig.engine.emitPosition(const Duration(seconds: 45));
     rig.engine.emitPosition(const Duration(seconds: 12));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
-    await tester.tap(find.text('Undo'));
+    await tester.tap(find.byKey(const ValueKey('sponsor-skip-undo')));
     await tester.pump();
     expect(rig.engine.seeks.last, const Duration(seconds: 10));
   });

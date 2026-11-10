@@ -32,15 +32,28 @@ Future<FlakyBackend> youtubeFor(
   await tester.enterText(find.byType(TextField), query);
   await tester.testTextInput.receiveAction(TextInputAction.search);
   await tester.pumpAndSettle();
-  await tester.tap(find.text('YouTube'));
+  await tester.tap(find.byIcon(Icons.smart_display));
   await tester.pumpAndSettle();
   return b;
 }
 
+/// The option chip for [menu] ("Sort"), found by its key: the chip paints
+/// an icon and the current choice, never the menu's name.
+Finder menuChip(String menu) => find.byKey(ValueKey('option-menu-$menu'));
+
+/// The current choice painted on [menu]'s chip.
+Finder chipShows(String menu, String choice) =>
+    find.descendant(of: menuChip(menu), matching: find.text(choice));
+
+/// Opens [menu] and picks [option]. [menu] reads "Sort: Relevance": the
+/// part before the colon names the chip, the part after is checked as
+/// the choice it shows before the tap.
 Future<void> pick(WidgetTester tester, String menu, String option) async {
-  await tester.ensureVisible(find.text(menu));
+  final [name, shown] = menu.split(': ');
+  expect(chipShows(name, shown), findsOneWidget);
+  await tester.ensureVisible(menuChip(name));
   await tester.pumpAndSettle();
-  await tester.tap(find.text(menu));
+  await tester.tap(menuChip(name));
   await tester.pumpAndSettle();
   await tester.tap(find.text(option).last);
   await tester.pumpAndSettle();

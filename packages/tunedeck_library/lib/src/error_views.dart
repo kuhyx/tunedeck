@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
 import 'package:tunedeck_library/src/copy_diagnostics_button.dart';
 import 'package:tunedeck_library/src/feedback_text.dart';
+import 'package:tunedeck_library/src/icon_state.dart';
 import 'package:tunedeck_library/src/reported_error.dart';
 import 'package:tunedeck_library/src/retry_on_resume.dart';
 
@@ -34,11 +35,16 @@ class LoggedOutBanner extends StatelessWidget {
         padding: const EdgeInsets.all(AppSpacing.md),
         child: Row(
           children: [
-            Icon(Icons.lock_outline, color: scheme.onSurfaceVariant),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(child: Text(message)),
-            const SizedBox(width: AppSpacing.md),
-            FilledButton(onPressed: onLogin, child: const Text('Log in')),
+            Icon(
+              Icons.lock_outline,
+              color: scheme.onSurfaceVariant,
+              semanticLabel: message,
+            ),
+            const Spacer(),
+            IconButton.filled(
+              onPressed: onLogin,
+              icon: const Icon(Icons.login, semanticLabel: 'Log in'),
+            ),
           ],
         ),
       ),
@@ -52,12 +58,9 @@ class YoutubeUnavailableView extends StatelessWidget {
   const new({super.key});
 
   @override
-  Widget build(BuildContext context) => const EmptyState(
+  Widget build(BuildContext context) => const IconState(
     icon: Icons.cloud_off,
-    title: 'YouTube unavailable on this device',
-    message:
-        'This device cannot reach YouTube, so there is nothing to show '
-        'here. Podcasts and local files still work.',
+    semanticLabel: 'YouTube unavailable on this device',
   );
 }
 
@@ -102,9 +105,8 @@ class BackendErrorView extends StatelessWidget {
         return Center(child: LoggedOutBanner(onLogin: onLogin));
       }
     }
-    final title = e is BackendException && e.code == ErrorCode.network
-        ? 'No connection'
-        : 'Something went wrong';
+    final offline = e is BackendException && e.code == ErrorCode.network;
+    final title = offline ? 'No connection' : 'Something went wrong';
     final extra = extraAction;
     final view = Center(
       child: Padding(
@@ -113,21 +115,25 @@ class BackendErrorView extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              Icons.error_outline,
+              offline ? Icons.wifi_off : Icons.error_outline,
               size: AppSpacing.xxl,
               color: Theme.of(context).colorScheme.error,
+              semanticLabel: title,
             ),
-            const SizedBox(height: AppSpacing.md),
-            Text(title, style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: AppSpacing.sm),
-            Text(errorText(e), textAlign: TextAlign.center),
-            const SizedBox(height: AppSpacing.md),
+            // The error detail is spoken, never painted (textgate).
+            Semantics(
+              label: errorText(e),
+              child: const SizedBox(height: AppSpacing.md),
+            ),
             Wrap(
               alignment: WrapAlignment.center,
               spacing: AppSpacing.sm,
               runSpacing: AppSpacing.sm,
               children: [
-                OutlinedButton(onPressed: onRetry, child: const Text('Retry')),
+                IconButton.outlined(
+                  onPressed: onRetry,
+                  icon: const Icon(Icons.refresh, semanticLabel: 'Retry'),
+                ),
                 CopyDiagnosticsButton(
                   error: error,
                   stack: stack,

@@ -42,12 +42,12 @@ void main() {
       find.byType(LinearProgressIndicator),
     );
     expect(bar.value, closeTo(0.5, 0.01));
-    await tester.tap(find.byTooltip('Pause'));
+    await tester.tap(find.bySemanticsLabel('Pause'));
     await tester.pump();
     expect(rig.engine.playing, isFalse);
     await tester.pump();
-    expect(find.byTooltip('Play'), findsOneWidget);
-    await tester.tap(find.byTooltip('Next'));
+    expect(find.bySemanticsLabel('Play'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Next'));
     await tester.pump();
     expect(find.text('Fake song 2'), findsOneWidget);
   });
@@ -60,10 +60,10 @@ void main() {
     await rig.playAll(tester);
     await tester.tap(find.text('Fake song 1'));
     await tester.pumpAndSettle();
-    expect(find.text('Now playing'), findsOneWidget);
+    expect(find.byType(NowPlayingScreen), findsOneWidget);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
-    expect(find.text('Now playing'), findsNothing);
+    expect(find.byType(NowPlayingScreen), findsNothing);
   });
 
   testWidgets('onOpen overrides the route push', (tester) async {
@@ -74,7 +74,7 @@ void main() {
     await tester.tap(find.text('Fake song 1'));
     await tester.pumpAndSettle();
     expect(opened, 1);
-    expect(find.text('Now playing'), findsNothing);
+    expect(find.byType(NowPlayingScreen), findsNothing);
   });
 
   testWidgets('bar is keyboard-reachable (Tab + Enter opens)', (tester) async {

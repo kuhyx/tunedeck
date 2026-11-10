@@ -25,7 +25,7 @@ void main() {
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
     await tester.pump();
     await tester.pump();
-    expect(find.byType(EmptyState), findsOneWidget);
+    expect(find.byType(EmptyIcon), findsOneWidget);
   });
 
   testWidgets('load error shows message and retry', (tester) async {
@@ -34,7 +34,7 @@ void main() {
     expect(find.text('boom'), findsOneWidget);
     b.failing = {};
     await b.rssSubscribe('https://a.example/rss');
-    await tester.tap(find.text('Retry'));
+    await tester.tap(find.bySemanticsLabel('Retry'));
     await tester.pump();
     await tester.pump();
     expect(find.text('Show at https://a.example/rss'), findsOneWidget);
@@ -44,7 +44,7 @@ void main() {
     await b.rssSubscribe('https://a.example/rss');
     await b.rssSubscribe('https://b.example/rss');
     await pumpScreen(tester, screen());
-    await tester.tap(find.byTooltip('Refresh all feeds'));
+    await tester.tap(find.bySemanticsLabel('Refresh all feeds'));
     await tester.pump();
     await tester.pump();
     expect(b.refreshed, ['https://a.example/rss', 'https://b.example/rss']);
@@ -61,7 +61,7 @@ void main() {
     await b.rssSubscribe('https://a.example/rss');
     await pumpScreen(tester, screen());
     b.failing = {'rssEpisodes'};
-    await tester.tap(find.byTooltip('Refresh all feeds'));
+    await tester.tap(find.bySemanticsLabel('Refresh all feeds'));
     await tester.pump();
     await tester.pump();
     expect(find.text('Refresh failed: boom'), findsOneWidget);
@@ -73,17 +73,17 @@ void main() {
     await tester.tap(find.text('Show at https://a.example/rss'));
     await tester.pumpAndSettle();
     expect(find.byType(FeedScreen), findsOneWidget);
-    await tester.tap(find.byTooltip('Unsubscribe'));
+    await tester.tap(find.bySemanticsLabel('Unsubscribe'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(TextButton, 'Unsubscribe'));
+    await tester.tap(find.bySemanticsLabel('Confirm'));
     await tester.pumpAndSettle();
     expect(find.byType(FeedScreen), findsNothing);
-    expect(find.byType(EmptyState), findsOneWidget);
+    expect(find.byType(EmptyIcon), findsOneWidget);
   });
 
   testWidgets('add sheet subscribes by URL and reloads', (tester) async {
     await pumpScreen(tester, screen());
-    await tester.tap(find.byTooltip('Add podcast'));
+    await tester.tap(find.bySemanticsLabel('Add podcast'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'https://n.example/rss');
     await tester.testTextInput.receiveAction(TextInputAction.done);

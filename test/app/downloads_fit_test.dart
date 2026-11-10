@@ -114,7 +114,8 @@ void main() {
     final rects = [for (final t in before) tester.getRect(t)];
     await tester.longPress(before.last);
     await tester.pumpAndSettle();
-    expect(find.text('1 selected'), findsOneWidget);
+    final count = find.byKey(const Key('selected-count'));
+    expect(tester.widget<Text>(count).data, '1');
     final after = rig.clearTiles(DownloadTile, file);
     expect([for (final t in after) tester.getRect(t)], rects);
   });

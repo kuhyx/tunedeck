@@ -45,14 +45,15 @@ class NowPlayingActions extends StatelessWidget {
         children: [
           if (radio != null && current is YoutubeItem)
             IconButton(
-              tooltip: 'Start radio',
-              icon: const Icon(Icons.radio),
+              icon: const Icon(Icons.radio, semanticLabel: 'Start radio'),
               onPressed: () => radio(context, current.track),
             ),
           if (save != null && controller.items.isNotEmpty)
             IconButton(
-              tooltip: 'Save queue as playlist',
-              icon: const Icon(Icons.playlist_add),
+              icon: const Icon(
+                Icons.playlist_add,
+                semanticLabel: 'Save queue as playlist',
+              ),
               onPressed: () => save(context),
             ),
         ],
@@ -61,16 +62,19 @@ class NowPlayingActions extends StatelessWidget {
   );
 }
 
-/// "Radio" chip for the queue header while an auto-extending queue runs.
+/// Radio badge for the queue header while an auto-extending queue runs.
+///
+/// textgate: the radio icon alone, tinted with the primary colour.
 class RadioBadge extends StatelessWidget {
   /// Creates the badge.
   const new({super.key});
 
   @override
-  Widget build(BuildContext context) => const Chip(
-    key: ValueKey('now-playing-radio'),
-    avatar: Icon(Icons.radio, size: 18),
-    label: Text('Radio'),
-    visualDensity: VisualDensity.compact,
+  Widget build(BuildContext context) => Icon(
+    Icons.radio,
+    key: const ValueKey('now-playing-radio'),
+    size: 18,
+    color: Theme.of(context).colorScheme.primary,
+    semanticLabel: 'Radio',
   );
 }

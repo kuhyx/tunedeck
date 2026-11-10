@@ -29,7 +29,7 @@ void main() {
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final b = await searchFor(tester, 'Fake');
-    await tester.tap(find.text('YouTube'));
+    await tester.tap(find.byIcon(Icons.smart_display));
     await tester.pumpAndSettle();
     expect(find.byType(TrackTile), findsNWidgets(5));
     await chip(tester, 'Channels');
@@ -45,7 +45,7 @@ void main() {
 
   testWidgets('a channel hit opens the channel screen', (tester) async {
     await searchFor(tester, 'Fake');
-    await tester.tap(find.text('YouTube'));
+    await tester.tap(find.byIcon(Icons.smart_display));
     await tester.pumpAndSettle();
     await chip(tester, 'Channels');
     await tester.tap(find.text('Fake Channel'));
@@ -55,7 +55,7 @@ void main() {
 
   testWidgets('a playlist hit opens its videos', (tester) async {
     final b = await searchFor(tester, 'Fake');
-    await tester.tap(find.text('YouTube'));
+    await tester.tap(find.byIcon(Icons.smart_display));
     await tester.pumpAndSettle();
     await chip(tester, 'Playlists');
     await tester.tap(find.text('Fake YouTube playlist'));
@@ -67,10 +67,10 @@ void main() {
   testWidgets('YouTube: nothing found', (tester) async {
     final b = await searchFor(tester, 'Fake');
     b.empty = true;
-    await tester.tap(find.text('YouTube'));
+    await tester.tap(find.byIcon(Icons.smart_display));
     await tester.pumpAndSettle();
     await chip(tester, 'Channels');
-    expect(find.text('No results'), findsOneWidget);
+    expect(find.bySemanticsLabel('No results'), findsOneWidget);
   });
 
   testWidgets('Music > Artists opens the artist page, not browse', (

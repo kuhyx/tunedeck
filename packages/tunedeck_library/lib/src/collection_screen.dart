@@ -116,8 +116,7 @@ class CollectionScreen extends StatelessWidget {
       onLogin: onLogin,
       isEmpty: (d) => d.$2.isEmpty,
       emptyIcon: _iconFor(collection.kind),
-      emptyTitle: 'Nothing to play here',
-      emptyMessage: 'This ${collection.kind.label} has no tracks.',
+      emptyLabel: 'Nothing to play here',
       builder: (_, data, _, _) => TrackListView(
         backend: backend,
         tracks: data.$2,

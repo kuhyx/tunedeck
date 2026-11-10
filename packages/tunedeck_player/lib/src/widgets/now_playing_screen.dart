@@ -85,8 +85,8 @@ class NowPlayingScreen extends StatelessWidget {
       child: FocusScope(
         autofocus: true,
         child: Scaffold(
+          // textgate: no title; the artwork and controls say where you are.
           appBar: AppBar(
-            title: const Text('Now playing'),
             actions: [
               NowPlayingActions(
                 controller: controller,
@@ -109,10 +109,20 @@ class NowPlayingScreen extends StatelessWidget {
   );
 
   Widget _queueHeader() => SliverToBoxAdapter(
-    child: SectionHeader(
-      'Queue',
+    // textgate: a queue icon instead of the "Queue" heading.
+    child: Padding(
       padding: SectionHeader.defaultPadding,
-      action: controller.radioActive ? const RadioBadge() : null,
+      child: Row(
+        children: [
+          const Icon(
+            Icons.queue_music,
+            key: ValueKey('now-playing-queue-header'),
+            semanticLabel: 'Queue',
+          ),
+          const Spacer(),
+          if (controller.radioActive) const RadioBadge(),
+        ],
+      ),
     ),
   );
 
@@ -185,7 +195,7 @@ class _NowPlayingPanel extends StatelessWidget {
             children: [
               Expanded(
                 child: TrackHeading(
-                  title: item?.title ?? 'Nothing playing',
+                  title: item?.title ?? '',
                   artists: item?.artists ?? const [],
                   aiDub: item != null && controller.isAiDub(item),
                   onArtist: open != null && linked

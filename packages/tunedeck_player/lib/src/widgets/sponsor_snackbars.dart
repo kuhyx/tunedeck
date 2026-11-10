@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:tunedeck_player/src/player_controller.dart';
 import 'package:tunedeck_player/src/sponsor_skipper.dart';
+import 'package:tunedeck_player/src/widgets/segment_marks.dart';
 
 /// Shows a snackbar per skip on the nearest [ScaffoldMessenger]. Put it in
 /// `MaterialApp.builder` so it works on every route.
@@ -41,10 +42,26 @@ class _SponsorSkipSnackbarsState extends State<SponsorSkipSnackbars> {
           // An action makes SnackBars persist by default; a skip notice
           // must go away on its own.
           persist: false,
-          content: Text('Skipped ${e.segment.category.label}'),
-          action: SnackBarAction(
-            label: 'Undo',
-            onPressed: () => unawaited(widget.controller.sponsor.undo(e)),
+          // textgate: fast-forward icon in the category's SponsorBlock
+          // colour, and an undo icon button; the words are spoken-only.
+          content: Row(
+            children: [
+              Icon(
+                Icons.fast_forward,
+                key: const ValueKey('sponsor-skip-notice'),
+                color: segmentColor(e.segment.category),
+                semanticLabel: 'Skipped ${e.segment.category.label}',
+              ),
+              const Spacer(),
+              IconButton(
+                key: const ValueKey('sponsor-skip-undo'),
+                onPressed: () {
+                  ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                  unawaited(widget.controller.sponsor.undo(e));
+                },
+                icon: const Icon(Icons.undo, semanticLabel: 'Undo'),
+              ),
+            ],
           ),
         ),
       );

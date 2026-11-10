@@ -88,7 +88,7 @@ void main() {
     await h.go(tester, 'https://music.youtube.com/');
     expect(h.cookies.asked, ['https://music.youtube.com']);
     expect(h.backend.calls, contains('authSetCookies:SAPISID=x; SID=y'));
-    expect(find.text('Logged in as Fake'), findsOneWidget);
+    expect(find.bySemanticsLabel('Logged in as Fake'), findsOneWidget);
     expect(h.loggedIn.single.loggedIn, isTrue);
     // Further navigation does not re-capture.
     await h.go(tester, 'https://music.youtube.com/library');
@@ -99,7 +99,7 @@ void main() {
     final h = Harness();
     await h.pump(tester);
     await h.go(tester, 'https://music.youtube.com/');
-    await tester.tap(find.text('Done'));
+    await tester.tap(find.bySemanticsLabel('Done'));
     await tester.pumpAndSettle();
     // The only route cannot pop, so it stays; the button must not throw.
     expect(tester.takeException(), isNull);
@@ -115,7 +115,7 @@ void main() {
     h.cookies.gate!.complete();
     await tester.pump();
     await tester.pump();
-    expect(find.text('Logged in as Fake'), findsOneWidget);
+    expect(find.bySemanticsLabel('Logged in as Fake'), findsOneWidget);
   });
 
   testWidgets('no cookies -> failure, Try again recovers', (tester) async {
@@ -123,21 +123,26 @@ void main() {
     await h.pump(tester);
     await h.go(tester, 'https://music.youtube.com/');
     expect(
-      find.text('Login failed: No cookies were found after signing in.'),
+      find.bySemanticsLabel(
+        'Login failed: No cookies were found after signing in.',
+      ),
       findsOneWidget,
     );
     h.cookies.value = 'SAPISID=z';
-    await tester.tap(find.text('Try again'));
+    await tester.tap(find.bySemanticsLabel('Try again'));
     await tester.pump();
     await tester.pump();
-    expect(find.text('Logged in as Fake'), findsOneWidget);
+    expect(find.bySemanticsLabel('Logged in as Fake'), findsOneWidget);
   });
 
   testWidgets('empty cookie string counts as no cookies', (tester) async {
     final h = Harness(cookies: '');
     await h.pump(tester);
     await h.go(tester, 'https://music.youtube.com/');
-    expect(find.textContaining('No cookies were found'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(RegExp('No cookies were found')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('cookies the backend rejects -> failure, back to sign-in', (
@@ -146,15 +151,18 @@ void main() {
     final h = Harness(cookies: 'SID=only');
     await h.pump(tester);
     await h.go(tester, 'https://music.youtube.com/');
-    expect(find.textContaining('did not accept the login'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(RegExp('did not accept the login')),
+      findsOneWidget,
+    );
     expect(h.loggedIn, isEmpty);
-    await tester.tap(find.text('Back to sign-in'));
+    await tester.tap(find.bySemanticsLabel('Back to sign-in'));
     await tester.pump();
-    expect(find.textContaining('Login failed'), findsNothing);
+    expect(find.bySemanticsLabel(RegExp('Login failed')), findsNothing);
     // Landing on music.youtube.com again retries automatically.
     h.cookies.value = 'SAPISID=ok';
     await h.go(tester, 'https://music.youtube.com/');
-    expect(find.text('Logged in as Fake'), findsOneWidget);
+    expect(find.bySemanticsLabel('Logged in as Fake'), findsOneWidget);
   });
 
   testWidgets('backend error is shown', (tester) async {
@@ -163,7 +171,7 @@ void main() {
     );
     await h.pump(tester);
     await h.go(tester, 'https://music.youtube.com/');
-    expect(find.text('Login failed: offline'), findsOneWidget);
+    expect(find.bySemanticsLabel('Login failed: offline'), findsOneWidget);
   });
 
   testWidgets('youtube_unavailable replaces the screen body', (tester) async {
@@ -172,7 +180,10 @@ void main() {
     );
     await h.pump(tester);
     await h.go(tester, 'https://music.youtube.com/');
-    expect(find.text('YouTube unavailable on this device'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('YouTube unavailable on this device'),
+      findsOneWidget,
+    );
     expect(find.text('webview'), findsNothing);
   });
 
@@ -213,7 +224,7 @@ void main() {
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
     await h.go(tester, 'https://music.youtube.com/');
-    await tester.tap(find.text('Done'));
+    await tester.tap(find.bySemanticsLabel('Done'));
     await tester.pumpAndSettle();
     expect(find.text('open'), findsOneWidget);
   });

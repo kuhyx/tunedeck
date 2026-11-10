@@ -50,16 +50,15 @@ Future<void> _needLogin(BuildContext context, VoidCallback? onLogin) async {
   final go = await showDialog<bool>(
     context: context,
     builder: (dialog) => AlertDialog(
-      title: const Text('Save queue as playlist'),
-      content: const Text(message),
+      icon: const Icon(Icons.no_accounts, semanticLabel: message),
       actions: [
-        TextButton(
+        IconButton(
           onPressed: () => Navigator.of(dialog).pop(false),
-          child: const Text('Cancel'),
+          icon: const Icon(Icons.close, semanticLabel: 'Cancel'),
         ),
-        FilledButton(
+        IconButton.filled(
           onPressed: () => Navigator.of(dialog).pop(true),
-          child: const Text('Log in'),
+          icon: const Icon(Icons.login, semanticLabel: 'Log in'),
         ),
       ],
     ),

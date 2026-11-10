@@ -82,10 +82,17 @@ class FitRig {
     final found = <Finder>[];
     for (final e in find.byType(tile).evaluate()) {
       final f = find.byWidget(e.widget);
+      // A word-free tile (textgate) carries its name only as a spoken label.
+      final spoken = find.descendant(of: f, matching: find.byType(Semantics));
       final texts = find.descendant(of: f, matching: find.byType(Text));
-      final named = texts.evaluate().any(
-        (t) => title.hasMatch((t.widget as Text).data ?? ''),
-      );
+      final named =
+          spoken.evaluate().any(
+            (s) =>
+                title.hasMatch((s.widget as Semantics).properties.label ?? '-'),
+          ) ||
+          texts.evaluate().any(
+            (t) => title.hasMatch((t.widget as Text).data ?? ''),
+          );
       if (!named) continue;
       final rect = tester.getRect(f);
       if (!(Offset.zero & screen).contains(rect.center)) continue;

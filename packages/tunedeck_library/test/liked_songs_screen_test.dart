@@ -56,7 +56,7 @@ void main() {
 
   testWidgets('empty state', (tester) async {
     await pumpLiked(tester, FlakyBackend()..empty = true);
-    expect(find.text('No liked songs yet'), findsOneWidget);
+    expect(find.bySemanticsLabel('No liked songs yet'), findsOneWidget);
   });
 
   testWidgets('not_logged_in shows the banner and Log in works', (
@@ -69,7 +69,7 @@ void main() {
       onLogin: () => taps++,
     );
     expect(find.byType(LoggedOutBanner), findsOneWidget);
-    await tester.tap(find.text('Log in'));
+    await tester.tap(find.bySemanticsLabel('Log in'));
     expect(taps, 1);
   });
 
@@ -77,17 +77,20 @@ void main() {
     tester,
   ) async {
     await pumpLiked(tester, FlakyBackend(youtubeAvailable: false));
-    expect(find.text('YouTube unavailable on this device'), findsOneWidget);
-    expect(find.text('Retry'), findsNothing);
+    expect(
+      find.bySemanticsLabel('YouTube unavailable on this device'),
+      findsOneWidget,
+    );
+    expect(find.bySemanticsLabel('Retry'), findsNothing);
   });
 
   testWidgets('network error offers Retry that reloads', (tester) async {
     final backend = FlakyBackend()..failures['likedSongs'] = networkDown;
     await pumpLiked(tester, backend);
-    expect(find.text('No connection'), findsOneWidget);
-    expect(find.text('offline'), findsOneWidget);
+    expect(find.bySemanticsLabel('No connection'), findsOneWidget);
+    expect(find.bySemanticsLabel('offline'), findsOneWidget);
     backend.failures.clear();
-    await tester.tap(find.text('Retry'));
+    await tester.tap(find.bySemanticsLabel('Retry'));
     await tester.pump();
     await tester.pump();
     expect(find.text('Fake song 1'), findsOneWidget);
@@ -98,8 +101,8 @@ void main() {
       tester,
       BackendErrorView(error: StateError('boom'), onRetry: () {}),
     );
-    expect(find.text('Something went wrong'), findsOneWidget);
-    expect(find.textContaining('boom'), findsOneWidget);
+    expect(find.bySemanticsLabel('Something went wrong'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('boom')), findsOneWidget);
   });
 
   testWidgets('formatDuration', (tester) async {
@@ -137,14 +140,17 @@ void main() {
       tester,
       LoggedOutBanner(onLogin: () => taps++, message: 'Sign in to like'),
     );
-    expect(find.text('Sign in to like'), findsOneWidget);
-    await tester.tap(find.text('Log in'));
+    expect(find.bySemanticsLabel('Sign in to like'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Log in'));
     expect(taps, 1);
   });
 
   testWidgets('YoutubeUnavailableView text', (tester) async {
     await pumpApp(tester, const YoutubeUnavailableView());
-    expect(find.text('YouTube unavailable on this device'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('YouTube unavailable on this device'),
+      findsOneWidget,
+    );
     expect(find.byIcon(Icons.cloud_off), findsOneWidget);
   });
 }

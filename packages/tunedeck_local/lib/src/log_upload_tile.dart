@@ -87,34 +87,79 @@ class _LogUploadTileState extends State<LogUploadTile> {
     if (mounted) setState(() => _status = s);
   });
 
-  String _subtitle() {
+  /// Upload state as an icon plus colour (textgate): off (no password),
+  /// on but idle, last upload OK, last upload failed. After an upload the
+  /// time and the server's own message (data) follow the icon.
+  Widget _subtitle(ColorScheme scheme) {
     final s = _status;
     if (s == null) {
-      return _hasPassword
-          ? 'Uploads on, nothing sent yet'
-          : 'Off: no password set';
+      return Align(
+        alignment: Alignment.centerLeft,
+        child: _hasPassword
+            ? Icon(
+                Icons.cloud_queue,
+                key: const Key('upload-idle'),
+                color: scheme.primary,
+                semanticLabel: 'Uploads on, nothing sent yet',
+              )
+            : Icon(
+                Icons.cloud_off,
+                key: const Key('upload-off'),
+                color: scheme.outline,
+                semanticLabel: 'Off: no password set',
+              ),
+      );
     }
     final t = s.time.toLocal();
     String two(int v) => v.toString().padLeft(2, '0');
-    final verdict = s.ok ? 'Last upload OK' : 'Last upload failed';
-    return '$verdict · ${two(t.hour)}:${two(t.minute)} · ${s.message}';
+    return Row(
+      children: [
+        if (s.ok)
+          Icon(
+            Icons.cloud_done,
+            key: const Key('upload-ok'),
+            color: scheme.primary,
+            semanticLabel: 'Last upload OK',
+          )
+        else
+          Icon(
+            Icons.error,
+            key: const Key('upload-failed'),
+            color: scheme.error,
+            semanticLabel: 'Last upload failed',
+          ),
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(
+          child: Text(
+            '${two(t.hour)}:${two(t.minute)} · ${s.message}',
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ],
+    );
   }
 
   @override
   Widget build(BuildContext context) => ExpansionTile(
-    leading: const Icon(Icons.cloud_upload_outlined),
-    title: const Text('Error log upload'),
-    subtitle: Text(_subtitle()),
+    leading: const Icon(
+      Icons.cloud_upload_outlined,
+      semanticLabel: 'Error log upload',
+    ),
+    title: _subtitle(Theme.of(context).colorScheme),
     childrenPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
     children: [
       TextField(
         controller: _url,
         keyboardType: TextInputType.url,
-        decoration: const InputDecoration(labelText: 'Server URL'),
+        decoration: const InputDecoration(
+          prefixIcon: Icon(Icons.link, semanticLabel: 'Server URL'),
+        ),
       ),
       TextField(
         controller: _user,
-        decoration: const InputDecoration(labelText: 'User'),
+        decoration: const InputDecoration(
+          prefixIcon: Icon(Icons.person, semanticLabel: 'User'),
+        ),
       ),
       TextField(
         controller: _password,
@@ -124,11 +169,18 @@ class _LogUploadTileState extends State<LogUploadTile> {
         obscureText: !_showPassword,
         keyboardType: TextInputType.text,
         decoration: InputDecoration(
-          labelText: 'Password',
-          helperText: _hasPassword ? 'Stored; leave empty to keep it' : null,
+          // A stored password shows as a filled key; empty keeps it.
+          prefixIcon: Icon(
+            _hasPassword ? Icons.key : Icons.password,
+            semanticLabel: _hasPassword
+                ? 'Password stored; leave empty to keep it'
+                : 'Password',
+          ),
           suffixIcon: IconButton(
-            tooltip: _showPassword ? 'Hide password' : 'Show password',
-            icon: Icon(_showPassword ? Icons.visibility_off : Icons.visibility),
+            icon: Icon(
+              _showPassword ? Icons.visibility_off : Icons.visibility,
+              semanticLabel: _showPassword ? 'Hide password' : 'Show password',
+            ),
             onPressed: () => setState(() => _showPassword = !_showPassword),
           ),
         ),
@@ -139,16 +191,19 @@ class _LogUploadTileState extends State<LogUploadTile> {
         children: [
           FilledButton(
             onPressed: _busy ? null : () => unawaited(_save()),
-            child: const Text('Save'),
+            child: const Icon(Icons.check, semanticLabel: 'Save'),
           ),
           OutlinedButton(
             onPressed: _busy ? null : () => unawaited(_test()),
-            child: const Text('Test upload'),
+            child: const Icon(Icons.cloud_upload, semanticLabel: 'Test upload'),
           ),
           if (_hasPassword)
             TextButton(
               onPressed: _busy ? null : () => unawaited(_save(password: '')),
-              child: const Text('Forget password'),
+              child: const Icon(
+                Icons.key_off,
+                semanticLabel: 'Forget password',
+              ),
             ),
         ],
       ),

@@ -3,9 +3,9 @@ library;
 
 import 'dart:async';
 
-import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:tunedeck_library/src/error_views.dart';
+import 'package:tunedeck_library/src/icon_state.dart';
 
 /// Builds the data view; [update] replaces the data, [reload] refetches.
 typedef LoaderBuilder<T> = Widget Function(
@@ -22,8 +22,7 @@ class AsyncLoader<T> extends StatefulWidget {
     required this.load,
     required this.builder,
     required this.isEmpty,
-    required this.emptyTitle,
-    required this.emptyMessage,
+    required this.emptyLabel,
     this.emptyIcon = Icons.music_off,
     this.onLogin,
     super.key,
@@ -41,11 +40,8 @@ class AsyncLoader<T> extends StatefulWidget {
   /// Empty-state icon.
   final IconData emptyIcon;
 
-  /// Empty-state title.
-  final String emptyTitle;
-
-  /// Empty-state body.
-  final String emptyMessage;
+  /// Empty-state wording, spoken only (the icon is all that is painted).
+  final String emptyLabel;
 
   /// Opens the login screen from the logged-out state.
   final VoidCallback? onLogin;
@@ -108,10 +104,9 @@ class _AsyncLoaderState<T> extends State<AsyncLoader<T>> {
     }
     final data = _data as T;
     if (widget.isEmpty(data)) {
-      return EmptyState(
+      return IconState(
         icon: widget.emptyIcon,
-        title: widget.emptyTitle,
-        message: widget.emptyMessage,
+        semanticLabel: widget.emptyLabel,
       );
     }
     return widget.builder(

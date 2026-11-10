@@ -36,11 +36,11 @@ void main() {
       'searchYoutube:Fake/videos/sort=viewCount/uploaded=week',
       'searchYoutube:Fake/videos/sort=viewCount/uploaded=week/duration=long',
     ]);
-    expect(find.text('No results'), findsOneWidget);
+    expect(find.bySemanticsLabel('No results'), findsOneWidget);
     // Channels have no video options.
     await tester.tap(find.widgetWithText(ChoiceChip, 'Channels'));
     await tester.pumpAndSettle();
-    expect(find.text('Sort: View count'), findsNothing);
+    expect(menuChip('Sort'), findsNothing);
   });
 
   testWidgets('local arrange and minimums over loaded rows', (tester) async {
@@ -57,7 +57,7 @@ void main() {
     await pick(tester, 'Comments: Any', '100+');
     expect(titles(tester), ['Fake song 2', 'Fake song 4']);
     await pick(tester, 'Views: Any', '1M+');
-    expect(find.text('No loaded result matches'), findsOneWidget);
+    expect(find.bySemanticsLabel('No loaded result matches'), findsOneWidget);
     // Local changes never search again.
     expect(b.calls.skip(before), isEmpty);
   });
@@ -222,7 +222,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('300 views'), findsOneWidget);
     // YouTube Music rows have no comments or dates: no such options.
-    expect(find.text('Comments: Any'), findsNothing);
+    expect(menuChip('Comments'), findsNothing);
     await pick(tester, 'Arrange: As found', 'Most views');
     expect(titles(tester), ['B', 'A', 'C']);
     await pick(tester, 'Length: Any', '4-20 min');

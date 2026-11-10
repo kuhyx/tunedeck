@@ -44,7 +44,7 @@ void main() {
 
   Future<void> name(WidgetTester tester, String title) async {
     await tester.enterText(find.byType(TextField), title);
-    await tester.tap(find.text('Create'));
+    await tester.tap(find.bySemanticsLabel('Create'));
     await tester.pumpAndSettle();
   }
 
@@ -52,7 +52,7 @@ void main() {
     tester,
   ) async {
     await pump(tester, skipped: 2);
-    expect(find.text('New playlist'), findsOneWidget);
+    expect(find.bySemanticsLabel('New playlist'), findsOneWidget);
     await name(tester, '  Road trip ');
     final created = (await backend.libraryPlaylists()).last;
     expect(created.title, 'Road trip');
@@ -66,7 +66,7 @@ void main() {
 
   testWidgets('cancel or an empty name saves nothing', (tester) async {
     await pump(tester);
-    await tester.tap(find.text('Cancel'));
+    await tester.tap(find.bySemanticsLabel('Cancel'));
     await tester.pumpAndSettle();
     expect(await backend.libraryPlaylists(), hasLength(1));
     await tester.tap(find.text('save'));
@@ -77,14 +77,17 @@ void main() {
 
   testWidgets('logged out: asks to log in first', (tester) async {
     await pump(tester, loggedIn: false);
-    expect(find.text('New playlist'), findsNothing);
-    expect(find.text('Log in to YouTube Music first'), findsOneWidget);
-    await tester.tap(find.text('Log in'));
+    expect(find.bySemanticsLabel('New playlist'), findsNothing);
+    expect(
+      find.bySemanticsLabel('Log in to YouTube Music first'),
+      findsOneWidget,
+    );
+    await tester.tap(find.bySemanticsLabel('Log in'));
     await tester.pumpAndSettle();
     expect(logins, 1);
     await tester.tap(find.text('save'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Cancel'));
+    await tester.tap(find.bySemanticsLabel('Cancel'));
     await tester.pumpAndSettle();
     expect(logins, 1);
   });

@@ -51,8 +51,8 @@ void main() {
     ) async {
       final e = await _waitError(_blocked);
       await pumpApp(tester, BackendErrorView(error: e, onRetry: () {}));
-      expect(find.text('No connection'), findsOneWidget);
-      expect(find.text(networkBlockedText), findsOneWidget);
+      expect(find.bySemanticsLabel('No connection'), findsOneWidget);
+      expect(find.bySemanticsLabel(networkBlockedText), findsOneWidget);
       expect(find.textContaining('ParallelWaitError'), findsNothing);
     });
 
@@ -73,7 +73,7 @@ void main() {
           extraAction: const Text('extra-action'),
         ),
       );
-      expect(find.text('Retry'), findsOneWidget);
+      expect(find.bySemanticsLabel('Retry'), findsOneWidget);
       expect(find.text('extra-action'), findsOneWidget);
     });
 
@@ -109,7 +109,7 @@ void main() {
       tester,
       HomeScreen(backend: backend, onPlayTracks: (_, _) {}),
     );
-    expect(find.text(networkBlockedText), findsOneWidget);
+    expect(find.bySemanticsLabel(networkBlockedText), findsOneWidget);
     backend.failures.clear();
     _resume(tester);
     await tester.pump();
@@ -136,10 +136,10 @@ void main() {
         onLoad: () => loads++,
       )!,
     );
-    expect(find.text(networkBlockedText), findsOneWidget);
+    expect(find.bySemanticsLabel(networkBlockedText), findsOneWidget);
     _resume(tester);
     expect(loads, 1);
-    await tester.tap(find.text('Retry'));
+    await tester.tap(find.bySemanticsLabel('Retry'));
     expect(loads, 2);
   });
 
@@ -153,7 +153,7 @@ void main() {
     );
     expect(footer(hasNext: false), isNull);
     await pumpApp(tester, footer()!);
-    expect(find.text('Load more'), findsOneWidget);
+    expect(find.bySemanticsLabel('Load more'), findsOneWidget);
     await pumpApp(tester, footer(busy: true)!);
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
   });

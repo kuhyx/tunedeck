@@ -86,22 +86,25 @@ Future<void> showTrackActions(
                     : null,
               ),
               ListTile(
-                leading: const Icon(Icons.play_arrow),
-                title: const Text('Play'),
+                leading: const Icon(Icons.play_arrow, semanticLabel: 'Play'),
                 onTap: () => run(onPlay),
               ),
               if (queue != null) ...[
                 ListTile(
-                  leading: const Icon(Icons.playlist_play),
-                  title: const Text('Play next'),
+                  leading: const Icon(
+                    Icons.playlist_play,
+                    semanticLabel: 'Play next',
+                  ),
                   onTap: () => run(() {
                     unawaited(queue.playNext(track));
                     showToast(context, 'Playing "${track.title}" next');
                   }),
                 ),
                 ListTile(
-                  leading: const Icon(Icons.add_to_queue),
-                  title: const Text('Add to queue'),
+                  leading: const Icon(
+                    Icons.add_to_queue,
+                    semanticLabel: 'Add to queue',
+                  ),
                   onTap: () => run(() {
                     unawaited(queue.addToQueue(track));
                     showToast(context, 'Added "${track.title}" to the queue');
@@ -110,13 +113,17 @@ Future<void> showTrackActions(
               ],
               if (radio != null)
                 ListTile(
-                  leading: const Icon(Icons.radio),
-                  title: const Text('Start radio'),
+                  leading: const Icon(
+                    Icons.radio,
+                    semanticLabel: 'Start radio',
+                  ),
                   onTap: () => run(() => radio(context, track)),
                 ),
               ListTile(
-                leading: const Icon(Icons.playlist_add),
-                title: const Text('Add to playlist'),
+                leading: const Icon(
+                  Icons.playlist_add,
+                  semanticLabel: 'Add to playlist',
+                ),
                 onTap: () => run(
                   () => showAddToPlaylist(
                     context,
@@ -128,20 +135,23 @@ Future<void> showTrackActions(
               ),
               if (onRemove != null)
                 ListTile(
-                  leading: const Icon(Icons.remove_circle_outline),
-                  title: const Text('Remove from playlist'),
+                  leading: const Icon(
+                    Icons.remove_circle_outline,
+                    semanticLabel: 'Remove from playlist',
+                  ),
                   onTap: () => run(onRemove),
                 ),
               ListTile(
-                leading: const Icon(Icons.download),
-                title: const Text('Download'),
+                leading: const Icon(Icons.download, semanticLabel: 'Download'),
                 onTap: () =>
                     run(() => downloadWithFeedback(context, backend, track)),
               ),
               if (onPlayTracks != null && track.artistLinks.isNotEmpty)
                 ListTile(
-                  leading: const Icon(Icons.person),
-                  title: const Text('Go to artist'),
+                  leading: const Icon(
+                    Icons.person,
+                    semanticLabel: 'Go to artist',
+                  ),
                   onTap: () => run(
                     () => goToArtist(
                       context,
@@ -154,8 +164,10 @@ Future<void> showTrackActions(
                 ),
               if (onPlayTracks != null && channel != null)
                 ListTile(
-                  leading: const Icon(Icons.subscriptions),
-                  title: const Text('Go to channel'),
+                  leading: const Icon(
+                    Icons.subscriptions,
+                    semanticLabel: 'Go to channel',
+                  ),
                   onTap: () => run(
                     () => openChannel(
                       context,

@@ -24,36 +24,38 @@ class PlayerControls extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
       children: [
+        // textgate: no tooltips; the old words are spoken-only labels.
         IconButton(
-          tooltip: 'Shuffle',
           isSelected: c.shuffle,
-          icon: const Icon(Icons.shuffle),
+          icon: const Icon(Icons.shuffle, semanticLabel: 'Shuffle'),
           onPressed: c.toggleShuffle,
         ),
         IconButton(
-          tooltip: 'Previous',
-          icon: const Icon(Icons.skip_previous),
+          icon: const Icon(Icons.skip_previous, semanticLabel: 'Previous'),
           onPressed: c.previous,
         ),
         IconButton.filled(
-          tooltip: c.playing ? 'Pause' : 'Play',
           iconSize: AppSpacing.xxl,
-          icon: Icon(c.playing ? Icons.pause : Icons.play_arrow),
+          icon: Icon(
+            c.playing ? Icons.pause : Icons.play_arrow,
+            semanticLabel: c.playing ? 'Pause' : 'Play',
+          ),
           onPressed: c.togglePlay,
         ),
         IconButton(
-          tooltip: 'Next',
-          icon: const Icon(Icons.skip_next),
+          icon: const Icon(Icons.skip_next, semanticLabel: 'Next'),
           onPressed: c.next,
         ),
         IconButton(
-          tooltip: switch (c.repeat) {
-            AudioServiceRepeatMode.none => 'Repeat off',
-            AudioServiceRepeatMode.one => 'Repeat one',
-            _ => 'Repeat all',
-          },
           isSelected: c.repeat != AudioServiceRepeatMode.none,
-          icon: Icon(repeatOne ? Icons.repeat_one : Icons.repeat),
+          icon: Icon(
+            repeatOne ? Icons.repeat_one : Icons.repeat,
+            semanticLabel: switch (c.repeat) {
+              AudioServiceRepeatMode.none => 'Repeat off',
+              AudioServiceRepeatMode.one => 'Repeat one',
+              _ => 'Repeat all',
+            },
+          ),
           onPressed: c.cycleRepeat,
         ),
       ],
@@ -75,11 +77,7 @@ class LikeButton extends StatelessWidget {
     } on BackendException catch (e, s) {
       reportBreak(e, s, where: 'now_playing: like');
       if (context.mounted) {
-        showError(
-          context,
-          'Could not save like: '
-          '${e.message}',
-        );
+        showError(context, e.message);
       }
     }
   }
@@ -89,10 +87,9 @@ class LikeButton extends StatelessWidget {
     if (!controller.canLike) return const SizedBox.shrink();
     final liked = controller.liked;
     return IconButton(
-      tooltip: liked ? 'Remove like' : 'Like',
       isSelected: liked,
-      icon: const Icon(Icons.favorite_border),
-      selectedIcon: const Icon(Icons.favorite),
+      icon: const Icon(Icons.favorite_border, semanticLabel: 'Like'),
+      selectedIcon: const Icon(Icons.favorite, semanticLabel: 'Remove like'),
       onPressed: () => unawaited(_toggle(context)),
     );
   }

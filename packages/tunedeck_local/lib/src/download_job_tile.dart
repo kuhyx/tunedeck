@@ -42,18 +42,21 @@ class DownloadJobTile extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 IconButton(
-                  tooltip: 'Retry download',
-                  icon: const Icon(Icons.refresh),
+                  icon: const Icon(
+                    Icons.refresh,
+                    semanticLabel: 'Retry download',
+                  ),
                   onPressed: () => unawaited(downloads.retry(entry)),
                 ),
                 IconButton(
-                  tooltip: 'Dismiss',
-                  icon: const Icon(Icons.close),
+                  icon: const Icon(Icons.close, semanticLabel: 'Dismiss'),
                   onPressed: () => downloads.dismiss(entry),
                 ),
               ],
             )
-          : Text(queued ? 'Queued' : '${(job.progress * 100).round()}%'),
+          : queued
+          ? const Icon(Icons.hourglass_empty, semanticLabel: 'Queued')
+          : Text('${(job.progress * 100).round()}%'),
     );
   }
 }

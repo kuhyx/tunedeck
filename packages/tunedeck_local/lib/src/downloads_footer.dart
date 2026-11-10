@@ -90,12 +90,16 @@ class SelectionBar extends StatelessWidget {
     child: Row(
       children: [
         IconButton(
-          tooltip: 'Exit selection',
-          icon: const Icon(Icons.close),
+          icon: const Icon(Icons.close, semanticLabel: 'Exit selection'),
           onPressed: onClose,
         ),
+        // The count alone: the selection bar around it says "selected".
         Flexible(
-          child: Text('$count selected', overflow: TextOverflow.ellipsis),
+          child: Text(
+            '$count',
+            key: const Key('selected-count'),
+            overflow: TextOverflow.ellipsis,
+          ),
         ),
         const SizedBox(width: AppSpacing.sm),
         Expanded(
@@ -111,13 +115,14 @@ class SelectionBar extends StatelessWidget {
             onPressed: onDetails,
           ),
         IconButton(
-          tooltip: 'Select all shown',
-          icon: const Icon(Icons.select_all),
+          icon: const Icon(Icons.select_all, semanticLabel: 'Select all shown'),
           onPressed: onSelectAll,
         ),
         IconButton(
-          tooltip: 'Delete selected',
-          icon: const Icon(Icons.delete_outline),
+          icon: const Icon(
+            Icons.delete_outline,
+            semanticLabel: 'Delete selected',
+          ),
           onPressed: onDelete,
         ),
       ],

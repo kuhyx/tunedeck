@@ -37,12 +37,15 @@ void main() {
         title: 'Someone',
       ),
     );
-    expect(find.text('This playlist has no tracks.'), findsOneWidget);
+    expect(find.bySemanticsLabel('Nothing to play here'), findsOneWidget);
   });
 
   testWidgets('youtube_unavailable', (tester) async {
     await pumpCollection(tester, FlakyBackend(youtubeAvailable: false));
-    expect(find.text('YouTube unavailable on this device'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('YouTube unavailable on this device'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('every kind has a distinct icon in its tile', (tester) async {
@@ -81,6 +84,6 @@ void main() {
         title: 'Uploads',
       ),
     );
-    expect(find.text('This YouTube playlist has no tracks.'), findsOneWidget);
+    expect(find.bySemanticsLabel('Nothing to play here'), findsOneWidget);
   });
 }

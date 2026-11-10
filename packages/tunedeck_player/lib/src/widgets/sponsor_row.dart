@@ -5,7 +5,9 @@ import 'dart:async';
 
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
+import 'package:tunedeck_backend/tunedeck_backend.dart';
 import 'package:tunedeck_player/src/player_controller.dart';
+import 'package:tunedeck_player/src/widgets/segment_marks.dart';
 
 /// Under the seek bar on Now Playing; empty when there is nothing to show.
 class SponsorRow extends StatelessWidget {
@@ -29,10 +31,15 @@ class SponsorRow extends StatelessWidget {
         children: [
           for (final l in labels) Chip(label: Text(l)),
           if (highlight != null)
-            TextButton.icon(
+            // textgate: the star alone, in the highlight's SponsorBlock pink.
+            IconButton(
+              key: const ValueKey('sponsor-jump-highlight'),
               onPressed: () => unawaited(sponsor.jumpToHighlight()),
-              icon: const Icon(Icons.star_outline),
-              label: const Text('Jump to highlight'),
+              color: segmentColor(SponsorCategory.poiHighlight),
+              icon: const Icon(
+                Icons.star_outline,
+                semanticLabel: 'Jump to highlight',
+              ),
             ),
         ],
       );

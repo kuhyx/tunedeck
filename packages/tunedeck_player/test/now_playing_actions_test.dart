@@ -39,25 +39,25 @@ void main() {
 
   testWidgets('Start radio from the playing YouTube track', (tester) async {
     await open(tester);
-    await tester.tap(find.byTooltip('Start radio'));
+    await tester.tap(find.bySemanticsLabel('Start radio'));
     await tester.pump();
     expect(radios, ['fake-1']);
   });
 
   testWidgets('Save queue as playlist hands over to the app', (tester) async {
     await open(tester);
-    await tester.tap(find.byTooltip('Save queue as playlist'));
+    await tester.tap(find.bySemanticsLabel('Save queue as playlist'));
     await tester.pump();
     expect(saves, 1);
   });
 
   testWidgets('no callbacks, or nothing queued: no actions', (tester) async {
     await open(tester, callbacks: false);
-    expect(find.byTooltip('Start radio'), findsNothing);
-    expect(find.byTooltip('Save queue as playlist'), findsNothing);
+    expect(find.bySemanticsLabel('Start radio'), findsNothing);
+    expect(find.bySemanticsLabel('Save queue as playlist'), findsNothing);
     await open(tester, play: false);
-    expect(find.byTooltip('Start radio'), findsNothing);
-    expect(find.byTooltip('Save queue as playlist'), findsNothing);
+    expect(find.bySemanticsLabel('Start radio'), findsNothing);
+    expect(find.bySemanticsLabel('Save queue as playlist'), findsNothing);
   });
 
   testWidgets('a non-YouTube item has no radio, the queue still saves', (
@@ -70,8 +70,8 @@ void main() {
       ),
     ]);
     await tester.pump();
-    expect(find.byTooltip('Start radio'), findsNothing);
-    expect(find.byTooltip('Save queue as playlist'), findsOneWidget);
+    expect(find.bySemanticsLabel('Start radio'), findsNothing);
+    expect(find.bySemanticsLabel('Save queue as playlist'), findsOneWidget);
   });
 
   testWidgets('the queue header shows when a radio runs', (tester) async {
@@ -84,7 +84,7 @@ void main() {
     );
     await tester.pump();
     expect(find.byKey(const ValueKey('now-playing-radio')), findsOneWidget);
-    expect(find.text('Radio'), findsOneWidget);
+    expect(find.bySemanticsLabel('Radio'), findsOneWidget);
     await rig.playAll(tester); // a new queue ends the radio
     await tester.pump();
     expect(find.byKey(const ValueKey('now-playing-radio')), findsNothing);

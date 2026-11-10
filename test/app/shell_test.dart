@@ -136,7 +136,10 @@ void main() {
     final copy = find.byType(CopyDiagnosticsButton, skipOffstage: false);
     expect(copy, findsOneWidget);
     expect(tester.widget<CopyDiagnosticsButton>(copy).error, isNull);
-    expect(find.text('Diagnostics', skipOffstage: false), findsOneWidget);
+    expect(
+      find.byIcon(Icons.bug_report_outlined, skipOffstage: false),
+      findsOneWidget,
+    );
   });
 
   testWidgets('desktop host: podcasts, downloads, settings only', (

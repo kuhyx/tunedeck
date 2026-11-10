@@ -53,10 +53,10 @@ void main() {
   testWidgets('no QueueActions above: no queue entries', (tester) async {
     await _pump(tester, null);
     await openMenu(tester);
-    expect(find.text('Play'), findsOneWidget);
-    expect(find.text('Play next'), findsNothing);
-    expect(find.text('Add to queue'), findsNothing);
-    expect(find.text('Start radio'), findsNothing);
+    expect(find.bySemanticsLabel('Play'), findsOneWidget);
+    expect(find.bySemanticsLabel('Play next'), findsNothing);
+    expect(find.bySemanticsLabel('Add to queue'), findsNothing);
+    expect(find.bySemanticsLabel('Start radio'), findsNothing);
   });
 
   testWidgets('Play next / Add to queue reach the app and confirm', (
@@ -65,14 +65,14 @@ void main() {
     final q = _Queue();
     await _pump(tester, q);
     await openMenu(tester);
-    await tester.tap(find.text('Play next'));
+    await tester.tap(find.bySemanticsLabel('Play next'));
     await tester.pumpAndSettle();
     expect(q.calls, ['next:fake-3']);
     expect(find.text('Playing "Fake song 3" next'), findsOneWidget);
     await tester.pump(const Duration(seconds: 10)); // toast gone
     await tester.pumpAndSettle();
     await openMenu(tester);
-    await tester.tap(find.text('Add to queue'));
+    await tester.tap(find.bySemanticsLabel('Add to queue'));
     await tester.pump();
     await tester.pumpAndSettle();
     expect(q.calls.last, 'add:fake-3');
@@ -85,7 +85,7 @@ void main() {
     final q = _Queue();
     await _pump(tester, q);
     await openMenu(tester);
-    await tester.tap(find.text('Start radio'));
+    await tester.tap(find.bySemanticsLabel('Start radio'));
     await tester.pumpAndSettle();
     expect(q.calls, ['radio:fake-3']);
     expect(q.radioContext!.mounted, isTrue); // the row, not the closed sheet
@@ -98,8 +98,8 @@ void main() {
   ) async {
     await _pump(tester, _Queue(), radio: false);
     await openMenu(tester);
-    expect(find.text('Add to queue'), findsOneWidget);
-    expect(find.text('Start radio'), findsNothing);
+    expect(find.bySemanticsLabel('Add to queue'), findsOneWidget);
+    expect(find.bySemanticsLabel('Start radio'), findsNothing);
   });
 
   testWidgets('every entry on a short screen scrolls, no overflow', (
@@ -112,10 +112,10 @@ void main() {
     await openMenu(tester);
     expect(tester.takeException(), isNull);
     await tester.scrollUntilVisible(
-      find.text('Go to channel'),
+      find.bySemanticsLabel('Go to channel'),
       100,
       scrollable: find.byType(Scrollable).last,
     );
-    expect(find.text('Go to channel'), findsOneWidget);
+    expect(find.bySemanticsLabel('Go to channel'), findsOneWidget);
   });
 }

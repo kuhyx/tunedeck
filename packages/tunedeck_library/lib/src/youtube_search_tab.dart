@@ -66,19 +66,22 @@ class _YoutubeSearchTabState extends State<YoutubeSearchTab> {
   Widget _videoOptions() => OptionRow(
     children: [
       OptionMenu<YoutubeSort?>(
-        label: 'Sort',
+        semanticLabel: 'Sort',
+        icon: Icons.sort,
         options: _sortOptions,
         value: _sort,
         onChanged: (v) => setState(() => _sort = v),
       ),
       OptionMenu<YoutubeUploaded?>(
-        label: 'Uploaded',
+        semanticLabel: 'Uploaded',
+        icon: Icons.upload,
         options: _uploadedOptions,
         value: _uploaded,
         onChanged: (v) => setState(() => _uploaded = v),
       ),
       OptionMenu<YoutubeDuration?>(
-        label: 'Length',
+        semanticLabel: 'Length',
+        icon: Icons.schedule,
         options: durationOptions,
         value: _duration,
         onChanged: (v) => setState(() => _duration = v),

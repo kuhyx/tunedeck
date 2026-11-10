@@ -41,11 +41,14 @@ class _Fake extends NoopDiagnostics {
   Stream<UploadStatus> get uploadStatus => status.stream;
 }
 
-Finder _field(String label) => find.widgetWithText(TextField, label);
+Finder _field(String label) => find.ancestor(
+  of: find.bySemanticsLabel(label),
+  matching: find.byType(TextField),
+);
 
 Future<void> _open(WidgetTester tester, _Fake d) async {
   await pumpScreen(tester, Scaffold(body: LogUploadTile(diagnostics: d)));
-  await tester.tap(find.text('Error log upload'));
+  await tester.tap(find.byIcon(Icons.cloud_upload_outlined));
   await tester.pumpAndSettle();
 }
 
@@ -56,7 +59,7 @@ void main() {
     await _open(tester, _Fake());
     expect(find.text(defaultUploadUrl), findsOneWidget);
     expect(find.text(defaultUploadUser), findsOneWidget);
-    expect(find.text('Off: no password set'), findsOneWidget);
+    expect(find.byKey(const Key('upload-off')), findsOneWidget);
   });
 
   testWidgets('Save stores URL, user and the typed password', (tester) async {
@@ -64,26 +67,26 @@ void main() {
     await _open(tester, d);
     await tester.enterText(_field('Server URL'), ' https://h.example ');
     await tester.enterText(_field('Password'), 'hunter2');
-    await tester.tap(find.text('Save'));
+    await tester.tap(find.bySemanticsLabel('Save'));
     await tester.pumpAndSettle();
     final (config, password) = d.saved.single;
     expect(config.url, 'https://h.example');
     expect(config.user, defaultUploadUser);
     expect(password, 'hunter2');
     expect(find.text('hunter2'), findsNothing, reason: 'field is cleared');
-    expect(find.text('Uploads on, nothing sent yet'), findsOneWidget);
+    expect(find.byKey(const Key('upload-idle')), findsOneWidget);
   });
 
   testWidgets('an empty password field keeps the stored one', (tester) async {
     final d = _Fake()..config = const UploadConfig(hasPassword: true);
     await _open(tester, d);
-    await tester.tap(find.text('Save'));
+    await tester.tap(find.bySemanticsLabel('Save'));
     await tester.pumpAndSettle();
     expect(d.saved.single.$2, isNull);
-    await tester.tap(find.text('Forget password'));
+    await tester.tap(find.bySemanticsLabel('Forget password'));
     await tester.pumpAndSettle();
     expect(d.saved.last.$2, '');
-    expect(find.text('Off: no password set'), findsOneWidget);
+    expect(find.byKey(const Key('upload-off')), findsOneWidget);
   });
 
   testWidgets('the eye shows the password as plain, non-password text', (
@@ -92,7 +95,7 @@ void main() {
     await _open(tester, _Fake());
     TextField password() => tester.widget<TextField>(_field('Password'));
     expect(password().obscureText, isTrue, reason: 'hidden by default');
-    await tester.tap(find.byTooltip('Show password'));
+    await tester.tap(find.bySemanticsLabel('Show password'));
     await tester.pump();
     // A password-mode IME (Gboard) drops injected `adb input text`, so the
     // shown field must not ask for one in any way.
@@ -103,7 +106,7 @@ void main() {
     await tester.enterText(_field('Password'), 'hunter2');
     await tester.pump();
     expect(find.text('hunter2'), findsOneWidget);
-    await tester.tap(find.byTooltip('Hide password'));
+    await tester.tap(find.bySemanticsLabel('Hide password'));
     await tester.pump();
     expect(password().obscureText, isTrue);
   });
@@ -113,12 +116,10 @@ void main() {
   ) async {
     final d = _Fake()..config = const UploadConfig(hasPassword: true);
     await _open(tester, d);
-    await tester.tap(find.text('Test upload'));
+    await tester.tap(find.bySemanticsLabel('Test upload'));
     await tester.pumpAndSettle();
-    expect(
-      find.textContaining('Last upload OK · 09:05 · uploaded'),
-      findsOneWidget,
-    );
+    expect(find.byKey(const Key('upload-ok')), findsOneWidget);
+    expect(find.textContaining('09:05 · uploaded'), findsOneWidget);
     d.status.add(
       UploadStatus(
         time: DateTime(2026, 10, 24, 10),
@@ -127,6 +128,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Last upload failed · 10:00 · HTTP 401'), findsOneWidget);
+    expect(find.byKey(const Key('upload-failed')), findsOneWidget);
+    expect(find.text('10:00 · HTTP 401'), findsOneWidget);
   });
 }

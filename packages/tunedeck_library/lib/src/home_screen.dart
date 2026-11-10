@@ -33,8 +33,7 @@ class HomeScreen extends StatelessWidget {
       onLogin: onLogin,
       isEmpty: (s) => s.every((x) => x.items.isEmpty),
       emptyIcon: Icons.home_outlined,
-      emptyTitle: 'Nothing here yet',
-      emptyMessage: 'YouTube Music has no recommendations for you right now.',
+      emptyLabel: 'Nothing here yet',
       builder: (_, sections, _, reload) => HomeSections(
         backend: backend,
         sections: sections,

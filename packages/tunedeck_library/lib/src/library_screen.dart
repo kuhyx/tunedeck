@@ -37,13 +37,12 @@ class LibraryScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Library')),
+    appBar: AppBar(),
     body: AsyncLoader<List<Playlist>>(
       load: backend.libraryPlaylists,
       onLogin: onLogin,
       isEmpty: (_) => false,
-      emptyTitle: '',
-      emptyMessage: '',
+      emptyLabel: '',
       builder: (ctx, playlists, _, reload) => RefreshIndicator(
         onRefresh: reload,
         child: LayoutBuilder(
@@ -64,7 +63,8 @@ class LibraryScreen extends StatelessWidget {
     final tiles = [
       LibraryTile(
         key: const ValueKey('liked'),
-        title: 'Liked songs',
+        title: '',
+        spokenTitle: 'Liked songs',
         icon: Icons.favorite,
         labelHeight: label,
         onOpen: () => _open(
@@ -98,7 +98,13 @@ class LibraryScreen extends StatelessWidget {
     ];
     return Column(
       children: [
-        if (playlists.isEmpty) const ListTile(title: Text('No playlists yet')),
+        if (playlists.isEmpty)
+          const ListTile(
+            leading: Icon(
+              Icons.playlist_remove,
+              semanticLabel: 'No playlists yet',
+            ),
+          ),
         Expanded(
           child: FitGrid(
             itemCount: tiles.length,

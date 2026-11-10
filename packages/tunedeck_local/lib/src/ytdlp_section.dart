@@ -16,7 +16,8 @@ const Duration versionPollInterval = Duration(seconds: 3);
 /// Polls before giving up (~2 min, the launch-time download's budget).
 const int versionPollLimit = 40;
 
-/// Shown when no yt-dlp appeared within the poll budget.
+/// Spoken label of the "missing" icon shown when no yt-dlp appeared within
+/// the poll budget (never painted: textgate).
 const String ytdlpMissingText = 'Not installed: tap "Update yt-dlp (master)"';
 
 /// yt-dlp version and the update button. Loads on its own: a failed version
@@ -133,23 +134,41 @@ class _YtdlpSectionState extends State<YtdlpSection> {
   Widget _versionRow() {
     if (_versionError case final e? when _version == null) {
       return SectionErrorTile(
-        title: 'yt-dlp version',
+        area: 'ytdlp_version',
+        icon: Icons.terminal,
         error: e,
         stack: _versionStack,
         onRetry: _load,
       );
     }
+    // The version string is data; while it is unknown a spinner (checking,
+    // downloading master) stands in for the old status words.
+    final version = _version;
+    final busy = !_loaded || (_poll?.isActive ?? false);
     return ListTile(
-      leading: const Icon(Icons.terminal),
-      title: const Text('yt-dlp version'),
-      subtitle: Text(
-        _version ??
-            (!_loaded
-                ? 'Checking…'
-                : _poll?.isActive ?? false
-                ? 'Downloading newest master…'
-                : ytdlpMissingText),
-      ),
+      leading: const Icon(Icons.terminal, semanticLabel: 'yt-dlp version'),
+      title: version != null
+          ? Text(version)
+          : busy
+          ? const Align(
+              alignment: Alignment.centerLeft,
+              child: SizedBox.square(
+                dimension: AppSpacing.lg,
+                child: CircularProgressIndicator(
+                  key: Key('ytdlp-busy'),
+                  semanticsLabel: 'Downloading newest master',
+                ),
+              ),
+            )
+          : Align(
+              alignment: Alignment.centerLeft,
+              child: Icon(
+                Icons.warning_amber,
+                key: const Key('ytdlp-missing'),
+                color: Theme.of(context).colorScheme.error,
+                semanticLabel: ytdlpMissingText,
+              ),
+            ),
     );
   }
 
@@ -192,17 +211,16 @@ class _YtdlpSectionState extends State<YtdlpSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SectionHeader('yt-dlp'),
         _versionRow(),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
           child: Row(
             children: [
-              // Flexible: at large text scales the label must not overflow.
-              Flexible(
-                child: FilledButton.tonal(
-                  onPressed: _updating ? null : () => unawaited(_update()),
-                  child: const Text('Update yt-dlp (master)'),
+              FilledButton.tonal(
+                onPressed: _updating ? null : () => unawaited(_update()),
+                child: const Icon(
+                  Icons.system_update,
+                  semanticLabel: 'Update yt-dlp (master)',
                 ),
               ),
               if (_updating) ...[

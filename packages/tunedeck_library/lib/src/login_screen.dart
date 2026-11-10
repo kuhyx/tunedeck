@@ -107,10 +107,12 @@ class _LoginScreenState extends State<LoginScreen> {
           Icons.check_circle,
           scheme.primary,
           'Logged in as $_message',
-          FilledButton(
+          IconButton.filled(
             onPressed: () => Navigator.of(context).maybePop(),
-            child: const Text('Done'),
+            icon: const Icon(Icons.check, semanticLabel: 'Done'),
           ),
+          // The account name is the user's own data, so it stays painted.
+          shown: _message,
         ),
         _ => _panel(
           Icons.error_outline,
@@ -119,10 +121,16 @@ class _LoginScreenState extends State<LoginScreen> {
           Wrap(
             spacing: AppSpacing.sm,
             children: [
-              FilledButton(onPressed: _capture, child: const Text('Try again')),
-              TextButton(
+              IconButton.filled(
+                onPressed: _capture,
+                icon: const Icon(Icons.refresh, semanticLabel: 'Try again'),
+              ),
+              IconButton(
                 onPressed: () => setState(() => _phase = _Phase.signingIn),
-                child: const Text('Back to sign-in'),
+                icon: const Icon(
+                  Icons.arrow_back,
+                  semanticLabel: 'Back to sign-in',
+                ),
               ),
             ],
           ),
@@ -131,26 +139,36 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  Widget _panel(IconData icon, Color color, String text, Widget action) =>
-      Center(
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.xl),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: AppSpacing.xxl, color: color),
-              const SizedBox(height: AppSpacing.md),
-              Text(text, textAlign: TextAlign.center),
-              const SizedBox(height: AppSpacing.md),
-              action,
-            ],
-          ),
-        ),
-      );
+  /// [spoken] is read by screen readers only; [shown] (user data) is painted.
+  Widget _panel(
+    IconData icon,
+    Color color,
+    String spoken,
+    Widget action, {
+    String? shown,
+  }) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(AppSpacing.xl),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: AppSpacing.xxl, color: color, semanticLabel: spoken),
+          if (shown != null) ...[
+            const SizedBox(height: AppSpacing.md),
+            Text(shown, textAlign: TextAlign.center),
+          ],
+          const SizedBox(height: AppSpacing.md),
+          action,
+        ],
+      ),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Log in to YouTube Music')),
+    appBar: AppBar(
+      title: const Icon(Icons.login, semanticLabel: 'Log in to YouTube Music'),
+    ),
     body: _unavailable
         ? const YoutubeUnavailableView()
         : Stack(

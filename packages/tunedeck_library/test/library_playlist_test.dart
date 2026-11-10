@@ -59,15 +59,15 @@ void main() {
 
     testWidgets('Liked songs entry opens liked songs', (tester) async {
       await pumpLibrary(tester, FlakyBackend());
-      await tester.tap(find.text('Liked songs'));
+      await tester.tap(find.bySemanticsLabel('Liked songs'));
       await settle(tester);
       expect(find.text('Fake song 2'), findsOneWidget);
     });
 
     testWidgets('no playlists still shows Liked songs', (tester) async {
       await pumpLibrary(tester, FlakyBackend()..empty = true);
-      expect(find.text('No playlists yet'), findsOneWidget);
-      expect(find.text('Liked songs'), findsOneWidget);
+      expect(find.bySemanticsLabel('No playlists yet'), findsOneWidget);
+      expect(find.bySemanticsLabel('Liked songs'), findsOneWidget);
     });
 
     testWidgets('logged out shows the banner', (tester) async {
@@ -77,13 +77,16 @@ void main() {
         FlakyBackend(loggedIn: false),
         onLogin: () => logins++,
       );
-      await tester.tap(find.text('Log in'));
+      await tester.tap(find.bySemanticsLabel('Log in'));
       expect(logins, 1);
     });
 
     testWidgets('youtube unavailable', (tester) async {
       await pumpLibrary(tester, FlakyBackend(youtubeAvailable: false));
-      expect(find.text('YouTube unavailable on this device'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('YouTube unavailable on this device'),
+        findsOneWidget,
+      );
     });
   });
 
@@ -99,9 +102,9 @@ void main() {
     testWidgets('remove from playlist drops the row', (tester) async {
       final backend = FlakyBackend();
       await pumpPlaylist(tester, backend);
-      await tester.tap(find.byTooltip('More').first);
+      await tester.tap(find.bySemanticsLabel('More').first);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Remove from playlist'));
+      await tester.tap(find.bySemanticsLabel('Remove from playlist'));
       await tester.pumpAndSettle();
       expect(backend.calls, contains('removePlaylistItems:fake-1'));
       expect(find.text('Fake song 1'), findsNothing);
@@ -113,9 +116,9 @@ void main() {
       final backend = FlakyBackend()
         ..failures['removePlaylistItems'] = networkDown;
       await pumpPlaylist(tester, backend);
-      await tester.tap(find.byTooltip('More').first);
+      await tester.tap(find.bySemanticsLabel('More').first);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Remove from playlist'));
+      await tester.tap(find.bySemanticsLabel('Remove from playlist'));
       await tester.pumpAndSettle();
       expect(find.text('Fake song 1'), findsOneWidget);
       expect(find.text('offline'), findsOneWidget);
@@ -126,17 +129,17 @@ void main() {
     ) async {
       await pumpPlaylist(tester, FlakyBackend());
       for (var i = 0; i < 2; i++) {
-        await tester.tap(find.byTooltip('More').first);
+        await tester.tap(find.bySemanticsLabel('More').first);
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Remove from playlist'));
+        await tester.tap(find.bySemanticsLabel('Remove from playlist'));
         await tester.pumpAndSettle();
       }
-      expect(find.text('This playlist is empty'), findsOneWidget);
+      expect(find.bySemanticsLabel('This playlist is empty'), findsOneWidget);
     });
 
     testWidgets('empty playlist', (tester) async {
       await pumpPlaylist(tester, FlakyBackend()..emptyPlaylist = true);
-      expect(find.text('This playlist is empty'), findsOneWidget);
+      expect(find.bySemanticsLabel('This playlist is empty'), findsOneWidget);
     });
 
     testWidgets('unknown playlist reports not found', (tester) async {
@@ -148,7 +151,7 @@ void main() {
           onPlayTracks: (_, _) {},
         ),
       );
-      expect(find.text('Something went wrong'), findsOneWidget);
+      expect(find.bySemanticsLabel('Something went wrong'), findsOneWidget);
     });
   });
 }

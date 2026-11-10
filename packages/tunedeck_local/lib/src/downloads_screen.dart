@@ -3,7 +3,6 @@ library;
 
 import 'dart:async';
 
-import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
 import 'package:tunedeck_local/src/common.dart';
@@ -192,10 +191,9 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
     final jobs = widget.downloads.jobs.any((e) => e.job.state != JobState.done);
     final settings = widget.settings;
     if (!jobs && files.isEmpty) {
-      const empty = EmptyState(
-        icon: Icons.download_done,
-        title: 'No downloads yet',
-        message: 'Downloaded songs and episodes play offline from here.',
+      const empty = EmptyIcon(
+        Icons.download_outlined,
+        semanticLabel: 'No downloads yet',
       );
       if (settings == null) return empty;
       return Column(
@@ -212,7 +210,10 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
         _top(shown, query.errors, jobs),
         Expanded(
           child: shown.isEmpty && files.isNotEmpty
-              ? const ListTile(title: Text('No downloads match'))
+              ? const EmptyIcon(
+                  Icons.search_off,
+                  semanticLabel: 'No downloads match',
+                )
               : DownloadsGrid(
                   key: ValueKey(_view.toJson().toString()),
                   count: shown.length,
@@ -227,13 +228,11 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text('Downloads'),
       actions: [
         if (widget.settings case final settings?)
           AutoDownloadAction(settings: settings),
         IconButton(
-          tooltip: 'Refresh downloads',
-          icon: const Icon(Icons.refresh),
+          icon: const Icon(Icons.refresh, semanticLabel: 'Refresh downloads'),
           onPressed: _reload,
         ),
       ],

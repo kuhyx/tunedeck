@@ -8,6 +8,10 @@ import 'package:tunedeck_player/src/widgets/ai_dub_badge.dart';
 import 'package:tunedeck_player/src/widgets/artwork.dart';
 import 'package:tunedeck_player/src/widgets/now_playing_screen.dart';
 
+/// Spoken-only label (textgate): screen readers and device checks read it,
+/// nothing paints it.
+const _openSemanticLabel = 'Open now playing';
+
 /// Artwork, title, play/pause and next; activating it opens now-playing.
 ///
 /// Renders nothing while the queue is empty.
@@ -57,7 +61,7 @@ class MiniPlayer extends StatelessWidget {
                       // A stable handle for device checks: the title text
                       // changes (row title -> resolved original title).
                       child: Semantics(
-                        label: 'Open now playing',
+                        label: _openSemanticLabel,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -79,15 +83,14 @@ class MiniPlayer extends StatelessWidget {
                       ),
                     ),
                     IconButton(
-                      tooltip: controller.playing ? 'Pause' : 'Play',
                       icon: Icon(
                         controller.playing ? Icons.pause : Icons.play_arrow,
+                        semanticLabel: controller.playing ? 'Pause' : 'Play',
                       ),
                       onPressed: controller.togglePlay,
                     ),
                     IconButton(
-                      tooltip: 'Next',
-                      icon: const Icon(Icons.skip_next),
+                      icon: const Icon(Icons.skip_next, semanticLabel: 'Next'),
                       onPressed: controller.next,
                     ),
                   ],

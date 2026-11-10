@@ -63,7 +63,7 @@ class _ReportedErrorState extends State<ReportedError> {
 /// Copies the redacted report for [error] (logs, device, build) for a
 /// Claude session, confirming with a toast.
 class CopyForClaudeButton extends StatefulWidget {
-  /// Creates the button; [compact] is an icon with a tooltip, for a row.
+  /// Creates the button; [compact] is a bare icon button, for a row.
   const new({
     required this.error,
     required this.where,
@@ -81,7 +81,7 @@ class CopyForClaudeButton extends StatefulWidget {
   /// Where it surfaced, recorded in the report.
   final String where;
 
-  /// An icon with the label as its tooltip.
+  /// A bare icon button rather than an outlined one.
   final bool compact;
 
   @override
@@ -113,15 +113,11 @@ class _CopyForClaudeButtonState extends State<CopyForClaudeButton> {
 
   @override
   Widget build(BuildContext context) {
-    const label = 'Copy for Claude';
+    // Icon only either way (textgate); the old label is spoken only.
     final onPressed = _busy ? null : () => unawaited(_copy());
-    const icon = Icon(Icons.content_copy);
+    const icon = Icon(Icons.content_copy, semanticLabel: 'Copy for Claude');
     return widget.compact
-        ? IconButton(onPressed: onPressed, tooltip: label, icon: icon)
-        : TextButton.icon(
-            onPressed: onPressed,
-            icon: icon,
-            label: const Text(label),
-          );
+        ? IconButton(onPressed: onPressed, icon: icon)
+        : OutlinedButton(onPressed: onPressed, child: icon);
   }
 }

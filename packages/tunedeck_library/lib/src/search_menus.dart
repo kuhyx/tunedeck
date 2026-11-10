@@ -5,21 +5,27 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
 import 'package:tunedeck_library/src/feedback_text.dart';
+import 'package:tunedeck_library/src/icon_state.dart';
 import 'package:tunedeck_library/src/search_arrange.dart';
 
 /// One chip showing "[label]: current choice"; tapping lists [options].
 class OptionMenu<T> extends StatelessWidget {
   /// Creates the chip; [options] pairs each value with its menu text.
   const new({
-    required this.label,
+    required this.semanticLabel,
+    required this.icon,
     required this.options,
     required this.value,
     required this.onChanged,
     super.key,
   });
 
-  /// What the chip sets ("Sort").
-  final String label;
+  /// What the chip sets ("Sort"): spoken only, and the chip's test key
+  /// `option-menu-<semanticLabel>`. The painted cue is [icon].
+  final String semanticLabel;
+
+  /// Glyph naming what the chip sets.
+  final IconData icon;
 
   /// Every choice, in menu order.
   final List<(T, String)> options;
@@ -34,9 +40,11 @@ class OptionMenu<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     final current = options.indexWhere((o) => o.$1 == value);
     return Padding(
+      key: ValueKey('option-menu-$semanticLabel'),
       padding: const EdgeInsets.only(right: AppSpacing.sm),
       child: PopupMenuButton<int>(
-        tooltip: label,
+        // Empty: no painted tooltip (textgate); the icon's label is spoken.
+        tooltip: '',
         initialValue: current,
         onSelected: (i) {
           if (i != current) onChanged(options[i].$1);
@@ -49,7 +57,9 @@ class OptionMenu<T> extends StatelessWidget {
           label: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('$label: ${options[current].$2}'),
+              Icon(icon, size: 18, semanticLabel: semanticLabel),
+              const SizedBox(width: AppSpacing.xs),
+              Text(options[current].$2),
               const Icon(Icons.arrow_drop_down, size: 18),
             ],
           ),
@@ -85,10 +95,9 @@ class NoLocalMatch extends StatelessWidget {
   const new({super.key});
 
   @override
-  Widget build(BuildContext context) => const EmptyState(
+  Widget build(BuildContext context) => const IconState(
     icon: Icons.filter_alt_off,
-    title: 'No loaded result matches',
-    message: 'Loosen the Views, Comments or Length choice.',
+    semanticLabel: 'No loaded result matches',
   );
 }
 
@@ -116,27 +125,31 @@ List<Widget> localMenus(
   bool withComments = false,
 }) => [
   OptionMenu<LocalOrder>(
-    label: 'Arrange',
+    semanticLabel: 'Arrange',
+    icon: Icons.swap_vert,
     options: [for (final o in orders) (o, o.label)],
     value: view.order,
     onChanged: (o) => onChanged(view.copy(order: o)),
   ),
   if (withLength)
     OptionMenu<YoutubeDuration?>(
-      label: 'Length',
+      semanticLabel: 'Length',
+      icon: Icons.schedule,
       options: durationOptions,
       value: view.duration,
       onChanged: (d) => onChanged(view.copy(duration: (d,))),
     ),
   OptionMenu<int?>(
-    label: 'Views',
+    semanticLabel: 'Views',
+    icon: Icons.visibility,
     options: minimumOptions(const [1000, 10000, 100000, 1000000], formatCount),
     value: view.minViews,
     onChanged: (n) => onChanged(view.copy(minViews: (n,))),
   ),
   if (withComments)
     OptionMenu<int?>(
-      label: 'Comments',
+      semanticLabel: 'Comments',
+      icon: Icons.comment,
       options: minimumOptions(const [10, 100, 1000, 10000], formatCount),
       value: view.minComments,
       onChanged: (n) => onChanged(view.copy(minComments: (n,))),

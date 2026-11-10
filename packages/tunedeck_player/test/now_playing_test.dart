@@ -22,33 +22,33 @@ void main() {
     rig = Rig();
     addTearDown(rig.dispose);
     await tester.pumpWidget(app(NowPlayingScreen(controller: rig.controller)));
-    expect(find.text('Nothing playing'), findsOneWidget);
+    expect(find.text('Fake song 1'), findsNothing);
     await rig.playAll(tester);
     await tester.pump();
     expect(find.text('Fake song 1'), findsWidgets);
-    expect(find.text('Queue'), findsOneWidget);
+    expect(find.byKey(const ValueKey('now-playing-queue-header')), findsOne);
     expect(find.byIcon(Icons.graphic_eq), findsOneWidget);
   });
 
   testWidgets('transport buttons and queue tiles', (tester) async {
     await open(tester);
-    await tester.tap(find.byTooltip('Next'));
+    await tester.tap(find.bySemanticsLabel('Next'));
     await tester.pump();
     expect(rig.controller.index, 1);
-    await tester.tap(find.byTooltip('Previous'));
+    await tester.tap(find.bySemanticsLabel('Previous'));
     await tester.pump();
     expect(rig.controller.index, 0);
-    await tester.tap(find.byTooltip('Shuffle'));
+    await tester.tap(find.bySemanticsLabel('Shuffle'));
     await tester.pump();
     expect(rig.controller.shuffle, isTrue);
-    await tester.tap(find.byTooltip('Repeat off'));
+    await tester.tap(find.bySemanticsLabel('Repeat off'));
     await tester.pump();
     await tester.pump();
-    await tester.tap(find.byTooltip('Repeat all'));
+    await tester.tap(find.bySemanticsLabel('Repeat all'));
     await tester.pump();
     await tester.pump();
     expect(find.byIcon(Icons.repeat_one), findsOneWidget);
-    await tester.tap(find.byTooltip('Pause'));
+    await tester.tap(find.bySemanticsLabel('Pause'));
     await tester.pump();
     expect(rig.engine.playing, isFalse);
     final entry = rig.controller.entries.firstWhere((e) => e.index == 2);
@@ -76,25 +76,25 @@ void main() {
 
   testWidgets('like toggles; a failure shows an error', (tester) async {
     await open(tester);
-    expect(find.byTooltip('Like'), findsOneWidget);
+    expect(find.bySemanticsLabel('Like'), findsOneWidget);
     rig.backend.rateFailures.add(
       const BackendException(ErrorCode.notLoggedIn, 'log in first'),
     );
-    await tester.tap(find.byTooltip('Like'));
+    await tester.tap(find.bySemanticsLabel('Like'));
     await tester.pump();
     await tester.pump();
     expect(find.textContaining('log in first'), findsOneWidget);
-    expect(find.byTooltip('Like'), findsOneWidget);
-    await tester.tap(find.byTooltip('Like'));
+    expect(find.bySemanticsLabel('Like'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Like'));
     await tester.pump();
-    expect(find.byTooltip('Remove like'), findsOneWidget);
+    expect(find.bySemanticsLabel('Remove like'), findsOneWidget);
     expect(rig.backend.ratings.last.$2, Rating.like);
   });
 
   testWidgets('no like button without YouTube', (tester) async {
     await open(tester, youtube: false);
-    expect(find.byTooltip('Like'), findsNothing);
-    expect(find.byTooltip('Remove like'), findsNothing);
+    expect(find.bySemanticsLabel('Like'), findsNothing);
+    expect(find.bySemanticsLabel('Remove like'), findsNothing);
   });
 
   testWidgets('media keys drive playback', (tester) async {

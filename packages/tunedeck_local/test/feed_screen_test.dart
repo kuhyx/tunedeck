@@ -49,13 +49,13 @@ void main() {
   testWidgets('play via tile and button', (tester) async {
     await pumpScreen(tester, screen());
     await tester.tap(find.text('Episode 3'));
-    await tester.tap(find.byTooltip('Play').first);
+    await tester.tap(find.bySemanticsLabel('Play').first);
     expect(played.map((e) => e.title), ['Episode 3', 'Episode 3']);
   });
 
   testWidgets('download starts a tracked job and toasts', (tester) async {
     await pumpScreen(tester, screen());
-    await tester.tap(find.byTooltip('Download').first);
+    await tester.tap(find.bySemanticsLabel('Download').first);
     await tester.pump();
     expect(c.jobs.single.title, 'Episode 3');
     expect(find.text('Downloading "Episode 3"'), findsOneWidget);
@@ -65,14 +65,14 @@ void main() {
   testWidgets('download start failure is reported', (tester) async {
     b.failing = {'downloadStart'};
     await pumpScreen(tester, screen());
-    await tester.tap(find.byTooltip('Download').first);
+    await tester.tap(find.bySemanticsLabel('Download').first);
     await tester.pump();
     expect(find.text('Download failed: boom'), findsOneWidget);
   });
 
   testWidgets('refresh refetches with refresh=true', (tester) async {
     await pumpScreen(tester, screen());
-    await tester.tap(find.byTooltip('Refresh feed'));
+    await tester.tap(find.bySemanticsLabel('Refresh feed'));
     await tester.pump();
     expect(b.refreshed, [feed.url]);
   });
@@ -82,7 +82,7 @@ void main() {
     await pumpScreen(tester, screen());
     expect(find.text('boom'), findsOneWidget);
     b.failing = {};
-    await tester.tap(find.text('Retry'));
+    await tester.tap(find.bySemanticsLabel('Retry'));
     await tester.pump();
     await tester.pump();
     expect(find.text('Episode 1'), findsOneWidget);
@@ -90,15 +90,15 @@ void main() {
 
   testWidgets('empty feed shows the empty state', (tester) async {
     await pumpScreen(tester, screen(_Empty()));
-    expect(find.byType(EmptyState), findsOneWidget);
+    expect(find.byType(EmptyIcon), findsOneWidget);
   });
 
   testWidgets('cancel unsubscribe keeps the feed', (tester) async {
     await b.rssSubscribe(feed.url);
     await pumpScreen(tester, screen());
-    await tester.tap(find.byTooltip('Unsubscribe'));
+    await tester.tap(find.bySemanticsLabel('Unsubscribe'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Cancel'));
+    await tester.tap(find.bySemanticsLabel('Cancel'));
     await tester.pumpAndSettle();
     expect(await b.rssSubscriptions(), hasLength(1));
   });
@@ -106,9 +106,9 @@ void main() {
   testWidgets('unsubscribe failure is reported', (tester) async {
     b.failing = {'rssUnsubscribe'};
     await pumpScreen(tester, screen());
-    await tester.tap(find.byTooltip('Unsubscribe'));
+    await tester.tap(find.bySemanticsLabel('Unsubscribe'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(TextButton, 'Unsubscribe'));
+    await tester.tap(find.bySemanticsLabel('Confirm'));
     await tester.pumpAndSettle();
     expect(find.text('Unsubscribe failed: boom'), findsOneWidget);
   });

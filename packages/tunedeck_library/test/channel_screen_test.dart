@@ -73,18 +73,18 @@ void main() {
     final b = FlakyBackend()..failures['channel:$_id/videos/1'] = networkDown;
     await pumpChannel(tester, b);
     expect(find.byType(TrackTile), findsNWidgets(3));
-    expect(find.text('Retry'), findsOneWidget);
+    expect(find.bySemanticsLabel('Retry'), findsOneWidget);
     b.failures.clear();
-    await tester.tap(find.text('Retry'));
+    await tester.tap(find.bySemanticsLabel('Retry'));
     await tester.pumpAndSettle();
     expect(find.byType(TrackTile), findsNWidgets(5));
-    expect(find.text('Retry'), findsNothing);
+    expect(find.bySemanticsLabel('Retry'), findsNothing);
   });
 
   testWidgets('first page error shows the error view', (tester) async {
     final b = FlakyBackend()..failures['channel'] = networkDown;
     await pumpChannel(tester, b);
-    expect(find.text('No connection'), findsOneWidget);
+    expect(find.byIcon(Icons.wifi_off), findsOneWidget);
   });
 
   testWidgets('live tab marks live-now items', (tester) async {
@@ -107,7 +107,7 @@ void main() {
 
   testWidgets('an empty tab says so', (tester) async {
     await pumpChannel(tester, FlakyBackend()..empty = true);
-    expect(find.text('Nothing here yet'), findsOneWidget);
+    expect(find.bySemanticsLabel('Nothing here yet'), findsOneWidget);
   });
 
   testWidgets('scrolling after a failed page does not silently retry', (
@@ -130,6 +130,6 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(channelCalls(b), hasLength(2));
-    expect(find.text('Retry'), findsOneWidget);
+    expect(find.bySemanticsLabel('Retry'), findsOneWidget);
   });
 }

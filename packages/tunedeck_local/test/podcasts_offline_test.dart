@@ -46,7 +46,7 @@ void main() {
       PodcastsScreen(backend: b, downloads: c, onPlayEpisode: (_) {}),
     );
     b.refreshed.clear();
-    await tester.tap(find.byTooltip('Refresh all feeds'));
+    await tester.tap(find.bySemanticsLabel('Refresh all feeds'));
     await tester.pump();
     await tester.pump();
     expect(b.refreshed, [z], reason: 'the failure does not stop the others');
@@ -69,12 +69,12 @@ void main() {
     b
       ..failure = blockedError
       ..failing = {'rssSubscriptions'};
-    await tester.tap(find.byTooltip('Refresh all feeds'));
+    await tester.tap(find.bySemanticsLabel('Refresh all feeds'));
     await tester.pump();
     await tester.pump();
     expect(find.text('Refresh failed: $networkBlockedText'), findsOneWidget);
     expect(find.text('Show at $a'), findsOneWidget);
-    expect(find.text('Retry'), findsNothing);
+    expect(find.bySemanticsLabel('Retry'), findsNothing);
   });
 
   testWidgets('a failed feed refresh keeps the cached episodes', (
@@ -91,11 +91,11 @@ void main() {
       ),
     );
     expect(find.text('Episode 1'), findsOneWidget);
-    await tester.tap(find.byTooltip('Refresh feed'));
+    await tester.tap(find.bySemanticsLabel('Refresh feed'));
     await tester.pump();
     await tester.pump();
     expect(find.text('Episode 1'), findsOneWidget);
-    expect(find.text('Retry'), findsNothing);
+    expect(find.bySemanticsLabel('Retry'), findsNothing);
     expect(find.text('Refresh failed: $networkBlockedText'), findsOneWidget);
   });
 

@@ -69,6 +69,6 @@ void main() {
     final shared = await d.testUpload();
     expect(await background, isNull);
     expect(shared.ok, isTrue);
-    expect(shared.message, 'nothing new to upload');
+    expect(shared.message, 'no_new_logs');
   });
 }

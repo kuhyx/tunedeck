@@ -48,7 +48,7 @@ void main() {
   testWidgets('invalid URL shows an error and stays open', (tester) async {
     await open(tester);
     await tester.enterText(find.byType(TextField), 'ftp://x');
-    await tester.tap(find.widgetWithText(FilledButton, 'Subscribe'));
+    await tester.tap(find.bySemanticsLabel('Subscribe'));
     await tester.pump();
     expect(find.text('Use an http(s) URL'), findsOneWidget);
     expect(closed, isFalse);
@@ -57,7 +57,7 @@ void main() {
   testWidgets('URL subscribe trims and returns the feed', (tester) async {
     await open(tester);
     await tester.enterText(find.byType(TextField), ' https://a.example/rss ');
-    await tester.tap(find.widgetWithText(FilledButton, 'Subscribe'));
+    await tester.tap(find.bySemanticsLabel('Subscribe'));
     await tester.pumpAndSettle();
     expect(result?.url, 'https://a.example/rss');
   });
@@ -66,7 +66,7 @@ void main() {
     b.failing = {'rssSubscribe'};
     await open(tester);
     await tester.enterText(find.byType(TextField), 'https://a.example/rss');
-    await tester.tap(find.widgetWithText(FilledButton, 'Subscribe'));
+    await tester.tap(find.bySemanticsLabel('Subscribe'));
     await tester.pumpAndSettle();
     expect(find.text('boom'), findsOneWidget);
     expect(closed, isFalse);
@@ -74,7 +74,7 @@ void main() {
 
   testWidgets('search lists results and subscribes on tap', (tester) async {
     await open(tester);
-    await tester.tap(find.text('Search'));
+    await tester.tap(find.bySemanticsLabel('Search'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'lex');
     await tester.testTextInput.receiveAction(TextInputAction.search);
@@ -86,14 +86,14 @@ void main() {
 
   testWidgets('blank search does nothing; search error shown', (tester) async {
     await open(tester);
-    await tester.tap(find.text('Search'));
+    await tester.tap(find.bySemanticsLabel('Search'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Search podcasts'));
+    await tester.tap(find.bySemanticsLabel('Search podcasts'));
     await tester.pump();
     expect(find.byType(ListTile), findsNothing);
     b.failing = {'rssSearch'};
     await tester.enterText(find.byType(TextField), 'lex');
-    await tester.tap(find.byTooltip('Search podcasts'));
+    await tester.tap(find.bySemanticsLabel('Search podcasts'));
     await tester.pumpAndSettle();
     expect(find.text('boom'), findsOneWidget);
   });
@@ -101,12 +101,12 @@ void main() {
   testWidgets('empty search result says so', (tester) async {
     final empty = _NoResults();
     await tester.pumpWidget(wrap(Scaffold(body: AddFeedSheet(backend: empty))));
-    await tester.tap(find.text('Search'));
+    await tester.tap(find.bySemanticsLabel('Search'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'zzz');
-    await tester.tap(find.byTooltip('Search podcasts'));
+    await tester.tap(find.bySemanticsLabel('Search podcasts'));
     await tester.pumpAndSettle();
-    expect(find.text('No podcasts found'), findsOneWidget);
+    expect(find.byIcon(Icons.search_off), findsOneWidget);
   });
 }
 
