@@ -161,7 +161,16 @@ check_no_silent_exit() {
     else fail "deploy.sh has no ERR trap"; fi
 }
 
+# Resource shrinking makes R8 rerun (~25 s) on every versionCode bump; kuhy
+# turned it off (2026-11-11) for the under-60 s deploy. The icon keep stays.
+check_resource_shrinking_off() {
+    local gradle="$ROOT/android/app/build.gradle.kts"
+    if grep -Eq '^\s*isShrinkResources\s*=\s*false' "$gradle"; then pass "C9 release resource shrinking is off"
+    else fail "C9 release build still shrinks resources"; fi
+}
+
 check_absent_phone
+check_resource_shrinking_off
 check_no_silent_exit
 check_health_launch_not_running
 check_library_classifier

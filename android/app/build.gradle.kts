@@ -88,6 +88,9 @@ android {
         release {
             // Keeps what only Python calls (see the file).
             proguardFiles("proguard-rules.pro")
+            // Resource shrinking off: with it on, R8 reruns (~25 s) on every
+            // versionCode bump. Costs APK size only; code shrinking stays.
+            isShrinkResources = false
             // CI's apksigner step fails the build if this falls back to debug.
             signingConfig = signingConfigs.findByName("release")
                 ?: signingConfigs.getByName("debug")
