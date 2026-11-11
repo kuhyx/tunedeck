@@ -215,6 +215,16 @@ health_library() {
             return 0
         fi
     done
+    # One retry on a fresh display: a black or stale virtual-display frame
+    # (many sessions share the phone) is not an app failure.
+    if [[ ${LIBRARY_RETRIED:-0} == 0 ]]; then
+        LIBRARY_RETRIED=1
+        log "library not shown (${stats:-no frame}): retrying on a fresh display"
+        INSTALL_LAUNCHED=0
+        health_launch
+        health_library
+        return
+    fi
     cp "$lib" "$ROOT/build/deploy_library.png" 2>/dev/null || true
     health_fail 4/library "nav diff, body stddev: ${stats:-?} after ${LIB_WAIT_SECS}s"
 }
