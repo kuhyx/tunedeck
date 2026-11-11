@@ -248,3 +248,11 @@ flutter build apk --debug                 # Android (watch the 60 s action cap)
   the same skip again; skips are now chained (one seek, one notice) and a
   short landing re-seeks silently (max 2). Device check: fresh process,
   `check_android_e2e.sh sponsor` -> `skips 1`.
+
+## Deploy time (accepted 2026-11-11)
+
+`scripts/deploy.sh` finishes in about 40 s when the tree is cached and the
+inputs are unchanged apart from a versionCode bump, and 70-80 s cold or after
+a Dart change. Under 60 s would need R8 code shrinking off or a fixed
+versionCode in the shared `phone_deploy.sh`; both were declined. R8 reruns on
+every deploy because each one bumps the versionCode in the packaged manifest.
