@@ -107,7 +107,7 @@ object DiagnosticsChannel {
             "files_dir" to app.filesDir.absolutePath,
             "version_name" to pkg.versionName,
             "version_code" to code,
-            "git_sha" to app.getString(R.string.tunedeck_git_sha),
+            "git_sha" to gitSha(app),
             "manufacturer" to Build.MANUFACTURER,
             "model" to Build.MODEL,
             "release" to Build.VERSION.RELEASE,
@@ -115,6 +115,14 @@ object DiagnosticsChannel {
             "pid" to Process.myPid(),
         )
     }
+
+    /** The build's commit, written by the tunedeckGitShaAsset gradle task. */
+    private fun gitSha(app: Context): String =
+        try {
+            app.assets.open("tunedeck_git_sha.txt").bufferedReader().use { it.readText().trim() }
+        } catch (_: java.io.IOException) {
+            "unknown"
+        }
 
     private fun MutableMap<String, Any?>.probe(key: String, read: () -> Any?) {
         this[key] = try {

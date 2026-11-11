@@ -24,8 +24,10 @@ val keystoreProperties = Properties().apply {
     if (f.exists()) f.inputStream().use { load(it) }
 }
 
-// Short sha of the commit being built, baked into the APK as a string
-// resource for the diagnostics report; "unknown" outside a checkout.
+// Short sha of the commit being built, baked into the APK as an asset
+// (tunedeck_git_sha.txt) for the diagnostics report; "unknown" outside a
+// checkout. Not a resValue: merged resources are an R8 input, so a per-commit
+// resource made every commit, even a Dart-only one, rerun R8 (~28 s).
 val gitSha: String = runCatching {
     providers.exec {
         commandLine("git", "rev-parse", "--short", "HEAD")
@@ -37,11 +39,6 @@ android {
     namespace = "com.kuhy.tunedeck"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
-
-    // For tunedeck_git_sha (AGP 9 turns resValue off by default).
-    buildFeatures {
-        resValues = true
-    }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -67,7 +64,6 @@ android {
         // CI overrides both with the commit count / pubspec version.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
-        resValue("string", "tunedeck_git_sha", gitSha)
         // The emulator (x86_64) and the Pixel (arm64-v8a). Chaquopy and the
         // bundled QuickJS binary both exist only for these two.
         // Replace, not append: the Flutter plugin pre-fills armeabi-v7a, for
@@ -126,6 +122,30 @@ chaquopy {
             srcDir("../../core")
             include("tunedeck_host.py", "tunedeck_core/**/*.py")
         }
+    }
+}
+
+/** Writes [sha] to tunedeck_git_sha.txt in a generated assets dir. */
+abstract class GitShaAsset : DefaultTask() {
+    @get:Input
+    abstract val sha: Property<String>
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun write() {
+        outputDir.get().file("tunedeck_git_sha.txt").asFile.writeText(sha.get())
+    }
+}
+
+val gitShaAsset = tasks.register<GitShaAsset>("tunedeckGitShaAsset") {
+    sha.set(gitSha)
+}
+
+androidComponents {
+    onVariants { variant ->
+        variant.sources.assets?.addGeneratedSourceDirectory(gitShaAsset, GitShaAsset::outputDir)
     }
 }
 
