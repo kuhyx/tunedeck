@@ -14,7 +14,7 @@
 readonly PKG="com.kuhy.tunedeck"
 # shellcheck disable=SC2034  # used by deploy.sh
 readonly PHONE_DEPLOY="$HOME/.claude/scripts/phone_deploy.sh"
-readonly PHONE_VD="$HOME/.claude/scripts/phone_vd.sh"
+readonly PHONE_VD="${PHONE_VD:-$HOME/.claude/scripts/phone_vd.sh}"
 readonly AAPT2="${AAPT2:-$HOME/sdk/foss-android-sdk/build-tools/36.0.0/aapt2}"
 readonly STAMP="${DEPLOY_STAMP:-${XDG_STATE_HOME:-$HOME/.local/state}/tunedeck/deploy.stamp}"
 readonly ALIVE_SECS=5
@@ -143,10 +143,14 @@ health_version() {
 # with no crash or ANR logged since the launch.
 # Fresh start on this session's virtual display. The 5 s alive window runs
 # while health_library works; health_alive_end closes it.
+# Empty when the app is not running: pidof exits 1 then, which under
+# pipefail + set -e used to kill the health check with no message.
+app_pid() { { adbs shell pidof "$PKG" || true; } | tr -d '\r'; }
+
 phone_time() { adbs shell "date +'%m-%d %H:%M:%S.000'" | tr -d '\r'; }
 
 health_launch() {
-    HEALTH_PID="$(adbs shell pidof "$PKG" | tr -d '\r')"
+    HEALTH_PID="$(app_pid)"
     # Right after install, phone_deploy has just launched the new build on
     # this owner's virtual display: reuse it (logs since before install)
     # instead of a second stop + start (~5 s).
@@ -157,7 +161,7 @@ health_launch() {
         adbs shell am force-stop "$PKG"
         "$PHONE_VD" start "$PKG" >"$WORK/vd.log" 2>&1 \
             || health_fail 3/launch "phone_vd start: $(tail -n 2 "$WORK/vd.log")"
-        HEALTH_PID="$(adbs shell pidof "$PKG" | tr -d '\r')"
+        HEALTH_PID="$(app_pid)"
     fi
     HEALTH_T0=$SECONDS
     [[ -n $HEALTH_PID ]] || health_fail 3/launch "no $PKG process after start"
@@ -168,7 +172,7 @@ health_launch() {
 health_alive_end() {
     local left=$((ALIVE_SECS - (SECONDS - HEALTH_T0))) pid2 crash anr
     (( left > 0 )) && sleep "$left"
-    pid2="$(adbs shell pidof "$PKG" | tr -d '\r')"
+    pid2="$(app_pid)"
     [[ $HEALTH_PID == "$pid2" ]] || health_fail 3/alive "pid '$HEALTH_PID' -> '$pid2'"
     crash="$(adbs logcat -d -b crash -T "$HEALTH_SINCE")"
     if grep -q "Process: $PKG" <<<"$crash"; then

@@ -136,7 +136,34 @@ check_library_classifier() {
     done
 }
 
+# health_launch with the app NOT running (pidof exits 1): it must fall through
+# to starting the app, never die silently under pipefail (coordinator, 2026-11-11).
+check_health_launch_not_running() {
+    local got=0 out
+    local vd="$TMP/vd.sh"
+    rm -f "$TMP/started"
+    printf '#!/bin/bash\ntouch %s/started\n' "$TMP" >"$vd" && chmod +x "$vd"
+    # shellcheck disable=SC2016  # expands in the inner bash
+    out="$(env ROOT="$ROOT" ADB_SERIAL=X PHONE_VD="$vd" TMP="$TMP" bash -c '
+        set -euo pipefail
+        source "$1"; WORK="$TMP"
+        adbs() { case "$1$2" in shellpidof) [[ -f $TMP/started ]] && echo 4242 || return 1 ;; *) echo "01-01 00:00:00.000" ;; esac; }
+        INSTALL_LAUNCHED=0
+        health_launch
+        echo "pid=$HEALTH_PID"' _ "$ROOT/scripts/lib_deploy.sh" 2>&1)" || got=$?
+    if [[ $got == 0 && $out == *pid=4242* ]]; then pass "health_launch starts a stopped app"
+    else fail "health_launch with app stopped: exit $got: $out"; fi
+}
+
+# An unexpected failing command must print where it failed, never exit silent.
+check_no_silent_exit() {
+    if grep -q "^trap 'echo \"deploy: unexpected failure" "$DEPLOY"; then pass "deploy.sh has an ERR trap"
+    else fail "deploy.sh has no ERR trap"; fi
+}
+
 check_absent_phone
+check_no_silent_exit
+check_health_launch_not_running
 check_library_classifier
 check_no_per_commit_resources
 check_playing_guard

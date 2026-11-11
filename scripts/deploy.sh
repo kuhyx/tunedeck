@@ -52,6 +52,9 @@ cleanup() {
     rm -rf "$WORK"
 }
 trap cleanup EXIT
+# No silent exits: an unexpected non-zero command names itself (die/health_fail
+# already print, and exit from inside a function, so they never reach here).
+trap 'echo "deploy: unexpected failure (exit $?) at ${BASH_SOURCE[0]##*/}:$LINENO: $BASH_COMMAND" >&2' ERR
 
 build_stage() {
     log "$1"
