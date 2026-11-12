@@ -136,6 +136,24 @@ def _fraction(event: Mapping[str, Any]) -> float | None:
     return min(1.0, float(event.get("downloaded_bytes") or 0) / float(total))
 
 
+# yt-dlp's `language_preference` for the "original" and the default audio track.
+_ORIGINAL_TRACK, _DEFAULT_TRACK = 10, 5
+
+
+def original_language(info: Mapping[str, Any]) -> str | None:
+    """Return the video's own language from its audio formats (None when none says)."""
+    audio = [
+        f
+        for f in info.get("formats") or []
+        if f.get("acodec") != "none" and isinstance(f.get("language"), str) and f["language"]
+    ]
+    for wanted in (_ORIGINAL_TRACK, _DEFAULT_TRACK, None):
+        for fmt in audio:
+            if wanted is None or fmt.get("language_preference") == wanted:
+                return str(fmt["language"])
+    return None
+
+
 class YtdlpRuntime:
     """Thin, typed wrapper around one loaded yt_dlp module."""
 
@@ -213,6 +231,32 @@ class YtdlpRuntime:
         # Only metadata is wanted: a video with no playable format still answers.
         opts["ignore_no_formats_error"] = True
         return self._run(WATCH_URL + video_id, opts, download=False)
+
+    def original(self, video_id: str) -> tuple[str, str | None] | None:
+        """(title, uploader) as the creator wrote them; None when the language is unknown.
+
+        yt-dlp always asks YouTube with hl=en (its default `lang`), so the
+        plain `title` may be YouTube's English machine translation. The audio
+        formats carry the video's own language (the "original" track, else
+        the default one, else the language of the original-language captions);
+        asked again with `lang=<that>`, yt-dlp takes the title YouTube shows a
+        viewer of that language, which is the untranslated one. An English
+        original needs no second call: hl=en already shows it untranslated.
+        """
+        opts = build_options(self._config, LISTING_FORMAT)
+        opts["ignore_no_formats_error"] = True  # metadata only
+        info = self._run(WATCH_URL + video_id, opts, download=False)
+        lang = original_language(info)
+        if lang is None:
+            return None
+        if lang.split("-")[0] != "en":
+            in_lang = opts | {"extractor_args": {"youtube": {"lang": [lang]}}}
+            info = self._run(WATCH_URL + video_id, in_lang, download=False)
+        title = info.get("title")
+        if not isinstance(title, str) or not title.strip():
+            return None
+        uploader = info.get("uploader") or info.get("channel")
+        return title, str(uploader) if uploader else None
 
     def download(
         self, video_id: str, dest_dir: Path, progress: Callable[[float], None]

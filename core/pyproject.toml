@@ -36,7 +36,10 @@ ignore_missing_imports = true
 testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "-m 'not live' --strict-markers"
-markers = ["live: needs real YouTube/iTunes network access (skipped by default)"]
+markers = [
+    "live: needs real YouTube/iTunes network access (skipped by default)",
+    "title_fallback: runs the yt-dlp original-title fallback (off by default)",
+]
 
 [tool.coverage.run]
 source = ["tunedeck_core"]

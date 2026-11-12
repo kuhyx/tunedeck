@@ -5,6 +5,8 @@ viewer's language. InnerTube `/player` (we send hl=en), yt-dlp and
 ytmusicapi all hand out that translation, and no request option is known to
 switch it off, so the free fix does not exist. oEmbed answers the creator's
 own `title` and `author_name` (what zpix1/yt-anti-translate relies on).
+It answers 401 when the uploader disabled embedding; original_title.py then
+tries its fallback sources.
 """
 
 from __future__ import annotations

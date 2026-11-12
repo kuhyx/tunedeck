@@ -7,9 +7,10 @@ correcting them would cost one request per row, and the spec allows them.
 Description: no core method returns one, so there is nothing to correct.
 Embedding-disabled videos (oEmbed 401) fall back to our own InnerTube
 `/player` request sent without `hl` (yt-dlp always forces one, so its title is
-YouTube's translation), then to the Data API when the host configured a key.
+YouTube's translation), then to yt-dlp asked in the video's own language
+(`YtdlpRuntime.original`), then to the Data API when the host configured a key.
 A fallback hit logs `{event: "title_original", ok: true, source:
-"player_nohl"|"data_api", oembed_error}`. A failed lookup never fails the play or
+"player_nohl"|"ytdlp_lang"|"data_api", oembed_error}`. A failed lookup never fails the play or
 download; it keeps the extractor's title and logs `{event: "title_original",
 video_id, ok: false, error}`.
 """
@@ -23,6 +24,7 @@ from typing import Any
 
 from tunedeck_core import data_api, oembed, tagging
 from tunedeck_core.core import Core
+from tunedeck_core.errors import CoreError
 from tunedeck_core.innertube import FastPathMiss
 from tunedeck_core.oembed import Original, OriginalMissing
 
@@ -52,6 +54,28 @@ def _player_nohl(core: Core, video_id: str, oembed_error: str) -> Original:
     return Original(titles.best, titles.author)
 
 
+def _ytdlp_lang(core: Core, video_id: str, earlier: str) -> Original:
+    """yt-dlp metadata re-asked with lang=<the video's own audio language>."""
+    try:
+        with core.ytdlp_lock.shared():
+            found = core.runtime().original(video_id)
+    except CoreError as exc:
+        msg = f"ytdlp_lang {video_id}: {type(exc).__name__}: {exc}"
+        raise OriginalMissing(msg) from exc
+    if found is None:
+        msg = f"ytdlp_lang {video_id}: no original (language unknown or empty title)"
+        raise OriginalMissing(msg)
+    core.latency(
+        event="title_original",
+        video_id=video_id,
+        ok=True,
+        source="ytdlp_lang",
+        oembed_error=earlier,
+        title=found[0],
+    )
+    return Original(*found)
+
+
 def _data_api(core: Core, video_id: str, key: str, earlier: str) -> Original:
     found = data_api.fetch(core.deps.http_get, key, video_id)
     core.latency(
@@ -61,7 +85,7 @@ def _data_api(core: Core, video_id: str, key: str, earlier: str) -> Original:
 
 
 def _load(core: Core, video_id: str) -> Original:
-    """oEmbed, then a `/player` request without hl, then the Data API (only with a key)."""
+    """oEmbed, `/player` without hl, yt-dlp in the original language, then the Data API."""
     try:
         return oembed.fetch(core.deps.http_get, video_id)
     except OriginalMissing as first:
@@ -70,12 +94,16 @@ def _load(core: Core, video_id: str) -> Original:
         return _player_nohl(core, video_id, errors[0])
     except OriginalMissing as second:
         errors.append(str(second))
+    try:
+        return _ytdlp_lang(core, video_id, "; ".join(errors))
+    except OriginalMissing as third:
+        errors.append(str(third))
     key = core.config.youtube_api_key
     if key:
         try:
             return _data_api(core, video_id, key, "; ".join(errors))
-        except OriginalMissing as third:
-            errors.append(str(third))
+        except OriginalMissing as fourth:
+            errors.append(str(fourth))
     raise OriginalMissing("; ".join(errors))
 
 

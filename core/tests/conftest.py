@@ -13,7 +13,7 @@ import pytest
 from hypothesis import settings
 from hypothesis.configuration import set_hypothesis_home_dir
 
-from tunedeck_core import api
+from tunedeck_core import api, oembed, original_title
 from tunedeck_core.core import Deps
 from tunedeck_core.errors import NetworkError
 
@@ -210,3 +210,18 @@ def world(tmp_path: Path) -> Iterator[World]:
     w = World(tmp=tmp_path, http=FakeHttp(), ydl=YdlState(), ytm=FakeYTMusic({}))
     yield w
     api.reset()
+
+
+@pytest.fixture(autouse=True)
+def _title_fallback_off(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Most tests never route oEmbed; keep its yt-dlp fallback from adding yt-dlp calls.
+
+    Tests of the fallback opt in with `@pytest.mark.title_fallback`.
+    """
+    if request.node.get_closest_marker("title_fallback"):
+        return
+
+    def refuse(_core: object, video_id: str, _earlier: str) -> oembed.Original:
+        raise oembed.OriginalMissing(video_id)
+
+    monkeypatch.setattr(original_title, "_ytdlp_lang", refuse)
