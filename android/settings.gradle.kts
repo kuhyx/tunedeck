@@ -19,7 +19,7 @@ pluginManagement {
 
 plugins {
     id("dev.flutter.flutter-plugin-loader") version "1.0.0"
-    id("com.android.application") version "9.1.0" apply false
+    id("com.android.application") version "9.4.1" apply false
     id("org.jetbrains.kotlin.android") version "2.4.0" apply false
     // Python host (yt-dlp + the shared core). 17.1 supports Python 3.10-3.15
     // and AGP 7.3-9.4.
