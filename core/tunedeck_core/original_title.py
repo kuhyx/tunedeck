@@ -5,8 +5,13 @@ a download's tags + downloads.json entry, and `retag` (old downloads). List
 rows (search, channel, browse, artist pages) keep the extractor's title:
 correcting them would cost one request per row, and the spec allows them.
 Description: no core method returns one, so there is nothing to correct.
-A failed lookup never fails the play or download; it keeps the extractor's
-title and logs `{event: "title_original", video_id, ok: false, error}`.
+Embedding-disabled videos (oEmbed 401) fall back to our own InnerTube
+`/player` request sent without `hl` (yt-dlp always forces one, so its title is
+YouTube's translation), then to the Data API when the host configured a key.
+A fallback hit logs `{event: "title_original", ok: true, source:
+"player_nohl"|"data_api", oembed_error}`. A failed lookup never fails the play or
+download; it keeps the extractor's title and logs `{event: "title_original",
+video_id, ok: false, error}`.
 """
 
 from __future__ import annotations
@@ -16,8 +21,9 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
-from tunedeck_core import oembed, tagging
+from tunedeck_core import data_api, oembed, tagging
 from tunedeck_core.core import Core
+from tunedeck_core.innertube import FastPathMiss
 from tunedeck_core.oembed import Original, OriginalMissing
 
 JsonDict = dict[str, Any]
@@ -26,9 +32,56 @@ JsonDict = dict[str, Any]
 PLAY_WAIT_S = 1.5
 
 
+def _player_nohl(core: Core, video_id: str, oembed_error: str) -> Original:
+    try:
+        titles = core.innertube.titles(video_id)
+    except FastPathMiss as exc:
+        msg = f"player_nohl {video_id}: {exc}"
+        raise OriginalMissing(msg) from exc
+    # Both candidates are logged until a phone probe shows which one is the
+    # uploader's title (the microformat may be localized; see DOCS-api.md).
+    core.latency(
+        event="title_original",
+        video_id=video_id,
+        ok=True,
+        source="player_nohl",
+        oembed_error=oembed_error,
+        details_title=titles.details,
+        microformat_title=titles.microformat,
+    )
+    return Original(titles.best, titles.author)
+
+
+def _data_api(core: Core, video_id: str, key: str, earlier: str) -> Original:
+    found = data_api.fetch(core.deps.http_get, key, video_id)
+    core.latency(
+        event="title_original", video_id=video_id, ok=True, source="data_api", oembed_error=earlier
+    )
+    return found
+
+
+def _load(core: Core, video_id: str) -> Original:
+    """oEmbed, then a `/player` request without hl, then the Data API (only with a key)."""
+    try:
+        return oembed.fetch(core.deps.http_get, video_id)
+    except OriginalMissing as first:
+        errors = [str(first)]
+    try:
+        return _player_nohl(core, video_id, errors[0])
+    except OriginalMissing as second:
+        errors.append(str(second))
+    key = core.config.youtube_api_key
+    if key:
+        try:
+            return _data_api(core, video_id, key, "; ".join(errors))
+        except OriginalMissing as third:
+            errors.append(str(third))
+    raise OriginalMissing("; ".join(errors))
+
+
 def _cached(core: Core, video_id: str) -> Original:
     """Successes are cached; OriginalMissing propagates, so failures are retried."""
-    return core.originals.get_or_load(video_id, lambda: oembed.fetch(core.deps.http_get, video_id))
+    return core.originals.get_or_load(video_id, lambda: _load(core, video_id))
 
 
 def _failed(core: Core, video_id: str, error: str) -> None:

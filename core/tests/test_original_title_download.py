@@ -13,6 +13,7 @@ from tests.conftest import FIXTURES, FakeYDL, World
 from tunedeck_core import api, oembed, original_title, tagging
 from tunedeck_core.core import Core
 from tunedeck_core.errors import NetworkError
+from tunedeck_core.innertube import PLAYER_URL
 
 ORIGINAL = json.dumps({"title": "Ein Lied - Offizielles Video", "author_name": "Kanal"}).encode()
 
@@ -119,3 +120,27 @@ def test_retag_fills_an_empty_title(world: World) -> None:
     updated = original_title.retag(core, item | {"title": ""})
     assert updated is not None
     assert tagging.read_m4a(Path(item["path"]))["title"] == "Ein Lied - Offizielles Video"
+
+
+def _nohl_only(body: dict[str, Any], _headers: dict[str, str]) -> dict[str, Any]:
+    """/player: only the no-hl title request answers (downloads extract via yt-dlp)."""
+    if "hl" in body["context"]["client"]:
+        raise NetworkError("offline")
+    return {
+        "playabilityStatus": {"status": "OK"},
+        "videoDetails": {"title": "Eigener Titel", "author": "Kanal"},
+    }
+
+
+def test_embedding_disabled_download_and_retag_get_the_no_hl_player_title(world: World) -> None:
+    world.http.routes[oembed.OEMBED_URL] = NetworkError("HTTP 401")
+    world.http.post_routes[PLAYER_URL] = _nohl_only
+    item = _download(world, uploader="Channel (translated)")
+    assert (item["title"], item["artist"]) == ("Eigener Titel", "Kanal")
+    assert tagging.read_m4a(Path(item["path"]))["title"] == "Eigener Titel"
+    api.reset()
+    shutil.rmtree(world.tmp / "music")
+    shutil.rmtree(world.tmp / "state")
+    core, old = _old_download(world, "Translated")
+    assert original_title.retag(core, old) == {**old, "title": "Eigener Titel"}
+    assert tagging.read_m4a(Path(old["path"]))["title"] == "Eigener Titel"

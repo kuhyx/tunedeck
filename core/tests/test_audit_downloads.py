@@ -44,6 +44,8 @@ class Lib:
         self.world = world
         self.formats = formats
         self.fail_download = False
+        # retag's oEmbed lookup agrees with the stored title: no fallback /player call.
+        world.http.routes.setdefault(oembed.OEMBED_URL, ORIGINAL)
         world.configure()
         music = world.tmp / "music"
         music.mkdir()

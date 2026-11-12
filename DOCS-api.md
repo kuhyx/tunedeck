@@ -29,7 +29,7 @@ other transport failure; an HTTP answer (403, 404) keeps its usual code.
 - **ArtistSection** `{key: "songs"|"albums"|"singles"|"videos"|"playlists"|"related"|"collabs", title, items: [Track], collections: [Collection], more: bool}` (`more` = `artist_section` returns a longer list than this preview)
 - **ArtistPage** `{id, name, thumbnail?, subscribers?, sections: [ArtistSection]}`
 - **Section** `{title, items: [Track]}`
-- **StreamInfo** `{url, headers: {str: str}, title, duration_s?, thumbnail?, mime?, live?: bool, source?: "innertube"|"ytdlp", ai_dub: bool}` (`live` = HLS manifest of a running stream; `source` = which extractor answered, for latency logs; `title` = the creator's untranslated title from YouTube oEmbed, or the extractor's (possibly auto-translated) title when oEmbed failed or took over 1.5 s after extraction; `ai_dub` = the only audio YouTube offered was an AI voice-over (`acont=dubbed-auto`), played anyway)
+- **StreamInfo** `{url, headers: {str: str}, title, duration_s?, thumbnail?, mime?, live?: bool, source?: "innertube"|"ytdlp", ai_dub: bool}` (`live` = HLS manifest of a running stream; `source` = which extractor answered, for latency logs; `title` = the creator's untranslated title from YouTube oEmbed (when embedding is disabled: a `/player` request without `hl`, then Data API v3 if a key is configured), or the extractor's (possibly auto-translated) title when oEmbed failed or took over 1.5 s after extraction; `ai_dub` = the only audio YouTube offered was an AI voice-over (`acont=dubbed-auto`), played anyway)
 - **Feed** `{url, title, author?, artwork?}`
 - **Episode** `{guid, feed_url, title, published?, duration_s?, audio_url, mime?}` (`published` ISO-8601)
 - **LocalTrack** `{path, title, artist?, album?, duration_s?, source: "youtube"|"rss"|"local", video_id?, guid?, itag?, audio_track_id?, acont?, filesize?, ai_dub?: bool, added_at?: int, size_bytes?: int}` (`title`/`artist` of a YouTube download = yt-dlp's music metadata `track`/`artist` when present, else the oEmbed original title / channel name, else yt-dlp's video title / uploader; `local` = any audio file found in the downloads dir that the core did not download itself; `video_id` set for YouTube downloads, `guid` = the episode guid for RSS ones, so the app can find the local copy of what it plays. The last five record which audio track a YouTube download saved: `itag`, `audio_track_id` (InnerTube `audioTrack.id`; null on the yt-dlp download path, which keeps only the language), `acont` (`original`, `dubbed`, `dubbed-auto`, `descriptive`, `secondary`, or null = untagged single-track video), `filesize` = YouTube's byte size of that track (before tagging), `ai_dub`; all null on RSS/local files and on downloads from before these fields existed. `added_at` = Unix seconds the download finished (`local` files and entries from before the field existed: the file mtime, stored once so an audit swap does not move it); `size_bytes` = the file's size on disk now (read on every list, never stored))
@@ -133,9 +133,23 @@ channel names; InnerTube, yt-dlp and ytmusicapi return the translation and no
 request option is known to stop it. So `extract_audio` (looked up in parallel
 with the extraction) and every YouTube download correct the title from
 `GET https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=<id>&format=json`
-(`title`, `author_name`; successes cached 6 h). A failed lookup never fails the
-play or download: it keeps the extractor's title and logs `{side:"core",
-event:"title_original", video_id, ok: false, error}`. List rows (search,
+(`title`, `author_name`; successes cached 6 h). oEmbed answers 401 when the
+uploader disabled embedding. Then the core sends its own InnerTube `/player`
+request (first default client) with no `hl` field: yt-dlp cannot, it always
+forces `hl` (`en`, or extractor arg `lang`, which only picks another
+translation). It takes `videoDetails.title`, else
+`microformat.playerMicroformatRenderer.title`, and logs `{side:"core",
+event:"title_original", video_id, ok: true, source: "player_nohl",
+oembed_error, details_title, microformat_title}` (both candidates until a phone
+probe shows which is the uploader's; this request never starts the InnerTube
+cooldown). If that fails too and the host passed config key `youtube_api_key`,
+the core asks the Data API v3
+`GET https://www.googleapis.com/youtube/v3/videos?part=snippet&id=<id>&key=<key>`
+(`snippet.title`, `snippet.channelTitle`: the creator's own; no `hl`, so no
+`localized`) and logs the same event with `source: "data_api"`. A failed lookup
+(every source) never fails the play or download: it keeps the
+extractor's title and logs `{side:"core", event:"title_original", video_id,
+ok: false, error}`. List rows (search,
 channel, browse, artist, home, radio) are not corrected. `audit_downloads` (below)
 rewrites existing downloads' title tag and downloads.json entry to the original.
 

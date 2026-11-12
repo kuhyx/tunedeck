@@ -83,6 +83,8 @@ class CoreConfig:
     cookies: str | None = None
     cookies_path: Path | None = None
     authuser: str = "0"
+    # YouTube Data API v3 key: second original-title source (data_api.py); None = off.
+    youtube_api_key: str | None = None
 
     @classmethod
     def from_mapping(cls, raw: p.Params) -> CoreConfig:
@@ -107,6 +109,7 @@ class CoreConfig:
             cookies=p.opt_str(raw, "cookies"),
             cookies_path=Path(cookies_path) if cookies_path else None,
             authuser=p.opt_str(raw, "authuser", "0") or "0",
+            youtube_api_key=p.opt_str(raw, "youtube_api_key") or None,
         )
 
 

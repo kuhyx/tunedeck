@@ -43,7 +43,7 @@ def test_extract_audio_falls_back_to_ytdlp(world: World) -> None:
     assert (info["source"], info["live"]) == ("ytdlp", False)
     extracts = [r for r in world.latency if r["event"] == "extract"]
     assert [r["path"] for r in extracts] == ["innertube", "ytdlp"]
-    assert "error" in world.latency[0]
+    assert "error" in extracts[0]
 
 
 def test_extract_modes(world: World) -> None:

@@ -15,6 +15,7 @@ from __future__ import annotations
 import threading
 import time
 from collections.abc import Callable, Mapping
+from dataclasses import dataclass
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 
@@ -81,6 +82,64 @@ def _duration(details: Mapping[str, Any]) -> int | None:
     return int(raw) if raw is not None and str(raw).isdigit() else None
 
 
+def _body(client: Client, video_id: str, visitor: str | None, hl: str | None) -> dict[str, Any]:
+    """Build a `/player` request body; `hl=None` leaves the field out (YouTube picks)."""
+    return {
+        "context": {
+            "client": {
+                **client.context,
+                **({"hl": hl} if hl else {}),
+                **({"visitorData": visitor} if visitor else {}),
+            }
+        },
+        "videoId": video_id,
+        "contentCheckOk": True,
+        "racyCheckOk": True,
+        "playbackContext": {"contentPlaybackContext": {"html5Preference": "HTML5_PREF_WANTS"}},
+    }
+
+
+def _headers(client: Client, visitor: str | None) -> dict[str, str]:
+    return {
+        "Content-Type": "application/json",
+        "X-YouTube-Client-Name": str(client.client_id),
+        "X-YouTube-Client-Version": str(client.context.get("clientVersion", "")),
+        "Origin": "https://www.youtube.com",
+        "User-Agent": client.user_agent,
+        **({"X-Goog-Visitor-Id": visitor} if visitor else {}),
+    }
+
+
+def _text(node: Any) -> str:
+    """Flatten an InnerTube text node (`simpleText` or `runs`) or a plain string."""
+    if isinstance(node, str):
+        return node
+    if not isinstance(node, Mapping):
+        return ""
+    if isinstance(node.get("simpleText"), str):
+        return str(node["simpleText"])
+    runs = node.get("runs")
+    return (
+        "".join(str(r.get("text", "")) for r in runs if isinstance(r, Mapping))
+        if isinstance(runs, list)
+        else ""
+    )
+
+
+@dataclass(frozen=True)
+class Titles:
+    """What a `/player` request without `hl` calls the video (the phone probe picks one)."""
+
+    details: str
+    microformat: str
+    author: str | None
+
+    @property
+    def best(self) -> str:
+        """Return the videoDetails title (yt-dlp's "primary"), else the microformat one."""
+        return self.details or self.microformat
+
+
 class Innertube:
     """Direct `/player` requests with a shared visitor id and a rate-limit cooldown."""
 
@@ -123,6 +182,40 @@ class Innertube:
                 last = miss
         raise dub or last
 
+    def titles(self, video_id: str) -> Titles:
+        """Ask `/player` without `hl` for the titles; FastPathMiss when it has none.
+
+        Rule 8's second source after oEmbed (embedding disabled). yt-dlp
+        cannot send this request: it always forces `hl` (en or `lang`). A
+        failure here never starts the cooldown or takes the warm-up lock, so
+        it cannot delay the play it runs beside.
+        """
+        if self.cooling_down():
+            msg = "innertube is cooling down"
+            raise FastPathMiss(msg)
+        client = client_for(self._clients[0])
+        visitor = self._visitor
+        try:
+            data = self._post(
+                PLAYER_URL, _body(client, video_id, visitor, hl=None), _headers(client, visitor)
+            )
+        except NetworkError as exc:
+            msg = f"innertube {client.name} no hl: {exc}"
+            raise FastPathMiss(msg) from exc
+        details = data.get("videoDetails") or {}
+        micro = (data.get("microformat") or {}).get("playerMicroformatRenderer") or {}
+        author = (
+            _text(details.get("author")).strip() or _text(micro.get("ownerChannelName")).strip()
+        )
+        found = Titles(
+            _text(details.get("title")).strip(), _text(micro.get("title")).strip(), author or None
+        )
+        if not found.best:
+            status = (data.get("playabilityStatus") or {}).get("status")
+            msg = f"innertube {client.name} no hl: no title ({status})"
+            raise FastPathMiss(msg)
+        return found
+
     def _extract_with(self, client: Client, video_id: str) -> dict[str, Any]:
         if self._visitor is not None:
             return self._attempt(client, video_id)
@@ -140,27 +233,8 @@ class Innertube:
 
     def _request(self, client: Client, video_id: str) -> Mapping[str, Any]:
         visitor = self._visitor
-        body = {
-            "context": {
-                "client": {
-                    **client.context,
-                    "hl": "en",
-                    **({"visitorData": visitor} if visitor else {}),
-                }
-            },
-            "videoId": video_id,
-            "contentCheckOk": True,
-            "racyCheckOk": True,
-            "playbackContext": {"contentPlaybackContext": {"html5Preference": "HTML5_PREF_WANTS"}},
-        }
-        headers = {
-            "Content-Type": "application/json",
-            "X-YouTube-Client-Name": str(client.client_id),
-            "X-YouTube-Client-Version": str(client.context.get("clientVersion", "")),
-            "Origin": "https://www.youtube.com",
-            "User-Agent": client.user_agent,
-            **({"X-Goog-Visitor-Id": visitor} if visitor else {}),
-        }
+        body = _body(client, video_id, visitor, hl="en")
+        headers = _headers(client, visitor)
         try:
             data = self._post(PLAYER_URL, body, headers)
         except NetworkError as exc:
