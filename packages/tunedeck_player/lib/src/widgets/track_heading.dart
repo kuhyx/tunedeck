@@ -1,7 +1,7 @@
 /// Title and artist line of the now-playing panel; the artist line can link.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
 import 'package:tunedeck_player/src/widgets/ai_dub_badge.dart';
 

@@ -2,7 +2,7 @@
 /// badge. The app supplies the work: the player package knows no library.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
 import 'package:tunedeck_player/src/player_controller.dart';
 import 'package:tunedeck_player/src/queue_item.dart';

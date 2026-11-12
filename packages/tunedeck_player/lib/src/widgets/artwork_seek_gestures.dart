@@ -3,8 +3,8 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:tunedeck_player/src/audio_handler.dart' show fastForwardMargin;
 import 'package:tunedeck_player/src/player_controller.dart';
 import 'package:tunedeck_player/src/widgets/scrub_ramp.dart';

@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:tunedeck/app/radio.dart';
 import 'package:tunedeck/app/tabs.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';

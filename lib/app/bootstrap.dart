@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:tunedeck/app/app.dart';
 import 'package:tunedeck/app/auto_download.dart';
 import 'package:tunedeck/app/queue_store.dart';

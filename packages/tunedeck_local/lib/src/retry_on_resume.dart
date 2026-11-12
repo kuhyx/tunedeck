@@ -2,7 +2,7 @@
 /// foreground, and the inline error row a settings section shows.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
 import 'package:tunedeck_local/src/reported_error.dart';
 

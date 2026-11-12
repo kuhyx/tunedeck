@@ -3,7 +3,7 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:tunedeck_player/src/player_controller.dart';
 import 'package:tunedeck_player/src/sponsor_skipper.dart';
 import 'package:tunedeck_player/src/widgets/segment_marks.dart';

@@ -4,7 +4,7 @@ library;
 import 'dart:async';
 
 import 'package:design_system/design_system.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:tunedeck_backend/diagnostics.dart';
 
 /// URL, user and password of the log upload, "Test upload" and the latest

@@ -1,7 +1,7 @@
 /// Rows for a [Listing]: playable tracks first, then openable collections.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
 import 'package:tunedeck_library/src/callbacks.dart';
 import 'package:tunedeck_library/src/collection_screen.dart';

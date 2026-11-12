@@ -3,7 +3,7 @@
 library;
 
 import 'package:design_system/design_system.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:tunedeck_local/src/delete_downloads.dart';
 import 'package:tunedeck_local/src/query_values.dart';
 

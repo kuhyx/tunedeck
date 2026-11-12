@@ -2,7 +2,7 @@
 /// the action sheet and (through the app) the now-playing screen.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
 import 'package:tunedeck_library/src/artist_screen.dart';
 import 'package:tunedeck_library/src/callbacks.dart';

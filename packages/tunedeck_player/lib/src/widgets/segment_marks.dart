@@ -1,7 +1,7 @@
 /// Coloured SponsorBlock marks painted into the seek bar's track.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
 
 /// SponsorBlock's own category colours (what users of the browser

@@ -2,7 +2,7 @@
 library;
 
 import 'package:design_system/design_system.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Same shape as the library's LIVE tag, in the design system's warning
 /// status fill: it needs attention, it is not a failure.
