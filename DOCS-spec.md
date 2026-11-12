@@ -52,7 +52,7 @@ One Python core, two hosts. Flutter = UI + playback only, behind one Dart
 
 ## Tech stack
 
-Flutter 3.47.9 (pin in `.fvmrc`), very_good_analysis, just_audio,
+Flutter 3.50.0 (pin in `.fvmrc`), very_good_analysis, just_audio,
 audio_service; Kotlin + Chaquopy; Python 3.14 (desktop); ytmusicapi,
 feedparser, mutagen, certifi, brotli, websockets (exact pins).
 

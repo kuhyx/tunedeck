@@ -1,6 +1,6 @@
 # CLAUDE.md — tunedeck
 
-Flutter app (3.47.9, pinned in `.fvmrc`; Android + web) replacing Metrolist:
+Flutter app (3.50.0, pinned in `.fvmrc`; Android + web) replacing Metrolist:
 YouTube Music + audio-only YouTube + RSS podcasts, extraction always on the
 newest yt-dlp `master` build. Remote: `github.com/kuhyx/tunedeck` (private).
 `DOCS-spec.md` is the agreed spec, `DOCS-api.md` the core API contract.
