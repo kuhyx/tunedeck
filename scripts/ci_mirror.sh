@@ -21,6 +21,19 @@ set -euo pipefail
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 readonly REPO_DIR
 
+# Run the SDK pinned in .fvmrc, not whatever `flutter` is on PATH: the system
+# one lags the pin (a 3.47 pub get rewrites pubspec.lock and dirties the tree,
+# which voids the stage ledger and the gate stamp).
+pinned_sdk() {
+    local version sdk
+    version="$(jq -r '.flutter // empty' "$REPO_DIR/.fvmrc" 2>/dev/null || true)"
+    sdk="${FVM_VERSIONS:-$HOME/sdk/fvm/versions}/$version/bin"
+    [[ -n $version && -x $sdk/flutter ]] && echo "$sdk"
+    return 0
+}
+PINNED_BIN="$(pinned_sdk)"
+[[ -n $PINNED_BIN ]] && export PATH="$PINNED_BIN:$PATH"
+
 log() { printf '==> %s\n' "$1"; }
 
 # Echoes the path of the lcov report, or exits when the test run never made it.
