@@ -58,6 +58,20 @@ Object? _firstOf(Object? errors) {
   return null;
 }
 
+// What urllib3 / http.client say when the server cut the HTTP exchange short
+// mid-response (transient; a fresh request normally succeeds).
+const List<String> _truncatedMarkers = [
+  'ended prematurely',
+  'Remote end closed',
+  'IncompleteRead',
+  'Connection aborted',
+];
+
+/// Whether a core `network` [message] describes a truncated HTTP read
+/// rather than an unreachable network (DNS, timeout, offline).
+bool isTruncatedRead(String message) =>
+    _truncatedMarkers.any(message.contains);
+
 /// Whether [error] is a network-coded backend failure.
 bool isNetworkError(Object error) {
   final e = unwrapError(error);

@@ -5,6 +5,7 @@ import 'package:tunedeck_backend/src/backend.dart';
 import 'package:tunedeck_backend/src/json_browse.dart';
 import 'package:tunedeck_backend/src/local_models.dart';
 import 'package:tunedeck_backend/src/music_models.dart';
+import 'package:tunedeck_backend/src/read_retry.dart';
 import 'package:tunedeck_backend/src/sponsor_models.dart';
 
 /// Carries one `call(method, params)` to the core and returns its JSON.
@@ -26,14 +27,18 @@ class JsonBackend with JsonBrowse implements Backend {
       _call(method, params);
 
   Future<Json> _call(String method, [Json params = const {}]) async {
-    final r = await _transport.call(method, params);
-    if (r['error'] case final Json e) {
-      throw BackendException(
-        ErrorCode.parse(e['code']),
-        e['message'] as String? ?? '',
-      );
+    for (var attempt = 0; ; attempt++) {
+      final r = await _transport.call(method, params);
+      if (r['error'] case final Json e) {
+        final code = ErrorCode.parse(e['code']);
+        final message = e['message'] as String? ?? '';
+        if (attempt == 0 && retriesTruncatedRead(method, code, message)) {
+          continue;
+        }
+        throw BackendException(code, message);
+      }
+      return r;
     }
-    return r;
   }
 
   @override
