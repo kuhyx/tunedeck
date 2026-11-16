@@ -18,7 +18,7 @@
 #             "browser or app may not be secure" block (screenshot saved)
 #   login_probe  (not in `all`) made-up identifier: blocked at that step?
 #   sponsor / autodl / offline (lib_e2e_features.sh), artist[_ui] / channel
-#   / ytsearch / browse (lib_e2e_browse.sh), queue (lib_e2e_queue.sh): see there
+#   / ytsearch / browse (lib_e2e_browse.sh), queue, title_fail / retag (lib_e2e_*.sh): see there
 # Usage: scripts/check_android_e2e.sh [<phase>|all]  (a phase < 60 s each)
 # Needs: adb, jq. Exit: 0 pass | 1 check failed | 2 usage/setup error.
 # ============================================================================
@@ -235,12 +235,12 @@ main() {
     local phase="${1:-all}"
     require_tools
     case "$phase" in
-        launch | search | play | download | rss | login | login_probe | sponsor | autodl \
-            | offline | artist | artist_ui | channel | ytsearch | browse | queue) "phase_$phase" ;;
+        launch | search | play | download | rss | login | login_probe | sponsor | autodl | offline \
+            | artist | artist_ui | channel | ytsearch | browse | queue | title_fail | retag) "phase_$phase" ;;
         all) phase_launch && phase_search && phase_play && phase_download && phase_rss \
             && phase_login && phase_sponsor && phase_autodl && phase_offline && phase_browse && phase_queue ;;
         *)
-            echo "Usage: $(basename "$0") [launch|search|play|download|rss|login|login_probe|sponsor|autodl|offline|artist|artist_ui|channel|ytsearch|browse|queue|all]" >&2
+            echo "Usage: $(basename "$0") [launch|search|play|download|rss|login|login_probe|sponsor|autodl|offline|artist|artist_ui|channel|ytsearch|browse|queue|title_fail|retag|all]" >&2
             exit 2
             ;;
     esac

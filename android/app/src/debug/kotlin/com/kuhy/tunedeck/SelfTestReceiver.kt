@@ -3,6 +3,7 @@ package com.kuhy.tunedeck
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import com.chaquo.python.Python
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -36,6 +37,16 @@ class SelfTestReceiver : BroadcastReceiver() {
             }
             return
         }
+        if (method == FAULT_TITLE_LOOKUP) {
+            CoreHost.executor.execute {
+                try {
+                    write(app, out, faultTitleLookup(app, JSONObject(params)))
+                } finally {
+                    pending.finish()
+                }
+            }
+            return
+        }
         CoreHost.executor.execute {
             try {
                 val result = JSONObject(CoreHost.call(app, method, params))
@@ -51,6 +62,20 @@ class SelfTestReceiver : BroadcastReceiver() {
                 pending.finish()
             }
         }
+    }
+
+    /** `fault_title_lookup {on, tag}`: debug tunedeck_selftest.py, after the host is up. */
+    private fun faultTitleLookup(app: Context, params: JSONObject): String = try {
+        CoreHost.module(app)
+        val state = Python.getInstance().getModule("tunedeck_selftest").callAttr(
+            "title_lookup_fault",
+            params.optBoolean("on"),
+            params.optString("tag"),
+        ).toString()
+        JSONObject().put("result", JSONObject(state)).toString()
+    } catch (e: Throwable) {
+        val error = JSONObject().put("code", "internal").put("message", e.toString())
+        JSONObject().put("result", JSONObject().put("error", error)).toString()
     }
 
     private fun probe(result: JSONObject): JSONObject {
@@ -78,5 +103,9 @@ class SelfTestReceiver : BroadcastReceiver() {
         val part = File(dir, "$name.json.part")
         part.writeText(json)
         part.renameTo(File(dir, "$name.json"))
+    }
+
+    private companion object {
+        const val FAULT_TITLE_LOOKUP = "fault_title_lookup"
     }
 }

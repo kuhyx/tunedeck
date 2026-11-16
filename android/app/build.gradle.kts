@@ -125,6 +125,10 @@ chaquopy {
             srcDir("../../core")
             include("tunedeck_host.py", "tunedeck_core/**/*.py")
         }
+        // Debug only: the self-test fault switches (tunedeck_selftest.py).
+        getByName("debug") {
+            srcDir("src/debug/python")
+        }
     }
 }
 
