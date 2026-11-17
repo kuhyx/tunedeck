@@ -4,15 +4,44 @@ library;
 
 import 'package:tunedeck_backend/src/backend_errors.dart';
 import 'package:tunedeck_backend/src/diag/diagnostics.dart';
+import 'package:tunedeck_backend/src/diag/error_signature.dart'
+    show isConnectionFailure;
 import 'package:tunedeck_backend/src/error_text.dart';
 
-/// Whether [error] is an expected state (logged out, no YouTube on this
-/// device) rather than a break: the UI shows a banner, nothing is reported.
+// yt-dlp's words for a video YouTube does not serve to anyone right now
+// (lower case): not yet live, removed, private, region- or age-gated. "Sign
+// in to confirm you're not a bot" is absent on purpose: that one is a break.
+const List<String> _unservedVideo = [
+  'this live event will begin',
+  'premieres in',
+  'video unavailable',
+  'private video',
+  'this video has been removed',
+  'no longer available',
+  'not available in your country',
+  'confirm your age',
+  'members-only',
+];
+
+// `not_found` messages that name remote content (an artist or channel id
+// with no page); a lost local job or item stays a break.
+const List<String> _missingRemote = ['no artist ', 'no channel '];
+
+/// Whether [error] is an expected state rather than a break: logged out, no
+/// YouTube on this device, no connection, a video YouTube does not serve, or
+/// an artist/channel id with no page. The UI shows it, nothing is reported.
 bool isExpectedState(Object error) {
   final e = unwrapError(error);
-  return e is BackendException &&
-      (e.code == ErrorCode.notLoggedIn ||
-          e.code == ErrorCode.youtubeUnavailable);
+  if (e is! BackendException) return false;
+  return switch (e.code) {
+    ErrorCode.notLoggedIn || ErrorCode.youtubeUnavailable => true,
+    ErrorCode.network => isConnectionFailure(e),
+    ErrorCode.notFound => _missingRemote.any(e.message.startsWith),
+    ErrorCode.extractFailed => _unservedVideo.any(
+      e.message.toLowerCase().contains,
+    ),
+    _ => false,
+  };
 }
 
 /// Reports [error] through `Diagnostics.instance` unless it is an expected

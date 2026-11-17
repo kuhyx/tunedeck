@@ -2,6 +2,7 @@
 /// the "Android blocked the network" classification.
 library;
 
+import 'package:tunedeck_backend/src/backend_errors.dart';
 import 'package:tunedeck_backend/src/diag/sha1.dart';
 // One text for the UI and the report classification, so a file importing
 // both libraries sees a single `networkBlockedText`.
@@ -119,6 +120,17 @@ const List<String> _networkText = [
   'network is unreachable',
   'timed out',
 ];
+
+/// Whether [error] is a network-coded failure to reach the server at all
+/// (offline, DNS, refused, timeout, or Android blocking the socket): the
+/// phone's state, not a bug. An HTTP answer or a truncated read is not one.
+bool isConnectionFailure(Object error) {
+  final e = unwrapError(error);
+  if (e is! BackendException || e.code != ErrorCode.network) return false;
+  final lower = e.message.toLowerCase();
+  return _networkText.any(lower.contains) ||
+      (_denied.hasMatch(e.message) && _onConnection.hasMatch(e.message));
+}
 
 /// The coarse class a network failure signs as: `network:android-blocked`
 /// when Android reports the app's network blocked or the socket was refused
