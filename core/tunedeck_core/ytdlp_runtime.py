@@ -220,7 +220,12 @@ class YtdlpRuntime:
         opts["extract_flat"] = "in_playlist"
         # Rows then carry `timestamp`, parsed from YouTube's "3 years ago" text
         # (approximate: good for a relative age, never for a calendar date).
-        opts["extractor_args"] = {"youtubetab": {"approximate_date": [""]}}
+        # skip=authcheck: with cookies set, a tab whose webpage download
+        # fails would raise "Playlists that require authentication ..."
+        # instead of falling back to the API; nothing listed here is private.
+        opts["extractor_args"] = {
+            "youtubetab": {"approximate_date": [""], "skip": ["authcheck"]}
+        }
         if items is not None:
             opts["playlist_items"] = items
         return self._run(url, opts, download=False)

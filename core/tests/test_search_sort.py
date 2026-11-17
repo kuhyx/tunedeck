@@ -96,7 +96,12 @@ def test_search_videos_rows_carry_views_age_and_page(world: World) -> None:
     assert out["next_page"] == 1
     params = world.ydl.instances[-1].params
     assert params["playlist_items"] == "1-20"
-    assert params["extractor_args"] == {"youtubetab": {"approximate_date": [""]}}
+    # skip=authcheck: with cookies set, a tab whose webpage download failed
+    # raised "Playlists that require authentication may not extract
+    # correctly ..." (2026-11-11) instead of trying the API.
+    assert params["extractor_args"] == {
+        "youtubetab": {"approximate_date": [""], "skip": ["authcheck"]}
+    }
 
 
 def test_search_sort_filters_and_second_page(world: World) -> None:
