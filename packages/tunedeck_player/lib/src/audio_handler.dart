@@ -6,6 +6,7 @@ import 'dart:developer' as developer;
 import 'dart:math';
 
 import 'package:audio_service/audio_service.dart';
+import 'package:just_audio/just_audio.dart' show PlayerException;
 import 'package:tunedeck_backend/tunedeck_backend.dart';
 import 'package:tunedeck_player/src/ai_dub_tracker.dart';
 import 'package:tunedeck_player/src/audio_engine.dart';
