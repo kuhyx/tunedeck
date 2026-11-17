@@ -63,6 +63,14 @@ void main() {
       'ERROR: [youtube] WhVcXxPqMvQ: Private video. Sign in if you have '
       'been granted access to this video',
     ),
+    'login-only tab': BackendException(
+      ErrorCode.extractFailed,
+      'ERROR: [youtube:tab] UChl-XKVVBAzoEVsnbOfpcqw: Playlists that require '
+      'authentication may not extract correctly without a successful webpage '
+      'download. If you are not downloading private content, or your cookies '
+      'are only for the first account and channel, pass "--extractor-args '
+      'youtubetab:skip=authcheck" to skip this check',
+    ),
     'unknown artist': BackendException(
       ErrorCode.notFound,
       'no artist UCjdOnSjVvi7OA-rrMWOXRFA',

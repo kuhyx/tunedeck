@@ -60,14 +60,8 @@ void main() {
   });
 
   test('a non-truncation network error (DNS) is not retried', () async {
-    final t = _Scripted([
-      _err('Failed to resolve music.youtube.com'),
-      _home,
-    ]);
-    await expectLater(
-      JsonBackend(t).home(),
-      throwsA(isA<BackendException>()),
-    );
+    final t = _Scripted([_err('Failed to resolve music.youtube.com'), _home]);
+    await expectLater(JsonBackend(t).home(), throwsA(isA<BackendException>()));
     expect(t.calls, 1);
   });
 

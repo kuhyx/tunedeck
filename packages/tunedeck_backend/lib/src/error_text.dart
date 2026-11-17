@@ -69,8 +69,7 @@ const List<String> _truncatedMarkers = [
 
 /// Whether a core `network` [message] describes a truncated HTTP read
 /// rather than an unreachable network (DNS, timeout, offline).
-bool isTruncatedRead(String message) =>
-    _truncatedMarkers.any(message.contains);
+bool isTruncatedRead(String message) => _truncatedMarkers.any(message.contains);
 
 /// Whether [error] is a network-coded backend failure.
 bool isNetworkError(Object error) {

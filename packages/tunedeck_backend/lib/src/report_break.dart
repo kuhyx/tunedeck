@@ -8,9 +8,9 @@ import 'package:tunedeck_backend/src/diag/error_signature.dart'
     show isConnectionFailure;
 import 'package:tunedeck_backend/src/error_text.dart';
 
-// yt-dlp's words for a video YouTube does not serve to anyone right now
-// (lower case): not yet live, removed, private, region- or age-gated. "Sign
-// in to confirm you're not a bot" is absent on purpose: that one is a break.
+// yt-dlp's words for content YouTube does not serve right now (lower
+// case): not yet live, removed, private, region- or age-gated, login-only.
+// "Sign in to confirm you're not a bot" is absent on purpose: a break.
 const List<String> _unservedVideo = [
   'this live event will begin',
   'premieres in',
@@ -21,6 +21,10 @@ const List<String> _unservedVideo = [
   'not available in your country',
   'confirm your age',
   'members-only',
+  // A tab whose webpage download failed, with cookies set; the core now
+  // skips that check (youtubetab:skip=authcheck); this covers an older
+  // core.
+  'playlists that require authentication',
 ];
 
 // `not_found` messages that name remote content (an artist or channel id
