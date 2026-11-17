@@ -18,6 +18,11 @@ main() {
 	install -m 0644 "${HERE}"/systemd/tunedeck-* "${UNITS}/"
 	systemctl --user daemon-reload
 	systemctl --user enable --now tunedeck-errors.path tunedeck-logs-prune.timer
+	# One scan now: PathChanged only fires on the next upload, and the scan
+	# migrates the legacy TODO-fix files at deploy time. A failed scan is
+	# logged to the journal and must not fail the install.
+	systemctl --user start tunedeck-errors.service ||
+		echo "tunedeck-errors scan failed; see journalctl --user -u tunedeck-errors" >&2
 	echo "tunedeck log inbox installed"
 }
 

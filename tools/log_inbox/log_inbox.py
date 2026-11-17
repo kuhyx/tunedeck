@@ -21,7 +21,7 @@ import sys
 import time
 from pathlib import Path
 
-from filing import Report, copy_report, parse_report, remove_legacy_todos, spool
+from filing import Report, copy_report, legacy_copy, legacy_todos, parse_report, spool
 
 DEFAULT_ROOT = Path.home() / "data" / "cloud" / "tunedeck-logs"
 DEFAULT_STATE = Path.home() / ".local" / "state" / "tunedeck-log-inbox" / "state.json"
@@ -58,8 +58,7 @@ def _log(message: str) -> None:
 def scan(root: Path, state_path: Path, *, now: float, repo: Path) -> int:
     """Spool every new settled report once; returns reports left unsettled."""
     if repo.is_dir():
-        for name in remove_legacy_todos(repo):
-            _log(f"deleted legacy {name} from {repo}")
+        _migrate_legacy(repo)
     errors = root / "errors"
     if not errors.is_dir():
         return 0
@@ -80,6 +79,28 @@ def scan(root: Path, state_path: Path, *, now: float, repo: Path) -> int:
         # Saved per report: a crash later in the loop must not spool it twice.
         _save(state_path, state)
     return unsettled
+
+
+def _migrate_legacy(repo: Path) -> None:
+    """Spool each legacy TODO's newest report copy, then delete the TODO.
+
+    A TODO whose copy cannot be spooled stays for the next scan; one with no
+    copy left is deleted anyway, its signature logged.
+    """
+    for todo in legacy_todos(repo):
+        sig = todo.stem.removeprefix("TODO-fix-")
+        copy = legacy_copy(repo, todo)
+        report = parse_report(copy) if copy else None
+        if report is None:
+            _log(f"legacy {todo.name}: no report copy left, signature {sig} not spooled")
+        else:
+            try:
+                spool(report.entry(report.path.stat().st_mtime))
+            except OSError as exc:
+                _log(f"could not spool legacy {todo.name}: {exc}")
+                continue
+        todo.unlink(missing_ok=True)
+        _log(f"deleted legacy {todo.name} from {repo}")
 
 
 def _file(root: Path, repo: Path, report: Report, mtime: float) -> bool:

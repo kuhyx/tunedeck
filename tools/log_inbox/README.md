@@ -23,9 +23,13 @@ the dufs WebDAV server into `~/data/cloud/tunedeck-logs/errors/*.md`.
   - the full report is also copied to `.error-reports/<report filename>` in
     the repo (`--repo`, default `~/src/tunedeck`) for whoever fixes it. A
     missing repo is logged and skipped; nothing is staged or committed.
-  - Each scan deletes the `TODO-fix-<signature>.md` files older versions of
-    this inbox wrote into the repo (exact name, first line
-    `# Fix tunedeck error `); any other file is left alone.
+  - Each scan first migrates the `TODO-fix-<signature>.md` files older
+    versions of this inbox wrote into the repo (exact name, first line
+    `# Fix tunedeck error `; any other file is left alone): it spools the
+    newest `.error-reports/` copy the TODO lists under `read first` (else the
+    newest `*_<signature>.md` copy by name), then deletes the TODO. A TODO
+    whose spool write fails stays for the next scan; one with no copy left is
+    deleted and its signature logged.
   It also points `~/data/cloud/tunedeck-logs/latest-error.md` at the newest
   report.
 - `tunedeck-logs-prune.timer` runs daily and deletes logs and reports older
@@ -46,7 +50,8 @@ tools/log_inbox/install.sh
 
 User units only (`~/.config/systemd/user`); `log_inbox.py` and `filing.py`
 are copied to `~/.local/share/tunedeck-log-inbox`. Rerun it after editing
-either. State (reports already spooled) lives in
+either. It then runs one scan, so a deploy migrates the legacy
+TODO files at once instead of on the next phone upload. State (reports already spooled) lives in
 `~/.local/state/tunedeck-log-inbox/state.json`; errors go to
 `journalctl --user -u tunedeck-errors`.
 

@@ -159,22 +159,41 @@ def copy_report(repo: Path, report: Report) -> None:
     shutil.copyfile(report.path, copies / report.path.name)
 
 
-def remove_legacy_todos(repo: Path) -> list[str]:
-    """Delete the ``TODO-fix-<signature>.md`` files this inbox used to write.
+def legacy_todos(repo: Path) -> list[Path]:
+    """Return the ``TODO-fix-<signature>.md`` files this inbox used to write.
 
-    Only exact inbox names whose first line is the inbox's heading go, so a
-    hand-written task with a similar name survives. Returns the names deleted.
+    Only exact inbox names whose first line is the inbox's heading count, so
+    a hand-written task with a similar name is never touched.
     """
-    removed = []
+    found = []
     for path in sorted(repo.glob("TODO-fix-*.md")):
         if not LEGACY_TODO.fullmatch(path.name) or not path.is_file():
             continue
         try:
             with path.open(encoding="utf-8", errors="replace") as f:
-                first = f.readline()
-            if first.startswith(LEGACY_HEAD):
-                path.unlink()
-                removed.append(path.name)
+                if f.readline().startswith(LEGACY_HEAD):
+                    found.append(path)
         except OSError:
             continue
-    return removed
+    return found
+
+
+def legacy_copy(repo: Path, todo: Path) -> Path | None:
+    """Return the newest report copy ``todo`` is about, None when none is left.
+
+    The TODO's ``read first`` list names copies newest first; when none of
+    them exists any more, the newest ``*_<signature>.md`` by name stands in.
+    """
+    copies = repo / COPIES
+    prefix = f"- {COPIES}/"
+    try:
+        lines = todo.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        lines = []
+    for ln in lines:
+        name = ln.removeprefix(prefix).strip()
+        if ln.startswith(prefix) and "/" not in name and (copies / name).is_file():
+            return copies / name
+    sig = todo.stem.removeprefix("TODO-fix-")
+    named = sorted(copies.glob(f"*_{sig}.md")) if copies.is_dir() else []
+    return named[-1] if named else None
