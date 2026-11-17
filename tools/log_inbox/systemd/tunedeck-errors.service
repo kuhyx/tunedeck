@@ -1,5 +1,5 @@
 [Unit]
-Description=File new tunedeck error reports as TODO-fix tasks in ~/src/tunedeck (never starts Claude)
+Description=Spool new tunedeck error reports to app-errors (never starts Claude)
 
 [Service]
 Type=oneshot

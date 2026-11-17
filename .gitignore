@@ -66,8 +66,8 @@ __pycache__/
 .ruff_cache/
 .coverage
 
-# Full error reports the PC log inbox (tools/log_inbox) copies in beside its
-# TODO-fix-<signature>.md tasks. Kept as .md: the md-naming and file-length
+# Full error reports the PC log inbox (tools/log_inbox) copies in for the
+# app-errors tickets it spools. Kept as .md: the md-naming and file-length
 # gates skip git-ignored paths, so they never trip on these.
 /.error-reports/
 

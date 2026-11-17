@@ -1,6 +1,6 @@
 #!/bin/bash
-# install.sh — install the tunedeck log inbox: a user path unit that files
-# each new error report the phone uploads as a TODO-fix task in ~/src/tunedeck
+# install.sh — install the tunedeck log inbox: a user path unit that spools
+# each new error report the phone uploads to the shared app-errors pipeline
 # (no popups, no commits), and a daily timer that prunes logs older than 14
 # days. User units only; never starts a Claude session. Idempotent.
 set -euo pipefail

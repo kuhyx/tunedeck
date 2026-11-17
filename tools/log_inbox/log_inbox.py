@@ -1,12 +1,14 @@
-"""PC side of tunedeck's log upload: file error reports as TODO-fix tasks, prune.
+"""PC side of tunedeck's log upload: spool error reports to app-errors, prune.
 
 The phone PUTs reports to dufs, which stores them under ~/data/cloud. This
 never starts a Claude session and raises no popups (kuhy's calls, 2026-10-24).
-Each new report is copied into ``<repo>/.error-reports/`` and recorded in
-``<repo>/TODO-fix-<signature>.md``, so the next session in the repo finds it.
-Those files stay untracked: a background job must not commit into a checkout
-other sessions are working in. ``latest-error.md`` keeps pointing at the
-newest report.
+Each new report becomes one line in the shared app-errors spool
+(``$XDG_STATE_HOME/app-errors-spool/tunedeck.jsonl``); the ``app-errors
+ingest`` timer groups the lines by signature and files a ticket per open one
+(kuhyx/utils ``DOCS-app-errors.md``). The full report is also copied into the
+git-ignored ``<repo>/.error-reports/`` for the session that fixes it, and
+``latest-error.md`` keeps pointing at the newest report. Each scan deletes the
+``TODO-fix-<signature>.md`` files older versions of this inbox wrote.
 
 Usage: ``python3 log_inbox.py scan|prune [--root DIR] [--state FILE] [--repo DIR]``
 """
@@ -19,7 +21,7 @@ import sys
 import time
 from pathlib import Path
 
-from filing import Record, file_report, parse_report
+from filing import Report, copy_report, parse_report, remove_legacy_todos, spool
 
 DEFAULT_ROOT = Path.home() / "data" / "cloud" / "tunedeck-logs"
 DEFAULT_STATE = Path.home() / ".local" / "state" / "tunedeck-log-inbox" / "state.json"
@@ -29,15 +31,16 @@ SETTLE_S = 10.0
 KEEP_DAYS = 14
 LATEST = "latest-error.md"
 
-State = dict[str, dict]
+State = dict[str, dict[str, str]]
 
 
 def _load(state_path: Path) -> State:
+    """Return the reports already spooled; tolerates the old ``filed`` key."""
     try:
         data = json.loads(state_path.read_text())
     except OSError, ValueError:
         data = {}
-    return {"seen": data.get("seen", {}), "filed": data.get("filed", {})}
+    return {"seen": data.get("seen", {})}
 
 
 def _save(state_path: Path, state: State) -> None:
@@ -53,7 +56,10 @@ def _log(message: str) -> None:
 
 
 def scan(root: Path, state_path: Path, *, now: float, repo: Path) -> int:
-    """File every new settled report into ``repo``; returns reports left unsettled."""
+    """Spool every new settled report once; returns reports left unsettled."""
+    if repo.is_dir():
+        for name in remove_legacy_todos(repo):
+            _log(f"deleted legacy {name} from {repo}")
     errors = root / "errors"
     if not errors.is_dir():
         return 0
@@ -68,23 +74,30 @@ def scan(root: Path, state_path: Path, *, now: float, repo: Path) -> int:
             unsettled += 1
             continue
         report = parse_report(path)
+        if report is not None and not _file(root, repo, report, mtime):
+            continue  # not marked seen: the next scan retries it
         state["seen"][path.name] = report.signature if report else "-"
-        if report is None:
-            continue
-        _point_latest(root, path)
-        if not repo.is_dir():
-            _log(f"repo {repo} missing; not filing {path.name}")
-            continue
-        created = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(mtime))
-        previous: Record | None = state["filed"].get(report.signature)
-        try:
-            # Recorded only once written: a failed write must not later read
-            # as "previously fixed".
-            state["filed"][report.signature] = file_report(repo, report, previous, created)
-        except OSError as exc:
-            _log(f"could not file {path.name} into {repo}: {exc}")
-    _save(state_path, state)
+        # Saved per report: a crash later in the loop must not spool it twice.
+        _save(state_path, state)
     return unsettled
+
+
+def _file(root: Path, repo: Path, report: Report, mtime: float) -> bool:
+    """Spool ``report`` and copy it into ``repo``; False when the spool write failed."""
+    try:
+        spool(report.entry(mtime))
+    except OSError as exc:
+        _log(f"could not spool {report.path.name}: {exc}")
+        return False
+    _point_latest(root, report.path)
+    if not repo.is_dir():
+        _log(f"repo {repo} missing; not copying {report.path.name}")
+        return True
+    try:
+        copy_report(repo, report)
+    except OSError as exc:
+        _log(f"could not copy {report.path.name} into {repo}: {exc}")
+    return True
 
 
 def _point_latest(root: Path, path: Path) -> None:
@@ -98,8 +111,8 @@ def _point_latest(root: Path, path: Path) -> None:
 def prune(root: Path, *, now: float, keep_days: int = KEEP_DAYS) -> None:
     """Delete logs and reports older than ``keep_days``, then empty dirs.
 
-    Only ``root`` is touched; the repo's ``.error-reports/`` copies live on
-    until the session that fixes the error deletes them.
+    Only ``root`` is touched; the repo's git-ignored ``.error-reports/``
+    copies stay for whoever works on the ticket.
     """
     cutoff = now - keep_days * 86400
     for sub in ("logs", "errors"):

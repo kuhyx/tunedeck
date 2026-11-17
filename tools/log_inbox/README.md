@@ -4,18 +4,28 @@ PC side of the phone's error upload. The tunedeck app PUTs error reports over
 the dufs WebDAV server into `~/data/cloud/tunedeck-logs/errors/*.md`.
 
 - `tunedeck-errors.path` runs `log_inbox.py scan` when that directory changes.
-  Every new report is filed as a task in the tunedeck repo (`--repo`, default
-  `~/src/tunedeck`), so the next Claude session there sees it:
-  - the full report is copied to `.error-reports/<report filename>`;
-  - `TODO-fix-<signature>.md` is created, or rewritten with the new
-    occurrence and count. It follows the TODO convention (`what` / `done` /
-    `verify` / `read first`, plus an `excerpt` of the report's `## Error`
-    section and an `occurrences` list), ends with the TODO removal marker,
-    and is capped well under the 250-line gate.
-  - Deleting the TODO marks the error fixed; if the signature comes back the
-    TODO is recreated and marked `regressed: previously fixed`.
-  - Nothing is staged or committed: a background job must not commit into a
-    checkout other sessions work in. A missing repo is logged and skipped.
+  Every new report goes into kuhy's shared app-errors pipeline (kuhyx/utils,
+  `DOCS-app-errors.md`):
+  - one JSON line is appended to
+    `$XDG_STATE_HOME/app-errors-spool/tunedeck.jsonl` (default
+    `~/.local/state`): `error` is the report's `## Error` line, `stack` its
+    Dart frames minus the reporting plumbing (`reportBreak`, `diag/`), `route`
+    its `where:`, `kind` `uncaught.flutter` / `uncaught.platform` / `ui.error`,
+    `mark` `package:tunedeck` (it matches every `tunedeck_*` package), and
+    `build` / `version` from `app_version` (`0.1.0+16` -> 16 / `0.1.0`);
+  - the `app-errors ingest` timer groups the lines by signature into
+    `~/.local/state/app-errors/tunedeck.json`, and the todoImplementer board
+    turns each open signature into a ticket. Close one with
+    `app-errors resolve tunedeck <signature>`; a report from a newer build
+    reopens it;
+  - each report is spooled exactly once (the state file lists the reports
+    seen); a failed spool write is logged and retried on the next scan;
+  - the full report is also copied to `.error-reports/<report filename>` in
+    the repo (`--repo`, default `~/src/tunedeck`) for whoever fixes it. A
+    missing repo is logged and skipped; nothing is staged or committed.
+  - Each scan deletes the `TODO-fix-<signature>.md` files older versions of
+    this inbox wrote into the repo (exact name, first line
+    `# Fix tunedeck error `); any other file is left alone.
   It also points `~/data/cloud/tunedeck-logs/latest-error.md` at the newest
   report.
 - `tunedeck-logs-prune.timer` runs daily and deletes logs and reports older
@@ -26,8 +36,7 @@ No desktop popups, and it never starts a Claude session (user decisions,
 
 The copies keep their `.md` name: `/.error-reports/` is git-ignored, and both
 the md-naming and file-length gates skip git-ignored paths (`git check-ignore`),
-in `--all` and per-file mode alike. The `TODO-fix-*.md` files are untracked but
-not ignored, so `--all` does check them; they satisfy both gates.
+in `--all` and per-file mode alike.
 
 ## Install
 
@@ -37,7 +46,7 @@ tools/log_inbox/install.sh
 
 User units only (`~/.config/systemd/user`); `log_inbox.py` and `filing.py`
 are copied to `~/.local/share/tunedeck-log-inbox`. Rerun it after editing
-either. State (reports seen, signatures filed) lives in
+either. State (reports already spooled) lives in
 `~/.local/state/tunedeck-log-inbox/state.json`; errors go to
 `journalctl --user -u tunedeck-errors`.
 
