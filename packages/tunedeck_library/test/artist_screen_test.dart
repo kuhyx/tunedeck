@@ -49,6 +49,7 @@ Finder showAll(String section) => find.descendant(
 );
 
 void main() {
+  _channelFallbackTests();
   testWidgets('header and every shelf, collabs header despite no preview', (
     tester,
   ) async {
@@ -165,3 +166,23 @@ void main() {
 
 List<String> searchesOf(FlakyBackend b, String method) =>
     b.calls.where((c) => c.startsWith('$method:')).toList();
+
+void _channelFallbackTests() {
+  // UCjdOnSjVvi7OA-rrMWOXRFA (2026-11-12): a plain YouTube channel has no
+  // YouTube Music artist page; its channel page is shown instead.
+  testWidgets('a channel with no artist page opens as a channel', (
+    tester,
+  ) async {
+    const id = FakeBackend.channelId;
+    final b = FlakyBackend()
+      ..failures['artist:$id'] = const BackendException(
+        ErrorCode.notFound,
+        'no artist $id',
+      );
+    await pumpArtist(tester, b, artistId: id);
+    await tester.pumpAndSettle();
+    expect(find.byType(ChannelScreen), findsOneWidget);
+    expect(find.byType(BackendErrorView), findsNothing);
+    expect(b.calls, contains('channel:$id/videos/0'));
+  });
+}

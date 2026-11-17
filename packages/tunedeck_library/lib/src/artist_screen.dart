@@ -7,6 +7,7 @@ import 'package:tunedeck_backend/tunedeck_backend.dart';
 import 'package:tunedeck_library/src/artist_section_screen.dart';
 import 'package:tunedeck_library/src/async_loader.dart';
 import 'package:tunedeck_library/src/callbacks.dart';
+import 'package:tunedeck_library/src/channel_screen.dart';
 import 'package:tunedeck_library/src/listing_view.dart';
 
 const double _avatarRadius = 48;
@@ -41,22 +42,48 @@ class ArtistScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(name ?? 'Artist')),
-    body: AsyncLoader<ArtistPage>(
-      load: () => backend.artist(artistId),
+    body: AsyncLoader<ArtistPage?>(
+      load: () => _load(context),
       onLogin: onLogin,
       // Collabs always comes back (empty, `more`): never "empty" as a page.
       isEmpty: (_) => false,
       emptyLabel: '',
-      builder: (context, page, _, _) => ListView(
-        children: [
-          _ArtistHeader(page),
-          for (final s in page.sections)
-            if (s.more || s.items.isNotEmpty || s.collections.isNotEmpty)
-              ..._section(context, s),
-        ],
-      ),
+      builder: (context, page, _, _) => page == null
+          ? const SizedBox.shrink() // the channel page replaces this one
+          : ListView(
+              children: [
+                _ArtistHeader(page),
+                for (final s in page.sections)
+                  if (s.more || s.items.isNotEmpty || s.collections.isNotEmpty)
+                    ..._section(context, s),
+              ],
+            ),
     ),
   );
+
+  /// The artist page; null once a plain YouTube channel (a UC id with no
+  /// YouTube Music artist page) has been opened as a [ChannelScreen] in
+  /// this route's place.
+  Future<ArtistPage?> _load(BuildContext context) async {
+    try {
+      return await backend.artist(artistId);
+    } on BackendException catch (e) {
+      final channel = e.code == ErrorCode.notFound && artistId.startsWith('UC');
+      if (!channel || !context.mounted) rethrow;
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute<void>(
+          builder: (_) => ChannelScreen(
+            backend: backend,
+            channelId: artistId,
+            title: name,
+            onPlayTracks: onPlayTracks,
+            onLogin: onLogin,
+          ),
+        ),
+      );
+      return null;
+    }
+  }
 
   List<Widget> _section(BuildContext context, ArtistSection s) {
     final rows = ListingRows(
