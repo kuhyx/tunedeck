@@ -14,12 +14,12 @@ dependencies:
   design_system:
     git:
       url: https://github.com/kuhyx/utils
-      ref: design_system-v0.4.0
+      ref: design_system-v0.4.1
       path: design_system
   flutter:
     sdk: flutter
   just_audio: 0.10.6
-  material_ui: 1.11.0
+  material_ui: 1.11.1
   tunedeck_backend:
     path: ../tunedeck_backend
 

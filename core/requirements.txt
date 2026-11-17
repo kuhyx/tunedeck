@@ -10,4 +10,4 @@ mutagen==1.48.1
 requests==2.34.2
 urllib3==2.8.0
 websockets==17.4
-ytmusicapi==1.12.3
+ytmusicapi==1.12.4
