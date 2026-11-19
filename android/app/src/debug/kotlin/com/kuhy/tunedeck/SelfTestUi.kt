@@ -5,6 +5,7 @@ import android.os.Handler
 import android.os.Looper
 import com.ryanheise.audioservice.AudioServicePlugin
 import io.flutter.plugin.common.MethodChannel
+import org.json.JSONArray
 import org.json.JSONObject
 
 /**
@@ -17,7 +18,7 @@ object SelfTestUi {
     fun invoke(context: Context, method: String, paramsJson: String, done: (String) -> Unit) {
         val params = JSONObject(paramsJson)
         val args = HashMap<String, Any?>()
-        params.keys().forEach { args[it] = params.get(it) }
+        params.keys().forEach { args[it] = plain(params.get(it)) }
         Handler(Looper.getMainLooper()).post {
             val engine = AudioServicePlugin.getFlutterEngine(context)
             MethodChannel(engine.dartExecutor.binaryMessenger, "tunedeck/selftest")
@@ -31,5 +32,12 @@ object SelfTestUi {
                         done(JSONObject().put("error", "selftest channel not attached").toString())
                 })
         }
+    }
+
+    /** JSON arrays as lists: the method channel codec has no JSONArray. */
+    private fun plain(value: Any?): Any? = when (value) {
+        is JSONArray -> List(value.length()) { plain(value.get(it)) }
+        JSONObject.NULL -> null
+        else -> value
     }
 }

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
@@ -49,15 +50,21 @@ class SelfTestChannel {
   /// Automatic SponsorBlock skips seen since [attach].
   int skips = 0;
 
+  /// The player errors shown since [attach] (`state.errors`), oldest first.
+  final List<String> errors = [];
+
   /// Starts answering commands.
   void attach() {
     player.sponsor.skips.listen((_) => skips++);
+    player.errors.listen((e) => errors.add('${e.error}'));
     channel.setMethodCallHandler(handle);
   }
 
   /// One command: `play_youtube {video_id | video_ids, track_json?}`,
   /// `next`, `shown {video_id}` (a row came into view: prefetch),
-  /// `play_episode {feed_url}`, `open_login`, `close_route`, `pause`,
+  /// `play_episode {feed_url}`, `open_login`, `open_artist {artist_id}`,
+  /// `open_channel {channel_id}` (a page by id, no typing), `close_route`,
+  /// `pause`,
   /// `seek {position_ms}`, `state`; queue edits `start_radio {video_id}`
   /// (the UI's radio helper), `play_next {video_id}`, `enqueue {video_id}`,
   /// `move {from, to}`, `remove {position}` (play-order positions).
@@ -98,6 +105,24 @@ class SelfTestChannel {
               ),
             ),
           );
+        case 'open_artist':
+          unawaited(
+            openArtist(
+              navigatorKey.currentContext!,
+              backend: backend,
+              artistId: args['artist_id']! as String,
+              onPlayTracks: _playTracks,
+            ),
+          );
+        case 'open_channel':
+          unawaited(
+            openChannel(
+              navigatorKey.currentContext!,
+              backend: backend,
+              channelId: args['channel_id']! as String,
+              onPlayTracks: _playTracks,
+            ),
+          );
         case 'close_route':
           await navigatorKey.currentState!.maybePop();
         case 'pause':
@@ -125,6 +150,10 @@ class SelfTestChannel {
     }
     return jsonEncode(state());
   }
+
+  void _playTracks(List<Track> queue, int index) => unawaited(
+    player.playItems([for (final t in queue) YoutubeItem(t)], start: index),
+  );
 
   static Track _track(Map<Object?, Object?> args) {
     final id = args['video_id']! as String;
@@ -159,6 +188,7 @@ class SelfTestChannel {
           },
       ],
       'skips': skips,
+      'errors': errors,
     };
   }
 }
