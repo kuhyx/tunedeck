@@ -46,6 +46,11 @@ void main() {
     await init(tester);
     await send(tester, 'open_artist', {'artist_id': FakeBackend.artistId});
     expect(find.byType(ArtistScreen), findsOneWidget);
+    tester
+        .widget<ArtistScreen>(find.byType(ArtistScreen))
+        .onPlayTracks([const Track(videoId: 'a', title: 'a')], 0);
+    await tester.pumpAndSettle();
+    expect((await send(tester, 'state'))['video_id'], 'a');
     await send(tester, 'close_route');
     await send(tester, 'open_channel', {'channel_id': FakeBackend.channelId});
     expect(find.byType(ChannelScreen), findsOneWidget);
