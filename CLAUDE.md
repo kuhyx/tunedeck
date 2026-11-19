@@ -36,6 +36,7 @@ newest yt-dlp `master` build. Remote: `github.com/kuhyx/tunedeck` (private).
   `scripts/check_latency.sh cold|prefetched|download|local <ids>` drives plays
 - kotlin-check: `scripts/check_export_dir.sh` (JVM test of the slot-safe export dir)
 - web-check: `flutter build web && scripts/check_web_desktop.sh` (Xvfb only)
-- deploy: `scripts/deploy.sh`
-  (release build + install -r on the Pixel, then the health check; `--stage <name>`
+- deploy: `git -C ~/src/tunedeck pull --ff-only && ~/src/tunedeck/scripts/deploy.sh`
+  (builds from the main checkout: phone_deploy refuses production installs from a worktree, exit 49;
+  release build + install -r on the Pixel, then the health check; `--stage <name>`
   runs one stage; offline guard tests: `scripts/check_deploy.sh`)
