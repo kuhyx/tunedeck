@@ -4,5 +4,5 @@ hypothesis==6.170.15
 mypy==2.4.1
 pytest==9.2.0
 pytest-cov==7.1.0
-ruff==0.17.5
+ruff==0.17.6
 types-requests==2.33.0.20261030
