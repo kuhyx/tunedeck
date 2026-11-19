@@ -4,8 +4,10 @@
 # Sourced, never run. Callers set `set -euo pipefail` themselves.
 
 readonly SERIAL="${ANDROID_SERIAL:-emulator-5584}"
-readonly PKG="com.kuhy.tunedeck"
-readonly RECEIVER="$PKG/.SelfTestReceiver"
+# TUNEDECK_PKG: a slot build (com.kuhy.slotN) of the debug APK; its classes
+# keep the com.kuhy.tunedeck namespace, hence the full receiver class name.
+readonly PKG="${TUNEDECK_PKG:-com.kuhy.tunedeck}"
+readonly RECEIVER="$PKG/com.kuhy.tunedeck.SelfTestReceiver"
 readonly POLL_S="${POLL_S:-50}"
 
 adb_() { adb -s "$SERIAL" "$@"; }
