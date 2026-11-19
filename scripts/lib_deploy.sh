@@ -102,15 +102,46 @@ up_to_date() {
 
 # install -r and the health launch both kill a running tunedeck: never while
 # it plays (kuhy's workout music). Exit 52; rerun when playback stops.
-refuse_if_playing() {
+# 0 when tunedeck's media session is PLAYING.
+is_playing() {
     local dump
     dump="$(adbs shell dumpsys media_session)" || die 52 "media_session unreadable (exit 52)"
-    if awk -v pkg="package=$PKG" '
+    awk -v pkg="package=$PKG" '
         /package=/ { cur = index($0, pkg) > 0 }
         cur && /state=PlaybackState \{state=(3|PLAYING)/ { found = 1 }
-        END { exit !found }' <<<"$dump"; then
+        END { exit !found }' <<<"$dump"
+}
+
+refuse_if_playing() {
+    if is_playing; then
         die 52 "tunedeck is playing; not interrupting it (exit 52, rerun later)"
     fi
+}
+
+# The health check. While tunedeck plays (only reachable when nothing was
+# installed: install refuses first) it runs passively: the playing app is the
+# launch proof, so no force-stop, relaunch or Library tap, just package,
+# version, the same pid for ALIVE_SECS and no crash or ANR in that window.
+run_health() {
+    if is_playing; then
+        log "health (passive: tunedeck is playing, not relaunching it)"
+        health_package
+        health_version
+        HEALTH_SINCE="$(phone_time)"
+        HEALTH_PID="$(app_pid)"
+        HEALTH_T0=$SECONDS
+        [[ -n $HEALTH_PID ]] || health_fail 3/launch "playing but no $PKG process"
+        health_alive_end
+        log "health ok (passive, Library not re-checked)"
+        return 0
+    fi
+    log "health"
+    health_package
+    health_version
+    health_launch
+    health_library
+    health_alive_end
+    log "health ok"
 }
 
 shrink_check() {

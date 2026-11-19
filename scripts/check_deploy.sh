@@ -169,6 +169,41 @@ check_resource_shrinking_off() {
     else fail "C9 release build still shrinks resources"; fi
 }
 
+# The skip path ("phone already runs these build inputs") while kuhy plays
+# music: health must pass passively (package, version, same pid, no crash or
+# ANR) and never force-stop or relaunch the app (exit 52 blocked every deploy
+# of a scripts-only commit while tunedeck played, 2026-11-19).
+check_health_while_playing() {
+    local got=0 out
+    local vd="$TMP/vd_play.sh"
+    rm -f "$TMP/stopped" "$TMP/vd_used"
+    printf '#!/bin/bash\ntouch %s/vd_used\n' "$TMP" >"$vd" && chmod +x "$vd"
+    printf 'h X 42\n' >"$TMP/stamp"
+    printf '    package=com.kuhy.tunedeck\n    state=PlaybackState {state=PLAYING(3), position=9}\n' \
+        >"$TMP/media_play.txt"
+    # shellcheck disable=SC2016  # expands in the inner bash
+    out="$(env ROOT="$ROOT" ADB_SERIAL=X PHONE_VD="$vd" TMP="$TMP" DEPLOY_STAMP="$TMP/stamp" bash -c '
+        set -euo pipefail
+        source "$1"; WORK="$TMP"
+        adbs() {
+            case "$*" in
+                "shell dumpsys media_session") cat "$TMP/media_play.txt" ;;
+                "shell pm list packages"*) echo "package:$PKG" ;;
+                "shell dumpsys package"*) echo "versionCode=42 minSdk=24" ;;
+                "shell pidof"*) echo 4242 ;;
+                "shell am force-stop"*) touch "$TMP/stopped" ;;
+                logcat*) : ;;
+                *) echo "01-01 00:00:00.000" ;;
+            esac
+        }
+        run_health' _ "$ROOT/scripts/lib_deploy.sh" 2>&1)" || got=$?
+    if [[ $got == 0 && $out == *"health ok"* && ! -e $TMP/stopped && ! -e $TMP/vd_used ]]; then
+        pass "health while playing passes without stopping the app"
+    else
+        fail "health while playing: exit $got, stopped=$([[ -e $TMP/stopped ]] && echo y || echo n), vd=$([[ -e $TMP/vd_used ]] && echo y || echo n): $(tail -n 2 <<<"$out")"
+    fi
+}
+
 check_absent_phone
 check_resource_shrinking_off
 check_no_silent_exit
@@ -176,6 +211,7 @@ check_health_launch_not_running
 check_library_classifier
 check_no_per_commit_resources
 check_playing_guard
+check_health_while_playing
 check_skip_key
 check_shrunk_apk
 check_emulator_refused

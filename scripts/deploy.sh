@@ -15,7 +15,8 @@
 # A full run skips prep..install when the phone already runs these clean build
 # inputs (stamp in ~/.local/state/tunedeck: hash of lib, android, core,
 # packages, assets, pubspec), and always runs health. Never installs
-# or relaunches while tunedeck is playing (exit 52).
+# or relaunches while tunedeck is playing (exit 52); health then runs
+# passively (no relaunch, no Library tap).
 #
 # Env: ANDROID_SERIAL (default 23181JEGR08034; emulators refused),
 #      AAPT2, DEPLOY_APK (shrink-check input), DEPLOY_STAMP.
@@ -84,14 +85,7 @@ install_stage() {
 
 health_stage() {
     require_device
-    refuse_if_playing
-    log "health"
-    health_package
-    health_version
-    health_launch
-    health_library
-    health_alive_end
-    log "health ok"
+    run_health
 }
 
 run_stage() {
