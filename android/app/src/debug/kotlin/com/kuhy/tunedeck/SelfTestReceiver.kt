@@ -37,10 +37,10 @@ class SelfTestReceiver : BroadcastReceiver() {
             }
             return
         }
-        if (method == FAULT_TITLE_LOOKUP) {
+        if (method.startsWith(FAULT_PREFIX)) {
             CoreHost.executor.execute {
                 try {
-                    write(app, out, faultTitleLookup(app, JSONObject(params)))
+                    write(app, out, fault(app, method, params))
                 } finally {
                     pending.finish()
                 }
@@ -64,14 +64,11 @@ class SelfTestReceiver : BroadcastReceiver() {
         }
     }
 
-    /** `fault_title_lookup {on, tag}`: debug tunedeck_selftest.py, after the host is up. */
-    private fun faultTitleLookup(app: Context, params: JSONObject): String = try {
+    /** `fault_* {params}`: debug tunedeck_selftest.py `dispatch`, after the host is up. */
+    private fun fault(app: Context, method: String, params: String): String = try {
         CoreHost.module(app)
-        val state = Python.getInstance().getModule("tunedeck_selftest").callAttr(
-            "title_lookup_fault",
-            params.optBoolean("on"),
-            params.optString("tag"),
-        ).toString()
+        val state = Python.getInstance().getModule("tunedeck_selftest")
+            .callAttr("dispatch", method, params).toString()
         JSONObject().put("result", JSONObject(state)).toString()
     } catch (e: Throwable) {
         val error = JSONObject().put("code", "internal").put("message", e.toString())
@@ -106,6 +103,6 @@ class SelfTestReceiver : BroadcastReceiver() {
     }
 
     private companion object {
-        const val FAULT_TITLE_LOOKUP = "fault_title_lookup"
+        const val FAULT_PREFIX = "fault_"
     }
 }
