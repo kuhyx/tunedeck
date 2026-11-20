@@ -19,7 +19,7 @@ jobs:
           # A drift here is the whole failure mode the mirror exists to
           # prevent: green locally, red in CI, with no local diff to explain
           # it.
-          flutter-version: 3.50.0
+          flutter-version: 3.50.1
           channel: stable
       # Chaquopy's buildPython must match the app's Python (3.15) exactly.
       - uses: actions/setup-python@v5
@@ -89,7 +89,7 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: 3.50.0
+          flutter-version: 3.50.1
           channel: stable
           cache: true
 
