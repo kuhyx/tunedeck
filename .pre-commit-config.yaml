@@ -71,7 +71,7 @@ repos:
         pass_filenames: false
 
       # Every dependency on its ecosystem's newest STABLE release. Without
-      # --strict locally (offline degrades to the cached answer); CI is strict.
+      # --strict here (offline degrades to the cached answer); local-only, no CI job.
       - id: dependency-freshness
         name: dependencies on newest stable
         entry: scripts/check_dependency_freshness.sh
