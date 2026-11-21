@@ -25,6 +25,12 @@ dependencies:
     sdk: flutter
   # Web build: HttpTransport -> the desktop wrapper's POST /api/call.
   http: 1.6.0
+  # kuhy's logo credit, shown at the end of Settings.
+  kuhy_credit:
+    git:
+      url: https://github.com/kuhyx/utils
+      ref: kuhy-credit-v0.3.0
+      path: kuhy_credit/flutter
   material_ui: 1.11.1
   tunedeck_backend:
     path: packages/tunedeck_backend

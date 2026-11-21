@@ -1,4 +1,5 @@
 import 'package:design_system/design_system.dart';
+import 'package:kuhy_credit/kuhy_credit.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tunedeck/app/ai_dub_notices.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
@@ -117,6 +118,14 @@ List<AppTab> buildTabs(TabDeps d, {required bool youtubeAvailable}) {
             child: Align(
               alignment: Alignment.centerLeft,
               child: CopyDiagnosticsButton(where: 'settings'),
+            ),
+          ),
+          // kuhy's credit closes the list; its panel opens above the logo.
+          Padding(
+            padding: EdgeInsets.all(AppSpacing.sm),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: KuhyCredit(alignStart: true),
             ),
           ),
         ],

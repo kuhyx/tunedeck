@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kuhy_credit/kuhy_credit.dart';
 import 'package:tunedeck/app/app.dart';
 import 'package:tunedeck/app/shell.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
@@ -140,6 +141,17 @@ void main() {
       find.byIcon(Icons.bug_report_outlined, skipOffstage: false),
       findsOneWidget,
     );
+  });
+
+  testWidgets('Settings: ends on the kuhy credit', (tester) async {
+    await pumpShell(tester);
+    final tiles = tester
+        .widget<SettingsScreen>(
+          find.byType(SettingsScreen, skipOffstage: false),
+        )
+        .extraTiles;
+    expect(tiles.last, isA<Padding>());
+    expect(find.byType(KuhyCredit, skipOffstage: false), findsOneWidget);
   });
 
   testWidgets('desktop host: podcasts, downloads, settings only', (
