@@ -24,7 +24,8 @@ from tunedeck_core.rwlock import SharedExclusiveLock
 from tunedeck_core.settings import SettingsStore
 from tunedeck_core.sponsorblock import SponsorBlock
 from tunedeck_core.ttlcache import TtlCache
-from tunedeck_core.ytdlp_runtime import YtdlpConfig, YtdlpRuntime, load_ytdlp
+from tunedeck_core.ytdlp_loader import load_ytdlp
+from tunedeck_core.ytdlp_runtime import YtdlpConfig, YtdlpRuntime
 from tunedeck_core.ytm_auth import make_ytmusic
 
 HttpGet = Callable[[str, Mapping[str, str] | None], bytes]

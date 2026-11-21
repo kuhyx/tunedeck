@@ -10,6 +10,7 @@ from typing import Any
 import pytest
 
 from tests.conftest import COOKIE, FakeYDL, FakeYtdlpError, YdlState, make_fake_module
+from tunedeck_core import ytdlp_loader as ld
 from tunedeck_core import ytdlp_runtime as rt
 from tunedeck_core.errors import ExtractFailed
 
@@ -37,11 +38,11 @@ def clean_modules() -> Any:
 @pytest.mark.usefixtures("clean_modules")
 def test_load_zipapp_and_reload_newer(tmp_path: Path) -> None:
     first = _zipapp(tmp_path / "a.zip", "2026.01.01")
-    module = rt.load_ytdlp(str(first))
-    assert rt.module_version(module) == "2026.01.01"
+    module = ld.load_ytdlp(str(first))
+    assert ld.module_version(module) == "2026.01.01"
     second = _zipapp(tmp_path / "b.zip", "2026.02.02")
-    module = rt.load_ytdlp(str(second))
-    assert rt.module_version(module) == "2026.02.02"
+    module = ld.load_ytdlp(str(second))
+    assert ld.module_version(module) == "2026.02.02"
     assert str(first) not in sys.path
 
 
@@ -49,27 +50,27 @@ def test_load_zipapp_and_reload_newer(tmp_path: Path) -> None:
 def test_reload_after_overwriting_same_path(tmp_path: Path) -> None:
     # ytdlp_update replaces the zipapp in place; zipimport caches its listing.
     path = _zipapp(tmp_path / "yt-dlp", "2026.01.01")
-    assert rt.module_version(rt.load_ytdlp(str(path))) == "2026.01.01"
+    assert ld.module_version(ld.load_ytdlp(str(path))) == "2026.01.01"
     with zipfile.ZipFile(path, "w") as zf:
         zf.writestr("aaa_padding/README", "x" * 5000)
     with zipfile.ZipFile(path, "a") as zf:
         zf.writestr("yt_dlp/__init__.py", FAKE_INIT + "# newer\n" * 50)
         zf.writestr("yt_dlp/utils.py", "class YoutubeDLError(Exception):\n    pass\n")
         zf.writestr("yt_dlp/version.py", "__version__ = '2026.10.16.123456'\n")
-    assert rt.module_version(rt.load_ytdlp(str(path))) == "2026.10.16.123456"
+    assert ld.module_version(ld.load_ytdlp(str(path))) == "2026.10.16.123456"
 
 
 @pytest.mark.usefixtures("clean_modules")
 def test_load_missing_zipapp_fails(tmp_path: Path) -> None:
     with pytest.raises(ExtractFailed, match="not installed"):
-        rt.load_ytdlp(str(tmp_path / "nope.zip"))
+        ld.load_ytdlp(str(tmp_path / "nope.zip"))
 
 
 @pytest.mark.usefixtures("clean_modules")
 def test_load_installed_package_missing(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(sys, "path", [])
     with pytest.raises(ExtractFailed, match="cannot import"):
-        rt.load_ytdlp(None)
+        ld.load_ytdlp(None)
 
 
 def test_build_options_full_and_minimal() -> None:

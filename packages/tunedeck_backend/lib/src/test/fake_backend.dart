@@ -8,6 +8,7 @@ library;
 import 'package:tunedeck_backend/src/backend.dart';
 import 'package:tunedeck_backend/src/local_models.dart';
 import 'package:tunedeck_backend/src/music_models.dart';
+import 'package:tunedeck_backend/src/test/fake_auth.dart';
 import 'package:tunedeck_backend/src/test/fake_browse.dart';
 import 'package:tunedeck_backend/src/test/fake_prefs.dart';
 import 'package:tunedeck_backend/src/test/fake_radio.dart';
@@ -16,7 +17,7 @@ import 'package:tunedeck_backend/src/test/fake_search.dart';
 
 /// Deterministic fake: a few tracks, one playlist, one feed, instant jobs.
 class FakeBackend
-    with FakeRss, FakePrefs, FakeBrowse, FakeSearch, FakeRadio
+    with FakeAuth, FakeRss, FakePrefs, FakeBrowse, FakeSearch, FakeRadio
     implements Backend {
   /// Creates the fake; [youtubeAvailable] false mimics the desktop host.
   new({this.youtubeAvailable = true, this.loggedIn = true});
@@ -24,7 +25,7 @@ class FakeBackend
   @override
   final bool youtubeAvailable;
 
-  /// Whether library calls succeed.
+  @override
   bool loggedIn;
 
   /// The artist every seed track credits (`artist` answers it).
@@ -74,35 +75,6 @@ class FakeBackend
     (t) => t.videoId == id,
     orElse: () => throw BackendException(ErrorCode.notFound, id),
   );
-
-  @override
-  Future<Capabilities> capabilities() async => Capabilities(
-    youtubeAvailable: youtubeAvailable,
-    ytdlpVersion: youtubeAvailable ? '2026.10.10.211620' : null,
-  );
-
-  @override
-  Future<String?> ytdlpVersion() async => (await capabilities()).ytdlpVersion;
-
-  @override
-  Future<String> ytdlpUpdate() async {
-    _needYoutube();
-    return '2026.10.10.211620';
-  }
-
-  @override
-  Future<AuthStatus> authStatus() async =>
-      AuthStatus(loggedIn: loggedIn, accountName: loggedIn ? 'Fake' : null);
-
-  @override
-  Future<AuthStatus> authSetCookies(String cookies) async {
-    _needYoutube();
-    loggedIn = cookies.contains('SAPISID');
-    return await authStatus();
-  }
-
-  @override
-  Future<void> authLogout() async => loggedIn = false;
 
   @override
   Future<List<Section>> home() async {

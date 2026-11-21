@@ -15,7 +15,7 @@ import java.io.File
  * `Music/tunedeck-slotN/`, see [exportRelativeDir]) so
  * other players and file managers see them.
  *
- * Decision (DOCS-spec.md Findings): the app keeps playing and listing its
+ * Decision (DOCS-spec-findings.md): the app keeps playing and listing its
  * app-private copy (`downloads_list` is unchanged, no storage permission,
  * works offline); the MediaStore copy is an export, and deleting the download
  * (`delete_local`) deletes it too ([delete]). Each private path remembers the

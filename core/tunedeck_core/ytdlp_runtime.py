@@ -5,10 +5,6 @@ yt-dlp is in no manifest (SPEC); the host fetches it. Tests pass a fake module.
 
 from __future__ import annotations
 
-import importlib
-import re
-import sys
-import zipimport
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -19,6 +15,7 @@ from tunedeck_core.audiotrack import Choice
 from tunedeck_core.cookies import inject_cookies
 from tunedeck_core.errors import ExtractFailed, YtdlpNetworkError
 from tunedeck_core.ytdlp_errors import classify, is_network
+from tunedeck_core.ytdlp_loader import module_version
 from tunedeck_core.ytdlp_select import TrackSelector
 
 # Flat listings select no stream; streams and downloads use TrackSelector.
@@ -26,8 +23,6 @@ LISTING_FORMAT = "bestaudio/best"
 WATCH_URL = "https://www.youtube.com/watch?v="
 HLS_MIME = "application/x-mpegURL"  # live: yt-dlp falls back to muxed HLS
 MIME_BY_EXT = {"m4a": "audio/mp4", "mp4": "audio/mp4", "webm": "audio/webm", "opus": "audio/ogg"}
-
-_loaded_zipapp: str | None = None
 
 
 @dataclass(frozen=True)
@@ -45,60 +40,6 @@ class YtdlpConfig:
     # yt-dlp logger object (debug/info/warning/error). Android keeps the
     # warnings so the host self-test can assert none said "no JS runtime".
     logger: Any = None
-
-
-def _unwrap_percent_re() -> None:
-    """Undo yt-dlp's import-time urllib3 `_PERCENT_RE` wrapper before a re-import.
-
-    Each import wraps the current value; a wrapper around a wrapper loses
-    `.sub` (its `__getattr__` calls `__getattribute__`), breaking every request.
-    """
-    url_module = sys.modules.get("urllib3.util.url")
-    if url_module is None:
-        return
-    current = getattr(url_module, "_PERCENT_RE", None)
-    while current is not None and not isinstance(current, re.Pattern):
-        current = getattr(current, "re", None)
-    if current is not None:
-        url_module._PERCENT_RE = current  # type: ignore[attr-defined]  # noqa: SLF001
-
-
-def _purge_modules() -> None:
-    for name in [m for m in sys.modules if m == "yt_dlp" or m.startswith("yt_dlp.")]:
-        del sys.modules[name]
-    _unwrap_percent_re()
-
-
-def load_ytdlp(zipapp_path: str | None) -> ModuleType:
-    """Import yt_dlp from `zipapp_path` (replacing an older one) or site-packages."""
-    global _loaded_zipapp  # noqa: PLW0603 - one process-wide import of yt_dlp
-    if zipapp_path is not None:
-        if not Path(zipapp_path).is_file():
-            msg = f"yt-dlp is not installed at {zipapp_path}; run ytdlp_update"
-            raise ExtractFailed(msg)
-        if _loaded_zipapp is not None and _loaded_zipapp in sys.path:
-            sys.path.remove(_loaded_zipapp)
-        _purge_modules()
-        # ytdlp_update overwrites the zipapp in place; zipimport would otherwise
-        # reuse the old archive's directory (stale offsets -> garbage imports).
-        sys.path_importer_cache.pop(zipapp_path, None)
-        zipimport._zip_directory_cache.pop(zipapp_path, None)  # type: ignore[attr-defined]  # noqa: SLF001
-        importlib.invalidate_caches()
-        sys.path.insert(0, zipapp_path)
-        _loaded_zipapp = zipapp_path
-    try:
-        module = importlib.import_module("yt_dlp")
-        importlib.import_module("yt_dlp.version")
-        importlib.import_module("yt_dlp.utils")
-    except ImportError as exc:
-        msg = f"cannot import yt_dlp: {exc}"
-        raise ExtractFailed(msg) from exc
-    return module
-
-
-def module_version(module: ModuleType) -> str:
-    """yt_dlp.version.__version__ (equals the master-builds release tag)."""
-    return str(module.version.__version__)
 
 
 def build_options(config: YtdlpConfig, fmt: str | TrackSelector) -> dict[str, Any]:
@@ -223,9 +164,7 @@ class YtdlpRuntime:
         # skip=authcheck: with cookies set, a tab whose webpage download
         # fails would raise "Playlists that require authentication ..."
         # instead of falling back to the API; nothing listed here is private.
-        opts["extractor_args"] = {
-            "youtubetab": {"approximate_date": [""], "skip": ["authcheck"]}
-        }
+        opts["extractor_args"] = {"youtubetab": {"approximate_date": [""], "skip": ["authcheck"]}}
         if items is not None:
             opts["playlist_items"] = items
         return self._run(url, opts, download=False)

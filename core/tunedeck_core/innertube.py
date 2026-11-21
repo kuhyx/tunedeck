@@ -17,16 +17,22 @@ import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any
-from urllib.parse import parse_qs, urlparse
 
 from tunedeck_core import audiotrack as at
 from tunedeck_core.errors import ExtractFailed, NetworkError
 from tunedeck_core.innertube_clients import DEFAULT_CLIENTS, Client, client_for
+from tunedeck_core.innertube_parse import (
+    duration,
+    is_bot_check,
+    pick_audio,
+    player_body,
+    player_headers,
+    text,
+    thumbnail,
+)
 
 PLAYER_URL = "https://www.youtube.com/youtubei/v1/player?prettyPrint=false"
 COOLDOWN_S = 300.0
-BOT_MARKERS = ("not a bot", "sign in to confirm", "unusual traffic")
-AGE_GATE = "confirm your age"
 
 HttpPost = Callable[[str, Mapping[str, Any], Mapping[str, str]], Mapping[str, Any]]
 
@@ -46,84 +52,6 @@ class OnlyAiDub(FastPathMiss):
 
 class RateLimited(ExtractFailed):
     """HTTP 429 / bot check: stop asking for a while (message starts `rate limited`)."""
-
-
-def _is_bot_check(status: Mapping[str, Any]) -> bool:
-    reason = f"{status.get('reason', '')} {status.get('messages', '')}".lower()
-    # "Sign in to confirm your age" is an age gate for one video, not a block.
-    return AGE_GATE not in reason and any(marker in reason for marker in BOT_MARKERS)
-
-
-def _quality(_index: int, fmt: Mapping[str, Any]) -> tuple[bool, int]:
-    return str(fmt["mimeType"]).startswith("audio/mp4"), int(fmt.get("bitrate") or 0)
-
-
-def _pick(formats: list[Mapping[str, Any]]) -> at.Choice | None:
-    """Audio-only streams with a plain, unthrottled URL, chosen by the track classifier."""
-    usable = []
-    for fmt in formats:
-        mime = str(fmt.get("mimeType", ""))
-        url = fmt.get("url")
-        if not mime.startswith("audio/") or not isinstance(url, str):
-            continue
-        if "n" in parse_qs(urlparse(url).query):  # throttled without JS: yt-dlp's job
-            continue
-        usable.append((fmt, at.innertube_track(fmt)))
-    return at.choose(usable, _quality)
-
-
-def _thumbnail(details: Mapping[str, Any]) -> str | None:
-    thumbs = (details.get("thumbnail") or {}).get("thumbnails") or []
-    return str(thumbs[-1]["url"]) if thumbs and thumbs[-1].get("url") else None
-
-
-def _duration(details: Mapping[str, Any]) -> int | None:
-    raw = details.get("lengthSeconds")
-    return int(raw) if raw is not None and str(raw).isdigit() else None
-
-
-def _body(client: Client, video_id: str, visitor: str | None, hl: str | None) -> dict[str, Any]:
-    """Build a `/player` request body; `hl=None` leaves the field out (YouTube picks)."""
-    return {
-        "context": {
-            "client": {
-                **client.context,
-                **({"hl": hl} if hl else {}),
-                **({"visitorData": visitor} if visitor else {}),
-            }
-        },
-        "videoId": video_id,
-        "contentCheckOk": True,
-        "racyCheckOk": True,
-        "playbackContext": {"contentPlaybackContext": {"html5Preference": "HTML5_PREF_WANTS"}},
-    }
-
-
-def _headers(client: Client, visitor: str | None) -> dict[str, str]:
-    return {
-        "Content-Type": "application/json",
-        "X-YouTube-Client-Name": str(client.client_id),
-        "X-YouTube-Client-Version": str(client.context.get("clientVersion", "")),
-        "Origin": "https://www.youtube.com",
-        "User-Agent": client.user_agent,
-        **({"X-Goog-Visitor-Id": visitor} if visitor else {}),
-    }
-
-
-def _text(node: Any) -> str:
-    """Flatten an InnerTube text node (`simpleText` or `runs`) or a plain string."""
-    if isinstance(node, str):
-        return node
-    if not isinstance(node, Mapping):
-        return ""
-    if isinstance(node.get("simpleText"), str):
-        return str(node["simpleText"])
-    runs = node.get("runs")
-    return (
-        "".join(str(r.get("text", "")) for r in runs if isinstance(r, Mapping))
-        if isinstance(runs, list)
-        else ""
-    )
 
 
 @dataclass(frozen=True)
@@ -196,19 +124,16 @@ class Innertube:
         client = client_for(self._clients[0])
         visitor = self._visitor
         try:
-            data = self._post(
-                PLAYER_URL, _body(client, video_id, visitor, hl=None), _headers(client, visitor)
-            )
+            body = player_body(client, video_id, visitor, hl=None)
+            data = self._post(PLAYER_URL, body, player_headers(client, visitor))
         except NetworkError as exc:
             msg = f"innertube {client.name} no hl: {exc}"
             raise FastPathMiss(msg) from exc
         details = data.get("videoDetails") or {}
         micro = (data.get("microformat") or {}).get("playerMicroformatRenderer") or {}
-        author = (
-            _text(details.get("author")).strip() or _text(micro.get("ownerChannelName")).strip()
-        )
+        author = text(details.get("author")).strip() or text(micro.get("ownerChannelName")).strip()
         found = Titles(
-            _text(details.get("title")).strip(), _text(micro.get("title")).strip(), author or None
+            text(details.get("title")).strip(), text(micro.get("title")).strip(), author or None
         )
         if not found.best:
             status = (data.get("playabilityStatus") or {}).get("status")
@@ -225,7 +150,7 @@ class Innertube:
     def _attempt(self, client: Client, video_id: str) -> dict[str, Any]:
         had_visitor = self._visitor is not None
         data = self._request(client, video_id)
-        if not had_visitor and self._visitor and _is_bot_check(data.get("playabilityStatus") or {}):
+        if not had_visitor and self._visitor and is_bot_check(data.get("playabilityStatus") or {}):
             # A request with no visitor id is bot-checked, but its answer
             # hands us one: ask again as that visitor (what a browser does).
             data = self._request(client, video_id)
@@ -233,8 +158,8 @@ class Innertube:
 
     def _request(self, client: Client, video_id: str) -> Mapping[str, Any]:
         visitor = self._visitor
-        body = _body(client, video_id, visitor, hl="en")
-        headers = _headers(client, visitor)
+        body = player_body(client, video_id, visitor, hl="en")
+        headers = player_headers(client, visitor)
         try:
             data = self._post(PLAYER_URL, body, headers)
         except NetworkError as exc:
@@ -249,7 +174,7 @@ class Innertube:
 
     def _parse(self, client: Client, video_id: str, data: Mapping[str, Any]) -> dict[str, Any]:
         status = data.get("playabilityStatus") or {}
-        if _is_bot_check(status):
+        if is_bot_check(status):
             raise self._cool_down("bot check")  # noqa: TRY003, EM101
         if status.get("status") != "OK":
             msg = f"innertube {client.name}: {status.get('status')} {status.get('reason', '')}"
@@ -259,8 +184,8 @@ class Innertube:
         info: dict[str, Any] = {
             "headers": {"User-Agent": client.user_agent},
             "title": str(details.get("title") or ""),
-            "duration_s": _duration(details),
-            "thumbnail": _thumbnail(details),
+            "duration_s": duration(details),
+            "thumbnail": thumbnail(details),
             "source": "innertube",
         }
         # Only a running live stream takes the HLS manifest (it has no dubs); a
@@ -277,7 +202,7 @@ class Innertube:
                 "ai_dub": False,
                 at.AUDIO_TRACK: at.no_track_event(),
             }
-        choice = _pick(streaming.get("adaptiveFormats") or [])
+        choice = pick_audio(streaming.get("adaptiveFormats") or [])
         if choice is None:
             msg = f"innertube {client.name}: no plain audio URL for {video_id}"
             raise FastPathMiss(msg)

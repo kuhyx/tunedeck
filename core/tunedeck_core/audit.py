@@ -24,7 +24,8 @@ from tunedeck_core import handlers, original_title, tagging
 from tunedeck_core import params as p
 from tunedeck_core.core import Core
 from tunedeck_core.errors import CoreError, ExtractFailed
-from tunedeck_core.innertube import BOT_MARKERS, FastPathMiss, RateLimited
+from tunedeck_core.innertube import FastPathMiss, RateLimited
+from tunedeck_core.innertube_parse import BOT_MARKERS
 
 JsonDict = dict[str, Any]
 COUNTS = ("checked", "redownloaded", "retagged", "flagged")

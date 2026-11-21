@@ -13,7 +13,7 @@ import pytest
 import requests
 import urllib3.util.url
 
-from tunedeck_core import ytdlp_runtime as rt
+from tunedeck_core import ytdlp_loader as ld
 
 # Verbatim shape of yt_dlp/networking/_requests.py: it wraps urllib3's global
 # regex at import time, so every re-import wraps the previous wrapper.
@@ -56,7 +56,7 @@ def restore_urllib3() -> Iterator[None]:
 def test_reload_keeps_a_single_override(tmp_path: Path) -> None:
     path = _zipapp(tmp_path / "yt-dlp")
     for _ in range(3):
-        rt.load_ytdlp(str(path))
+        ld.load_ytdlp(str(path))
     current: Any = urllib3.util.url._PERCENT_RE
     assert isinstance(current.re, re.Pattern)
     # The call ytmusicapi/requests make on every request (urllib3 _idna_encode).
@@ -68,7 +68,7 @@ def test_reload_keeps_a_single_override(tmp_path: Path) -> None:
 def test_unwrap_leaves_unknown_objects_and_missing_urllib3(monkeypatch: pytest.MonkeyPatch) -> None:
     opaque = object()
     urllib3.util.url._PERCENT_RE = opaque  # type: ignore[assignment]
-    rt._unwrap_percent_re()
+    ld._unwrap_percent_re()
     assert urllib3.util.url._PERCENT_RE is opaque
     monkeypatch.delitem(sys.modules, "urllib3.util.url")
-    rt._unwrap_percent_re()
+    ld._unwrap_percent_re()
