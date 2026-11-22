@@ -101,6 +101,7 @@ class SectionErrorTile extends StatelessWidget {
                 compact: true,
               ),
               IconButton(
+                tooltip: 'Retry',
                 onPressed: onRetry,
                 icon: const Icon(Icons.refresh, semanticLabel: 'Retry'),
               ),

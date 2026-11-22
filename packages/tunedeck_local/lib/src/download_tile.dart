@@ -69,6 +69,7 @@ Future<void> showDownloadDetails(
         ]),
       ),
       trailing: IconButton(
+        tooltip: 'Delete',
         icon: const Icon(Icons.delete_outline, semanticLabel: 'Delete'),
         onPressed: () {
           Navigator.of(sheet).pop();

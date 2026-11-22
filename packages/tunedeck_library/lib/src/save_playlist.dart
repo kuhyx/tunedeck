@@ -53,10 +53,12 @@ Future<void> _needLogin(BuildContext context, VoidCallback? onLogin) async {
       icon: const Icon(Icons.no_accounts, semanticLabel: message),
       actions: [
         IconButton(
+          tooltip: 'Cancel',
           onPressed: () => Navigator.of(dialog).pop(false),
           icon: const Icon(Icons.close, semanticLabel: 'Cancel'),
         ),
         IconButton.filled(
+          tooltip: 'Login',
           onPressed: () => Navigator.of(dialog).pop(true),
           icon: const Icon(Icons.login, semanticLabel: 'Log in'),
         ),

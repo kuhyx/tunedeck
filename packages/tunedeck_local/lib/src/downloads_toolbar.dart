@@ -67,6 +67,7 @@ class DownloadsToolbar extends StatelessWidget {
                   suffixIcon: controller.text.isEmpty
                       ? null
                       : IconButton(
+                          tooltip: 'Clear',
                           icon: const Icon(
                             Icons.clear,
                             semanticLabel: 'Clear search',
@@ -80,6 +81,8 @@ class DownloadsToolbar extends StatelessWidget {
               ),
             ),
             PopupMenuButton<DownloadSort>(
+              // One word; Material's default would be "Show menu".
+              tooltip: 'Sort',
               icon: const Icon(Icons.sort, semanticLabel: 'Sort'),
               onSelected: (s) => onChanged(view.copyWith(sort: s)),
               itemBuilder: (_) => [
@@ -92,6 +95,7 @@ class DownloadsToolbar extends StatelessWidget {
               ],
             ),
             IconButton(
+              tooltip: view.desc ? 'Descending' : 'Ascending',
               icon: Icon(
                 view.desc ? Icons.arrow_downward : Icons.arrow_upward,
                 semanticLabel: view.desc ? 'Descending' : 'Ascending',

@@ -118,10 +118,12 @@ class _AddFeedSheetState extends State<AddFeedSheet> {
               segments: const [
                 ButtonSegment(
                   value: _Mode.url,
+                  tooltip: 'RSS',
                   icon: Icon(Icons.rss_feed, semanticLabel: 'RSS URL'),
                 ),
                 ButtonSegment(
                   value: _Mode.search,
+                  tooltip: 'Search',
                   icon: Icon(Icons.search, semanticLabel: 'Search'),
                 ),
               ],
@@ -146,6 +148,7 @@ class _AddFeedSheetState extends State<AddFeedSheet> {
                 suffixIcon: isUrl
                     ? null
                     : IconButton(
+                        tooltip: 'Search',
                         icon: const Icon(
                           Icons.search,
                           semanticLabel: 'Search podcasts',
@@ -157,9 +160,12 @@ class _AddFeedSheetState extends State<AddFeedSheet> {
             const SizedBox(height: AppSpacing.md),
             if (_busy) const LinearProgressIndicator(),
             if (isUrl)
-              FilledButton(
-                onPressed: _busy ? null : _subscribeUrl,
-                child: const Icon(Icons.check, semanticLabel: 'Subscribe'),
+              Tooltip(
+                message: 'Subscribe',
+                child: FilledButton(
+                  onPressed: _busy ? null : _subscribeUrl,
+                  child: const Icon(Icons.check, semanticLabel: 'Subscribe'),
+                ),
               ),
             if (!isUrl && results != null && results.isEmpty)
               Padding(

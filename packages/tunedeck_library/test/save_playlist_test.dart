@@ -82,6 +82,8 @@ void main() {
       find.bySemanticsLabel('Log in to YouTube Music first'),
       findsOneWidget,
     );
+    expect(find.byTooltip('Cancel'), findsOneWidget);
+    expect(find.byTooltip('Login'), findsOneWidget);
     await tester.tap(find.bySemanticsLabel('Log in'));
     await tester.pumpAndSettle();
     expect(logins, 1);

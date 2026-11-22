@@ -43,7 +43,8 @@ class _SponsorSkipSnackbarsState extends State<SponsorSkipSnackbars> {
           // must go away on its own.
           persist: false,
           // textgate: fast-forward icon in the category's SponsorBlock
-          // colour, and an undo icon button; the words are spoken-only.
+          // colour, and an undo icon button (one-word tooltip); the
+          // sentence is spoken-only.
           content: Row(
             children: [
               Icon(
@@ -55,6 +56,7 @@ class _SponsorSkipSnackbarsState extends State<SponsorSkipSnackbars> {
               const Spacer(),
               IconButton(
                 key: const ValueKey('sponsor-skip-undo'),
+                tooltip: 'Undo',
                 onPressed: () {
                   ScaffoldMessenger.of(context).hideCurrentSnackBar();
                   unawaited(widget.controller.sponsor.undo(e));

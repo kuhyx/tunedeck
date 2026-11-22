@@ -90,6 +90,7 @@ class SelectionBar extends StatelessWidget {
     child: Row(
       children: [
         IconButton(
+          tooltip: 'Deselect',
           icon: const Icon(Icons.close, semanticLabel: 'Exit selection'),
           onPressed: onClose,
         ),
@@ -111,14 +112,17 @@ class SelectionBar extends StatelessWidget {
         ),
         if (onDetails != null)
           IconButton(
+            tooltip: 'Details',
             icon: const Icon(Icons.info_outline, semanticLabel: 'Details'),
             onPressed: onDetails,
           ),
         IconButton(
+          tooltip: 'Select-all',
           icon: const Icon(Icons.select_all, semanticLabel: 'Select all shown'),
           onPressed: onSelectAll,
         ),
         IconButton(
+          tooltip: 'Delete',
           icon: const Icon(
             Icons.delete_outline,
             semanticLabel: 'Delete selected',

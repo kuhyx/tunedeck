@@ -160,10 +160,12 @@ class _NewPlaylistDialogState extends State<_NewPlaylistDialog> {
     ),
     actions: [
       IconButton(
+        tooltip: 'Cancel',
         onPressed: () => Navigator.of(context).pop(),
         icon: const Icon(Icons.close, semanticLabel: 'Cancel'),
       ),
       IconButton.filled(
+        tooltip: 'Create',
         onPressed: () => Navigator.of(context).pop(_controller.text),
         icon: const Icon(Icons.check, semanticLabel: 'Create'),
       ),

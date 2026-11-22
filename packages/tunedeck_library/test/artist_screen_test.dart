@@ -70,6 +70,7 @@ void main() {
       expect(find.text(title), findsOneWidget, reason: title);
     }
     expect(showAll('songs'), findsOneWidget);
+    expect(find.byTooltip('All'), findsWidgets);
     expect(showAll('collabs'), findsOneWidget);
     expect(showAll('albums'), findsNothing);
     expect(find.text('Fake album'), findsOneWidget);

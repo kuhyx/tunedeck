@@ -113,11 +113,15 @@ class _CopyForClaudeButtonState extends State<CopyForClaudeButton> {
 
   @override
   Widget build(BuildContext context) {
-    // Icon only either way (textgate); the old label is spoken only.
+    // Icon only either way (textgate): a one-word tooltip, the old label
+    // spoken only.
     final onPressed = _busy ? null : () => unawaited(_copy());
     const icon = Icon(Icons.content_copy, semanticLabel: 'Copy for Claude');
     return widget.compact
-        ? IconButton(onPressed: onPressed, icon: icon)
-        : OutlinedButton(onPressed: onPressed, child: icon);
+        ? IconButton(onPressed: onPressed, tooltip: 'Copy', icon: icon)
+        : Tooltip(
+            message: 'Copy',
+            child: OutlinedButton(onPressed: onPressed, child: icon),
+          );
   }
 }

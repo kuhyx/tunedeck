@@ -120,10 +120,12 @@ class _FeedScreenState extends State<FeedScreen> {
       mainAxisSize: MainAxisSize.min,
       children: [
         IconButton(
+          tooltip: 'Play',
           icon: const Icon(Icons.play_arrow, semanticLabel: 'Play'),
           onPressed: () => widget.onPlayEpisode(e),
         ),
         IconButton(
+          tooltip: 'Download',
           icon: const Icon(Icons.download, semanticLabel: 'Download'),
           onPressed: () => unawaited(_download(e)),
         ),
@@ -137,10 +139,12 @@ class _FeedScreenState extends State<FeedScreen> {
       title: Text(widget.feed.title),
       actions: [
         IconButton(
+          tooltip: 'Refresh',
           icon: const Icon(Icons.refresh, semanticLabel: 'Refresh feed'),
           onPressed: () => _reload(refresh: true),
         ),
         IconButton(
+          tooltip: 'Unsubscribe',
           icon: const Icon(Icons.delete_outline, semanticLabel: 'Unsubscribe'),
           onPressed: () => unawaited(_unsubscribe()),
         ),

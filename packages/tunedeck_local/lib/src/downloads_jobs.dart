@@ -27,6 +27,8 @@ class JobsChip extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return ActionChip(
       key: const ValueKey('downloads-jobs'),
+      // The painted label is the job count, so one word names the icon.
+      tooltip: 'Downloading',
       avatar: Icon(
         failed ? Icons.error_outline : Icons.downloading,
         color: failed ? scheme.error : null,
@@ -88,6 +90,7 @@ class AutoDownloadAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => IconButton(
+    tooltip: 'Auto-download',
     icon: const Icon(
       Icons.download_for_offline_outlined,
       semanticLabel: 'Auto download',

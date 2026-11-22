@@ -108,6 +108,7 @@ class _LoginScreenState extends State<LoginScreen> {
           scheme.primary,
           'Logged in as $_message',
           IconButton.filled(
+            tooltip: 'Done',
             onPressed: () => Navigator.of(context).maybePop(),
             icon: const Icon(Icons.check, semanticLabel: 'Done'),
           ),
@@ -122,10 +123,12 @@ class _LoginScreenState extends State<LoginScreen> {
             spacing: AppSpacing.sm,
             children: [
               IconButton.filled(
+                tooltip: 'Retry',
                 onPressed: _capture,
                 icon: const Icon(Icons.refresh, semanticLabel: 'Try again'),
               ),
               IconButton(
+                tooltip: 'Back',
                 onPressed: () => setState(() => _phase = _Phase.signingIn),
                 icon: const Icon(
                   Icons.arrow_back,

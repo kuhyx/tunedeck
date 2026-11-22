@@ -232,6 +232,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
         if (widget.settings case final settings?)
           AutoDownloadAction(settings: settings),
         IconButton(
+          tooltip: 'Refresh',
           icon: const Icon(Icons.refresh, semanticLabel: 'Refresh downloads'),
           onPressed: _reload,
         ),

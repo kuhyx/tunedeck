@@ -99,6 +99,7 @@ void main() {
     final h = Harness();
     await h.pump(tester);
     await h.go(tester, 'https://music.youtube.com/');
+    expect(find.byTooltip('Done'), findsOneWidget);
     await tester.tap(find.bySemanticsLabel('Done'));
     await tester.pumpAndSettle();
     // The only route cannot pop, so it stays; the button must not throw.
@@ -129,6 +130,7 @@ void main() {
       findsOneWidget,
     );
     h.cookies.value = 'SAPISID=z';
+    expect(find.byTooltip('Retry'), findsOneWidget);
     await tester.tap(find.bySemanticsLabel('Try again'));
     await tester.pump();
     await tester.pump();
@@ -156,6 +158,7 @@ void main() {
       findsOneWidget,
     );
     expect(h.loggedIn, isEmpty);
+    expect(find.byTooltip('Back'), findsOneWidget);
     await tester.tap(find.bySemanticsLabel('Back to sign-in'));
     await tester.pump();
     expect(find.bySemanticsLabel(RegExp('Login failed')), findsNothing);

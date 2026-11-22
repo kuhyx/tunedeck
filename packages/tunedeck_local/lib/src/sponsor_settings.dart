@@ -44,9 +44,12 @@ class SponsorBlockSettings extends StatelessWidget {
           // Icon-only master switch (textgate): the scissors cut sponsored
           // segments out of YouTube Music and YouTube playback.
           SwitchListTile(
-            secondary: const Icon(
-              Icons.content_cut,
-              semanticLabel: 'Skip sponsored segments, via SponsorBlock',
+            secondary: const Tooltip(
+              message: 'SponsorBlock',
+              child: Icon(
+                Icons.content_cut,
+                semanticLabel: 'Skip sponsored segments, via SponsorBlock',
+              ),
             ),
             value: s.sponsorblock,
             onChanged: (on) => unawaited(
@@ -86,9 +89,12 @@ class AutoDownloadTile extends StatelessWidget {
     listenable: settings,
     builder: (context, _) => SwitchListTile(
       // Icon-only (textgate): on means every play is also downloaded.
-      secondary: const Icon(
-        Icons.download_for_offline_outlined,
-        semanticLabel: 'Download everything I play',
+      secondary: const Tooltip(
+        message: 'Auto-download',
+        child: Icon(
+          Icons.download_for_offline_outlined,
+          semanticLabel: 'Download everything I play',
+        ),
       ),
       value: settings.value.autoDownload,
       onChanged: (on) =>

@@ -42,6 +42,7 @@ class DownloadJobTile extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 IconButton(
+                  tooltip: 'Retry',
                   icon: const Icon(
                     Icons.refresh,
                     semanticLabel: 'Retry download',
@@ -49,6 +50,7 @@ class DownloadJobTile extends StatelessWidget {
                   onPressed: () => unawaited(downloads.retry(entry)),
                 ),
                 IconButton(
+                  tooltip: 'Dismiss',
                   icon: const Icon(Icons.close, semanticLabel: 'Dismiss'),
                   onPressed: () => downloads.dismiss(entry),
                 ),

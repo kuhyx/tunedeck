@@ -188,8 +188,19 @@ class _SearchScreenState extends State<SearchScreen> {
           ),
           bottom: const TabBar(
             tabs: [
-              Tab(icon: Icon(Icons.music_note, semanticLabel: 'Music')),
-              Tab(icon: Icon(Icons.smart_display, semanticLabel: 'YouTube')),
+              // Icon-only tabs: the one-word tooltip names each source.
+              Tab(
+                icon: Tooltip(
+                  message: 'Music',
+                  child: Icon(Icons.music_note, semanticLabel: 'Music'),
+                ),
+              ),
+              Tab(
+                icon: Tooltip(
+                  message: 'YouTube',
+                  child: Icon(Icons.smart_display, semanticLabel: 'YouTube'),
+                ),
+              ),
             ],
           ),
         ),

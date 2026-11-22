@@ -34,6 +34,7 @@ class SponsorRow extends StatelessWidget {
             // textgate: the star alone, in the highlight's SponsorBlock pink.
             IconButton(
               key: const ValueKey('sponsor-jump-highlight'),
+              tooltip: 'Highlight',
               onPressed: () => unawaited(sponsor.jumpToHighlight()),
               color: segmentColor(SponsorCategory.poiHighlight),
               icon: const Icon(

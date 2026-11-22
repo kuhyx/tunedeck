@@ -41,6 +41,7 @@ Widget? pagingFooter({
                 compact: true,
               ),
               IconButton(
+                tooltip: 'Retry',
                 onPressed: onLoad,
                 icon: const Icon(Icons.refresh, semanticLabel: 'Retry'),
               ),
@@ -54,6 +55,7 @@ Widget? pagingFooter({
   if (!busy && !plain) {
     return Center(
       child: IconButton(
+        tooltip: 'More',
         onPressed: onLoad,
         icon: const Icon(Icons.expand_more, semanticLabel: 'Load more'),
       ),

@@ -42,6 +42,7 @@ class LoggedOutBanner extends StatelessWidget {
             ),
             const Spacer(),
             IconButton.filled(
+              tooltip: 'Login',
               onPressed: onLogin,
               icon: const Icon(Icons.login, semanticLabel: 'Log in'),
             ),
@@ -131,6 +132,7 @@ class BackendErrorView extends StatelessWidget {
               runSpacing: AppSpacing.sm,
               children: [
                 IconButton.outlined(
+                  tooltip: 'Retry',
                   onPressed: onRetry,
                   icon: const Icon(Icons.refresh, semanticLabel: 'Retry'),
                 ),

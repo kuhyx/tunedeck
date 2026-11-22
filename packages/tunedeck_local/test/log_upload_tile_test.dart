@@ -131,4 +131,15 @@ void main() {
     expect(find.byKey(const Key('upload-failed')), findsOneWidget);
     expect(find.text('10:00 · HTTP 401'), findsOneWidget);
   });
+
+  testWidgets('icon-only buttons carry one-word tooltips', (tester) async {
+    final d = _Fake()..config = const UploadConfig(hasPassword: true);
+    await _open(tester, d);
+    for (final w in ['Show', 'Save', 'Test', 'Forget']) {
+      expect(find.byTooltip(w), findsOneWidget, reason: w);
+    }
+    await tester.tap(find.byTooltip('Show'));
+    await tester.pump();
+    expect(find.byTooltip('Hide'), findsOneWidget);
+  });
 }

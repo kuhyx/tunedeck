@@ -48,6 +48,8 @@ void main() {
       await tester.tap(find.bySemanticsLabel('New playlist'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), '  Road trip ');
+      expect(find.byTooltip('Cancel'), findsOneWidget);
+      expect(find.byTooltip('Create'), findsOneWidget);
       await tester.tap(find.bySemanticsLabel('Create'));
       await tester.pumpAndSettle();
       expect(b.calls, contains('createPlaylist:Road trip'));

@@ -99,6 +99,7 @@ class ArtistScreen extends StatelessWidget {
         padding: SectionHeader.defaultPadding,
         action: s.more
             ? IconButton(
+                tooltip: 'All',
                 icon: const Icon(
                   Icons.chevron_right,
                   semanticLabel: 'Show all',

@@ -24,17 +24,20 @@ class PlayerControls extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
       children: [
-        // textgate: no tooltips; the old words are spoken-only labels.
+        // textgate: one-word tooltips; the longer words are spoken-only.
         IconButton(
+          tooltip: 'Shuffle',
           isSelected: c.shuffle,
           icon: const Icon(Icons.shuffle, semanticLabel: 'Shuffle'),
           onPressed: c.toggleShuffle,
         ),
         IconButton(
+          tooltip: 'Previous',
           icon: const Icon(Icons.skip_previous, semanticLabel: 'Previous'),
           onPressed: c.previous,
         ),
         IconButton.filled(
+          tooltip: c.playing ? 'Pause' : 'Play',
           iconSize: AppSpacing.xxl,
           icon: Icon(
             c.playing ? Icons.pause : Icons.play_arrow,
@@ -43,10 +46,12 @@ class PlayerControls extends StatelessWidget {
           onPressed: c.togglePlay,
         ),
         IconButton(
+          tooltip: 'Next',
           icon: const Icon(Icons.skip_next, semanticLabel: 'Next'),
           onPressed: c.next,
         ),
         IconButton(
+          tooltip: 'Repeat',
           isSelected: c.repeat != AudioServiceRepeatMode.none,
           icon: Icon(
             repeatOne ? Icons.repeat_one : Icons.repeat,
@@ -87,6 +92,7 @@ class LikeButton extends StatelessWidget {
     if (!controller.canLike) return const SizedBox.shrink();
     final liked = controller.liked;
     return IconButton(
+      tooltip: liked ? 'Unlike' : 'Like',
       isSelected: liked,
       icon: const Icon(Icons.favorite_border, semanticLabel: 'Like'),
       selectedIcon: const Icon(Icons.favorite, semanticLabel: 'Remove like'),

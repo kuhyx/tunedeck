@@ -83,6 +83,7 @@ class MiniPlayer extends StatelessWidget {
                       ),
                     ),
                     IconButton(
+                      tooltip: controller.playing ? 'Pause' : 'Play',
                       icon: Icon(
                         controller.playing ? Icons.pause : Icons.play_arrow,
                         semanticLabel: controller.playing ? 'Pause' : 'Play',
@@ -90,6 +91,7 @@ class MiniPlayer extends StatelessWidget {
                       onPressed: controller.togglePlay,
                     ),
                     IconButton(
+                      tooltip: 'Next',
                       icon: const Icon(Icons.skip_next, semanticLabel: 'Next'),
                       onPressed: controller.next,
                     ),

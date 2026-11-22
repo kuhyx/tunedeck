@@ -121,7 +121,8 @@ void main() {
         ),
       ),
     );
-    expect(find.byTooltip('Copy for Claude'), findsOneWidget);
+    expect(find.byTooltip('Copy'), findsOneWidget);
+    expect(find.bySemanticsLabel('Copy for Claude'), findsOneWidget);
     expect(find.bySemanticsLabel('Retry'), findsOneWidget);
     tester.state<_HostState>(find.byType(_Host)).rebuild();
     await tester.pump();

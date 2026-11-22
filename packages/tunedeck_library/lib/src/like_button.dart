@@ -59,7 +59,10 @@ class _LikeButtonState extends State<LikeButton> {
   Widget build(BuildContext context) => IconButton(
     tooltip: _liked ? 'Unlike' : 'Like',
     onPressed: _toggle,
-    icon: Icon(_liked ? Icons.favorite : Icons.favorite_border),
+    icon: Icon(
+      _liked ? Icons.favorite : Icons.favorite_border,
+      semanticLabel: _liked ? 'Unlike' : 'Like',
+    ),
     color: _liked ? Theme.of(context).colorScheme.primary : null,
   );
 }

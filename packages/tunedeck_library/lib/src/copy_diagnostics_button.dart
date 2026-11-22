@@ -35,7 +35,8 @@ class CopyDiagnosticsButton extends StatefulWidget {
   /// Report source; null means `Diagnostics.instance`.
   final Diagnostics? diagnostics;
 
-  /// An icon with the label as its tooltip, for a crowded row.
+  /// An icon for a crowded row: a one-word "Copy" tooltip (textgate), the
+  /// label spoken only.
   final bool compact;
 
   @override
@@ -70,9 +71,16 @@ class _CopyDiagnosticsButtonState extends State<CopyDiagnosticsButton> {
   Widget build(BuildContext context) {
     final label = widget.error == null ? 'Copy diagnostics' : 'Copy for Claude';
     final onPressed = _busy ? null : () => unawaited(_copy());
-    const icon = Icon(Icons.content_copy);
     return widget.compact
-        ? IconButton(onPressed: onPressed, tooltip: label, icon: icon)
-        : TextButton.icon(onPressed: onPressed, icon: icon, label: Text(label));
+        ? IconButton(
+            onPressed: onPressed,
+            tooltip: 'Copy',
+            icon: Icon(Icons.content_copy, semanticLabel: label),
+          )
+        : TextButton.icon(
+            onPressed: onPressed,
+            icon: const Icon(Icons.content_copy),
+            label: Text(label),
+          );
   }
 }

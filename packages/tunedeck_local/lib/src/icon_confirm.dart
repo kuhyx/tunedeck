@@ -39,11 +39,13 @@ Future<bool> confirmDestructiveIcons(
             content: content,
             actions: [
               IconButton(
+                tooltip: 'Cancel',
                 autofocus: true,
                 onPressed: () => Navigator.of(context).pop(false),
                 icon: const Icon(Icons.close, semanticLabel: 'Cancel'),
               ),
               IconButton(
+                tooltip: 'Confirm',
                 onPressed: () => Navigator.of(context).pop(true),
                 icon: Icon(Icons.check, color: error, semanticLabel: 'Confirm'),
               ),

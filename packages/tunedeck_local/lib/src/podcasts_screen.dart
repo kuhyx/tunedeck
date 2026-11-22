@@ -110,10 +110,12 @@ class _PodcastsScreenState extends State<PodcastsScreen> {
     appBar: AppBar(
       actions: [
         IconButton(
+          tooltip: 'Add',
           icon: const Icon(Icons.add, semanticLabel: 'Add podcast'),
           onPressed: () => unawaited(_add()),
         ),
         IconButton(
+          tooltip: 'Refresh',
           icon: const Icon(Icons.refresh, semanticLabel: 'Refresh all feeds'),
           onPressed: () => unawaited(_refreshAll()),
         ),

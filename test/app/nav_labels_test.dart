@@ -35,7 +35,7 @@ void main() {
   }
 
   // textgate: the bar is icons only. Labels stay for screen readers but are
-  // never painted, on any tab, and long-press shows no tooltip.
+  // never painted, on any tab; long-press shows the one-word tab name.
   testWidgets('no tab paints its label, selected or not', (tester) async {
     await pumpApp(tester);
     final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
@@ -45,7 +45,8 @@ void main() {
         .toList();
     expect(destinations, hasLength(6));
     for (final d in destinations) {
-      expect(d.tooltip, isEmpty);
+      expect(d.tooltip, d.label);
+      expect(d.tooltip, matches(RegExp(r'^[^\s.!?,;:]{1,20}$')));
       await tester.tap(find.byIcon((d.icon as Icon).icon!));
       await tester.pumpAndSettle();
       final fades = tester
@@ -65,14 +66,21 @@ void main() {
         isTrue,
         reason: '"${d.label}" is painted',
       );
-      // An empty message is Flutter's "no tooltip": long-press shows nothing.
-      final tips = tester.widgetList<Tooltip>(
-        find.descendant(
-          of: find.byType(NavigationBar),
-          matching: find.byType(Tooltip),
-        ),
-      );
-      expect(tips.every((t) => (t.message ?? '').isEmpty), isTrue);
     }
+  });
+
+  testWidgets('long-press on a tab shows its one-word name', (tester) async {
+    await pumpApp(tester);
+    final tab = find.descendant(
+      of: find.byType(NavigationBar),
+      matching: find.byIcon(Icons.settings_outlined),
+    );
+    // The hidden label is already in the tree; the tooltip adds one more.
+    final before = find.text('Settings').evaluate().length;
+    await tester.longPress(tab);
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.text('Settings'), findsNWidgets(before + 1));
+    // Let the tooltip's dismiss timer run out.
+    await tester.pump(const Duration(seconds: 2));
   });
 }

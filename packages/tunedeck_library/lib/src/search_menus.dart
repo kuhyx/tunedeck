@@ -43,8 +43,10 @@ class OptionMenu<T> extends StatelessWidget {
       key: ValueKey('option-menu-$semanticLabel'),
       padding: const EdgeInsets.only(right: AppSpacing.sm),
       child: PopupMenuButton<int>(
-        // Empty: no painted tooltip (textgate); the icon's label is spoken.
-        tooltip: '',
+        // textgate: the one-word setting name ("Sort") as the tooltip; the
+        // chip paints the current choice, never this word. Never null:
+        // Material's default would be the two-word "Show menu".
+        tooltip: semanticLabel,
         initialValue: current,
         onSelected: (i) {
           if (i != current) onChanged(options[i].$1);

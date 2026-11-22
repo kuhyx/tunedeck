@@ -150,8 +150,8 @@ class _AppShellState extends State<AppShell> {
           MiniPlayer(controller: _player, onOpen: _openNowPlaying),
           NavigationBar(
             // textgate: icons only. The label string is kept for screen
-            // readers (alwaysHide fades it to zero) and the long-press
-            // tooltip is switched off with an empty string.
+            // readers (alwaysHide fades it to zero) and doubles as the
+            // one-word long-press tooltip, which is never painted otherwise.
             labelBehavior: NavigationDestinationLabelBehavior.alwaysHide,
             selectedIndex: index,
             onDestinationSelected: (i) => setState(() => _index = i),
@@ -160,7 +160,7 @@ class _AppShellState extends State<AppShell> {
                 NavigationDestination(
                   icon: Icon(t.icon),
                   label: t.semanticLabel,
-                  tooltip: '',
+                  tooltip: t.semanticLabel,
                 ),
             ],
           ),

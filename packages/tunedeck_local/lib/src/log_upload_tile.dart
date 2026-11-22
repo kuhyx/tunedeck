@@ -177,6 +177,7 @@ class _LogUploadTileState extends State<LogUploadTile> {
                 : 'Password',
           ),
           suffixIcon: IconButton(
+            tooltip: _showPassword ? 'Hide' : 'Show',
             icon: Icon(
               _showPassword ? Icons.visibility_off : Icons.visibility,
               semanticLabel: _showPassword ? 'Hide password' : 'Show password',
@@ -189,20 +190,32 @@ class _LogUploadTileState extends State<LogUploadTile> {
       Wrap(
         spacing: AppSpacing.sm,
         children: [
-          FilledButton(
-            onPressed: _busy ? null : () => unawaited(_save()),
-            child: const Icon(Icons.check, semanticLabel: 'Save'),
+          Tooltip(
+            message: 'Save',
+            child: FilledButton(
+              onPressed: _busy ? null : () => unawaited(_save()),
+              child: const Icon(Icons.check, semanticLabel: 'Save'),
+            ),
           ),
-          OutlinedButton(
-            onPressed: _busy ? null : () => unawaited(_test()),
-            child: const Icon(Icons.cloud_upload, semanticLabel: 'Test upload'),
+          Tooltip(
+            message: 'Test',
+            child: OutlinedButton(
+              onPressed: _busy ? null : () => unawaited(_test()),
+              child: const Icon(
+                Icons.cloud_upload,
+                semanticLabel: 'Test upload',
+              ),
+            ),
           ),
           if (_hasPassword)
-            TextButton(
-              onPressed: _busy ? null : () => unawaited(_save(password: '')),
-              child: const Icon(
-                Icons.key_off,
-                semanticLabel: 'Forget password',
+            Tooltip(
+              message: 'Forget',
+              child: TextButton(
+                onPressed: _busy ? null : () => unawaited(_save(password: '')),
+                child: const Icon(
+                  Icons.key_off,
+                  semanticLabel: 'Forget password',
+                ),
               ),
             ),
         ],

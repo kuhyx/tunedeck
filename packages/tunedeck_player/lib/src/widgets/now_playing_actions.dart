@@ -45,11 +45,13 @@ class NowPlayingActions extends StatelessWidget {
         children: [
           if (radio != null && current is YoutubeItem)
             IconButton(
+              tooltip: 'Radio',
               icon: const Icon(Icons.radio, semanticLabel: 'Start radio'),
               onPressed: () => radio(context, current.track),
             ),
           if (save != null && controller.items.isNotEmpty)
             IconButton(
+              tooltip: 'Save-queue',
               icon: const Icon(
                 Icons.playlist_add,
                 semanticLabel: 'Save queue as playlist',

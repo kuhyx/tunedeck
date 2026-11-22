@@ -216,11 +216,14 @@ class _YtdlpSectionState extends State<YtdlpSection> {
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
           child: Row(
             children: [
-              FilledButton.tonal(
-                onPressed: _updating ? null : () => unawaited(_update()),
-                child: const Icon(
-                  Icons.system_update,
-                  semanticLabel: 'Update yt-dlp (master)',
+              Tooltip(
+                message: 'Update',
+                child: FilledButton.tonal(
+                  onPressed: _updating ? null : () => unawaited(_update()),
+                  child: const Icon(
+                    Icons.system_update,
+                    semanticLabel: 'Update yt-dlp (master)',
+                  ),
                 ),
               ),
               if (_updating) ...[

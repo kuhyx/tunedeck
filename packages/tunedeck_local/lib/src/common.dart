@@ -138,9 +138,12 @@ class ErrorRetry extends StatelessWidget {
               spacing: AppSpacing.sm,
               runSpacing: AppSpacing.sm,
               children: [
-                OutlinedButton(
-                  onPressed: onRetry,
-                  child: const Icon(Icons.refresh, semanticLabel: 'Retry'),
+                Tooltip(
+                  message: 'Retry',
+                  child: OutlinedButton(
+                    onPressed: onRetry,
+                    child: const Icon(Icons.refresh, semanticLabel: 'Retry'),
+                  ),
                 ),
                 ?copy,
               ],
