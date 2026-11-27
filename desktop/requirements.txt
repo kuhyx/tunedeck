@@ -2,7 +2,7 @@
 # shared core's, installed from ../core by install.sh. yt-dlp is deliberately
 # absent: desktop is RSS + local files only (SPEC Q16 = a).
 # Below: the test/lint toolchain, exact-pinned to the newest stable release.
-coverage==7.17.4
+coverage==7.17.5
 mypy==2.4.1
 pytest==9.2.0
 pytest-cov==7.1.0
