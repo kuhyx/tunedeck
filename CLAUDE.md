@@ -25,9 +25,9 @@ newest yt-dlp `master` build. Remote: `github.com/kuhyx/tunedeck` (private).
 - run: `flutter run -d 23181JEGR08034`
 - test: `flutter test --reporter=compact`
 - test-changed: `scripts/test_changed.sh`
-- lint: `flutter analyze --fatal-infos --fatal-warnings`
-- coverage: `flutter test --coverage --reporter=compact`
-- coverage-gaps: `coverage-gaps coverage/lcov.info`
+- lint: n/a: dropped (kuhy, 2026-11-27)
+- coverage: n/a: dropped (kuhy, 2026-11-27)
+- coverage-gaps: n/a: dropped (kuhy, 2026-11-27)
 - build: `flutter build apk --debug`
 - device-check: `scripts/check_android_host.sh` (core bridge) and
   `scripts/check_android_e2e.sh <phase>` (UI flows, debug APK)
