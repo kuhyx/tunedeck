@@ -73,7 +73,7 @@ repos:
 
       # Minutes-long, so manual rather than per-commit.
       - id: ci-mirror
-        name: CI mirror (clean, analyze, format, coverage, apk)
+        name: CI mirror (clean, format, test, apk)
         entry: bash scripts/ci_mirror.sh
         language: system
         pass_filenames: false

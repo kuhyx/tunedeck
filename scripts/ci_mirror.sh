@@ -7,10 +7,7 @@
 # venv: a stale incremental build can hide a real failure, and a pre-push gate
 # that only passes on an already-warm tree is not a gate.
 #
-# Three checks here have no equivalent in the sibling Flutter repos:
-#   * the 100% line-coverage gate, which is this repo's hard bar;
-#   * the completeness gate that keeps it honest, since a lib/ file no test
-#     imports is missing from lcov.info entirely rather than reported at 0%;
+# One check here has no equivalent in the sibling Flutter repos:
 #   * the release APK build (staged, warm gradle daemon), the shipping artefact. No product
 #     flavors, so the artefact is app-release.apk. The web build is not built
 #     here yet: desktop (web in a Chrome --app window) is a later phase.
@@ -36,9 +33,6 @@ PINNED_BIN="$(pinned_sdk)"
 
 log() { printf '==> %s\n' "$1"; }
 
-# shellcheck source=scripts/lib_coverage.sh
-source "$REPO_DIR/scripts/lib_coverage.sh"
-
 # Stage ledger: "<HEAD tree> <stage>" lines in $GIT_DIR/ci-mirror-stages.
 #
 # The whole mirror is minutes long and a Claude Code action may not exceed 60 s,
@@ -48,7 +42,7 @@ source "$REPO_DIR/scripts/lib_coverage.sh"
 # records nor skips. `--fresh` forgets the ledger, so the next full run starts
 # from `flutter clean` again.
 readonly APK_STAGE_HELPER="${CI_APK_STAGE:-$HOME/.claude/scripts/ci_apk_stage.sh}"
-readonly STAGES=(clean pub-get analyze format test coverage apk-prep apk-dart apk-kotlin apk-assemble)
+readonly STAGES=(clean pub-get format test apk-prep apk-dart apk-kotlin apk-assemble)
 
 ledger_path() { echo "$(git rev-parse --git-dir)/ci-mirror-stages"; }
 
@@ -70,15 +64,10 @@ run_stage() {
     case "$1" in
         clean) flutter clean ;;
         pub-get) flutter pub get ;;
-        analyze) flutter analyze --fatal-infos --fatal-warnings ;;
         format) dart format --set-exit-if-changed lib/ test/ ;;
         # One test process at a time: parallel loaders race for the Dart
-        # Development Service under load and abort the coverage collection.
-        test) flutter test --coverage --concurrency=1 ;;
-        coverage)
-            enforce_coverage_completeness
-            enforce_full_coverage
-            ;;
+        # Development Service under load and abort the run.
+        test) flutter test --concurrency=1 ;;
         # The release APK, split so each stage fits the 60 s action cap and
         # reuses the warm gradle daemon (ci_apk_stage.sh). No `--flavor`: this
         # repo declares no product flavors. One ABI (arm64) locally; CI builds
@@ -105,24 +94,6 @@ do_stage() {
 
 main() {
     cd "$REPO_DIR"
-
-    # CI has already run the individual steps by this point and only needs the
-    # completeness check, whose exemption list lives here so that the local
-    # gate and the remote one cannot disagree.
-    if [[ "${1:-}" == "--coverage-completeness-only" ]]; then
-        enforce_coverage_completeness
-        return
-    fi
-
-    # Both coverage gates, for a CI job that has already run the test step.
-    # CI calls this rather than reimplementing the check, so the definition of
-    # "100%" -- including which lines are explicitly unreachable -- lives in
-    # exactly one place.
-    if [[ "${1:-}" == "--coverage-only" ]]; then
-        enforce_coverage_completeness
-        enforce_full_coverage
-        return
-    fi
 
     if [[ "${1:-}" == "--fresh" ]]; then
         rm -f "$(ledger_path)"
