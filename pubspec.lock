@@ -322,11 +322,11 @@ packages:
     dependency: "direct main"
     description:
       path: "kuhy_credit/flutter"
-      ref: "kuhy-credit-v0.3.2"
-      resolved-ref: adeb40f68e1d6c701da43e396fc46bffa3ef10c7
+      ref: "kuhy-credit-v0.3.3"
+      resolved-ref: "4623e93b20e2488b82a7f21c22abaeef35ff6f87"
       url: "https://github.com/kuhyx/utils"
     source: git
-    version: "0.3.2"
+    version: "0.3.3"
   leak_tracker:
     dependency: transitive
     description:
@@ -780,10 +780,10 @@ packages:
     dependency: "direct dev"
     description:
       name: very_good_analysis
-      sha256: "0bd5eb8d6be76aa0d71e70cbdae6cac8f784f761170568e3c2214a6948c7f6d3"
+      sha256: "352e9305e051c8183b2abed1802a1759c9111d0df39d99de14991af3e89e4f0d"
       url: "https://pub.dev"
     source: hosted
-    version: "11.0.0"
+    version: "11.1.0"
   vm_service:
     dependency: transitive
     description:
@@ -857,5 +857,5 @@ packages:
     source: hosted
     version: "3.1.4"
 sdks:
-  dart: ">=3.13.5 <4.0.0"
+  dart: ">=3.14.0 <4.0.0"
   flutter: ">=3.47.0"

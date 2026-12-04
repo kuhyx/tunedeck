@@ -1,0 +1,14 @@
+# tunedeck additions to the fleet-wide allowlist
+# (~/src/utils/dependency-freshness.allowlist.yaml).
+
+exceptions:
+  - ecosystem: pub
+    package: material_ui
+    pinned: "1.11.1"
+    blocked_by: "transitive:design_system@0.5.1"
+    latest_known: "1.12.0"
+    reason: |
+      design_system-v0.5.1 (git: kuhyx/utils) pins material_ui 1.11.1.
+      The bump-pub runner raises material_ui to 1.12.0, which pub cannot
+      resolve alongside design_system's fixed 1.11.1. Pin stays until
+      design_system bumps its material_ui.

@@ -28,5 +28,5 @@ dev_dependencies:
   # Lets tests install a fake WebViewPlatform to cover the real WebView wiring.
   plugin_platform_interface: 2.1.8
   # SDK-coupled lint set: caret allowed, floor checked by the freshness gate.
-  very_good_analysis: ^11.0.0
+  very_good_analysis: ^11.1.0
   webview_flutter_platform_interface: 2.15.1
