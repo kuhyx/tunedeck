@@ -1,0 +1,29 @@
+lang: en
+names:
+  kuhy: kuhy owns this repo.
+  YouTube: The YouTube site holds clips and songs.
+  Metrolist: Metrolist plays YouTube songs on Android.
+  Chaquopy: Chaquopy runs Python code in an Android app.
+  MediaStore: MediaStore keeps the shared songs and files on Android.
+  Keystore: The Android Keystore keeps keys safe on the phone.
+  Xvfb: Xvfb runs a fake screen for tests.
+  UI: The UI shows the app on the screen.
+  JS: A browser runs JS code.
+  RAM: The RAM holds the data that a program needs right now.
+terms:
+  podcast:
+    forms: [podcast, podcasts]
+    means: A podcast gives you talks or shows to hear, one part at a time.
+  wrapper:
+    means: A wrapper runs the core and gives the app a way to call it.
+  player:
+    means: The player shows the song that plays, with keys to stop or skip it.
+  download:
+    forms: [download, downloads]
+    means: A download saves a song or a show on the phone.
+  music:
+    forms: [Music]
+    means: YouTube Music plays the songs from YouTube.
+  cookie:
+    forms: [cookie, cookies]
+    means: A cookie keeps your sign in to a site.
