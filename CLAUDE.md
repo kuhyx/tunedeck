@@ -2,7 +2,7 @@
 
 Flutter app (3.50.1, pinned in `.fvmrc`; Android + web) replacing Metrolist:
 YouTube Music + audio-only YouTube + RSS podcasts, extraction always on the
-newest yt-dlp `master` build. Remote: `github.com/kuhyx/tunedeck` (private).
+newest yt-dlp `master` build. Remote: `github.com/kuhyx/tunedeck` (public).
 `DOCS-spec.md` is the agreed spec, `DOCS-api.md` the core API contract.
 
 - `lib/` Flutter app, tests mirror it under `test/`.
