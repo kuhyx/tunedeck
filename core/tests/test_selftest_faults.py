@@ -76,6 +76,20 @@ def test_raise_fault_extract_failed_keeps_text(faults: ModuleType) -> None:
     }
 
 
+def test_raise_fault_network_is_a_network_error(faults: ModuleType) -> None:
+    """C7: yt-dlp's no-connection text on a video reaches the app as `network`."""
+    text = (
+        "ERROR: [youtube] v: Unable to download API page: HTTPSConnection("
+        "host='www.youtube.com', port=443): Failed to establish a new connection"
+    )
+    _fault(faults, "fault_raise", method="extract_audio", code="network", message=text)
+    assert api.call("extract_audio", {"video_id": "v"})["error"] == {
+        "code": "network",
+        "message": text,
+    }
+    _fault(faults, "fault_raise", method="")
+
+
 def test_history_fault_untracked_song_is_skipped(faults: ModuleType) -> None:
     """C3: logged in, a song with no playbackTracking: no KeyError, no ping."""
     assert api.call("add_history_item", {"video_id": "v"})["error"]["code"] == "not_logged_in"

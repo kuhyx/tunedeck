@@ -17,9 +17,11 @@ a JSON object of params; the answer is the switch's new state as JSON.
   gets HTTP 403 and the player sees the same Source error an expired stream
   gives, on the first open and on its re-resolve.
 - `fault_raise {"method": str, "video_id": str, "code": "internal" |
-  "extract_failed", "message": str}` (empty method: off): that core method
-  raises for that video (any video when the id is empty): `internal` as an
-  unexpected RuntimeError, `extract_failed` as yt-dlp's own error text.
+  "extract_failed" | "network", "message": str}` (empty method: off): that core
+  method raises for that video (any video when the id is empty): `internal` as
+  an unexpected RuntimeError, `extract_failed` as yt-dlp's own error text,
+  `network` as the same text classified like a real yt-dlp failure (a
+  connection failure comes out as `network`).
 - `fault_history_untracked {"on": bool}`: the history call runs as if logged
   in, against a song with no `playbackTracking` (what get_song answers for
   some videos); the ping, which would raise KeyError there, records the call.
@@ -40,6 +42,7 @@ from tunedeck_core.api import Method
 from tunedeck_core.core import Core
 from tunedeck_core.errors import ExtractFailed
 from tunedeck_core.oembed import Original, OriginalMissing
+from tunedeck_core.ytdlp_errors import classify
 
 _REAL_TITLE = original_title._cached  # noqa: SLF001 - the seam this switch replaces
 _REAL_AUTHED = ytmusic._authed  # noqa: SLF001 - the history call's login seam
@@ -85,6 +88,8 @@ def _guarded(name: str, real: Any) -> Any:
         if name == f.raise_method and (not f.raise_video or video == f.raise_video):
             if f.raise_code == "extract_failed":
                 raise ExtractFailed(f.raise_message)
+            if f.raise_code == "network":
+                raise classify(RuntimeError(f.raise_message))
             raise RuntimeError(f.raise_message)
         out = real(core, params)
         if name == "extract_audio" and f.stream_video and video == f.stream_video and "url" in out:

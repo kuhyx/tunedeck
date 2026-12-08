@@ -20,6 +20,9 @@
 #   c5 <vid>     a scheduled live event (or, with INJECT=1, yt-dlp's text for
 #                one forced on <vid>): skipped, no report
 #   c6 <vid>     a removed video: skipped to the next track, no report
+#   c7 <vid>     no connection to YouTube (yt-dlp's "Failed to establish a new
+#                connection" on <vid>): the player holds on <vid>, paused, error
+#                shown, no skip, no report; PLAY once the fault is gone plays it
 #   c8 <id>      a channel whose tab needs a login, logged out: no report
 #   outbox       list the outbox (name + error line)
 #
@@ -170,16 +173,39 @@ case_c6() {
     unchanged "$before"
 }
 
+case_c7() {
+    local vid="$1" before state shown
+    before="$(count)"
+    shown="$(ui state | jq '.errors | length')"
+    fault fault_raise "$(jq -nc --arg v "$vid" \
+        --arg m "ERROR: [youtube] $vid: Unable to download API page: HTTPSConnection(host='www.youtube.com', port=443): Failed to establish a new connection" \
+        '{method: "extract_audio", video_id: $v, code: "network", message: $m}')" >/dev/null
+    ui play_youtube "$(jq -nc --arg a "$vid" --arg b "$NEXT_ID" '{video_ids: [$a, $b]}')" >/dev/null
+    sleep 25 # the open is retried once, then held
+    state="$(ui state)"
+    jq -e --arg v "$vid" --argjson n "$shown" \
+        '.video_id == $v and (.playing | not) and (.errors | length > $n)' \
+        >/dev/null <<<"$state" || fail "not held on $vid with the error shown: $state"
+    echo "held on $vid; shown: $(jq -c '.errors[-1][0:160]' <<<"$state")"
+    unchanged "$before"
+    fault fault_raise '{"method": ""}' >/dev/null
+    ui play >/dev/null
+    wait_on "$vid" 60 >/dev/null
+    echo "PLAY after the fault is gone plays $vid"
+    ui pause >/dev/null
+    unchanged "$before"
+}
+
 main() {
     local case="${1:-}" id="${2:-}"
     require_tools
     case "$case" in
-        c9 | c2 | c5 | c6) [[ -n $id ]] || fail "usage: $0 $case <video_id>"; "case_$case" "$id" ;;
+        c9 | c2 | c5 | c6 | c7) [[ -n $id ]] || fail "usage: $0 $case <video_id>"; "case_$case" "$id" ;;
         c3) case_c3 ;;
         c4) open_page open_artist artist_id "${id:-UCjdOnSjVvi7OA-rrMWOXRFA}" ;;
         c8) open_page open_channel channel_id "${id:-UChl-XKVVBAzoEVsnbOfpcqw}" ;;
         outbox) echo "count: $(count)"; outbox ;;
-        *) echo "usage: $0 c2|c3|c4|c5|c6|c8|c9|outbox [id]" >&2; exit 2 ;;
+        *) echo "usage: $0 c2|c3|c4|c5|c6|c7|c8|c9|outbox [id]" >&2; exit 2 ;;
     esac
     echo "PASS $case"
 }

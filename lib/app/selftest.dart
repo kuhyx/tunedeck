@@ -64,7 +64,7 @@ class SelfTestChannel {
   /// `next`, `shown {video_id}` (a row came into view: prefetch),
   /// `play_episode {feed_url}`, `open_login`, `open_artist {artist_id}`,
   /// `open_channel {channel_id}` (a page by id, no typing), `close_route`,
-  /// `pause`,
+  /// `pause`, `play` (resume: what the PLAY button does),
   /// `seek {position_ms}`, `state`; queue edits `start_radio {video_id}`
   /// (the UI's radio helper), `play_next {video_id}`, `enqueue {video_id}`,
   /// `move {from, to}`, `remove {position}` (play-order positions).
@@ -127,6 +127,8 @@ class SelfTestChannel {
           await navigatorKey.currentState!.maybePop();
         case 'pause':
           if (player.playing) await player.togglePlay();
+        case 'play':
+          if (!player.playing) await player.togglePlay();
         case 'seek':
           final ms = args['position_ms']! as int;
           await player.seek(Duration(milliseconds: ms));

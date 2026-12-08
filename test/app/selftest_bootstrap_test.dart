@@ -99,6 +99,11 @@ void main() {
       expect(player.playing, isFalse);
       await send('pause'); // already paused: no-op
       expect((await send('state'))['playing'], isFalse);
+      await send('play'); // PLAY resumes a paused queue
+      expect(player.playing, isTrue);
+      await send('play'); // already playing: no-op
+      expect(player.playing, isTrue);
+      await send('pause');
 
       await send('open_login');
       await tester.pumpAndSettle();
