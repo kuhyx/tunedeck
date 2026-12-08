@@ -16,7 +16,8 @@ import javax.crypto.spec.GCMParameterSpec
  * The log-upload credential (`{"url","user","password"}` JSON) at rest:
  * AES-256-GCM under its own Android Keystore key, the same scheme as
  * [CookieVault]. Dart never writes the password to disk itself. A file that
- * no longer decrypts reads as "no credential" (uploads off), never an error.
+ * no longer decrypts reads as "no credential" (uploads off), never an error. [SecretBackup] keeps
+ * a copy that survives an uninstall; [load] restores from it into a fresh vault.
  */
 object UploadVault {
     private const val TAG = "tunedeck"
@@ -44,6 +45,19 @@ object UploadVault {
 
     /** The credential JSON, or null when none / undecryptable. */
     fun load(context: Context): String? {
+        val own = loadOwn(context)
+        if (own != null) {
+            // Granted after the secret was saved: put the copy there now.
+            if (!SecretBackup.exists(context, "upload.enc")) SecretBackup.write(context, "upload.enc", own)
+            return own
+        }
+        // Fresh install (or a key that no longer decrypts): the copy that survived the uninstall.
+        val restored = SecretBackup.read(context, "upload.enc") ?: return null
+        store(context, restored)
+        return restored
+    }
+
+    private fun loadOwn(context: Context): String? {
         val f = file(context)
         if (!f.isFile) return null
         return try {
@@ -61,8 +75,13 @@ object UploadVault {
     fun save(context: Context, json: String?) {
         if (json == null) {
             file(context).delete()
-            return
+        } else {
+            store(context, json)
         }
+        SecretBackup.write(context, "upload.enc", json)
+    }
+
+    private fun store(context: Context, json: String) {
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, key())
         val data = cipher.doFinal(json.toByteArray(Charsets.UTF_8))

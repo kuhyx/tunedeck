@@ -25,6 +25,10 @@ object CoreHost {
     @Volatile
     private var appContext: Context? = null
 
+    /** True when the running core was started with a backup dir (restored + mirroring). */
+    @Volatile
+    private var backupActive = false
+
     /** Called by the Python host: finished and deleted downloads, latency records. */
     object DownloadListener {
         @JvmStatic
@@ -48,6 +52,18 @@ object CoreHost {
         }
     }
 
+    /** Survives an uninstall; null until the all-files permission is granted. */
+    private fun backupDir(): String? = appContext?.let { SecretBackup.dir(it)?.absolutePath }
+
+    /**
+     * True when the core is up without a backup dir but the all-files grant exists now
+     * (first launch after a reinstall: the grant is given after the core started). Only a
+     * fresh core start restores the backup, so the caller restarts the process.
+     */
+    @Synchronized
+    fun needsRestartForBackup(): Boolean =
+        module != null && !backupActive && backupDir() != null
+
     @Synchronized
     fun module(context: Context): PyObject {
         module?.let { return it }
@@ -55,12 +71,15 @@ object CoreHost {
         appContext = app
         if (!Python.isStarted()) Python.start(AndroidPlatform(app))
         val host = Python.getInstance().getModule("tunedeck_host")
+        val backup = backupDir()
+        backupActive = backup != null
         host.callAttr(
             "init",
             app.filesDir.absolutePath,
             app.applicationInfo.nativeLibraryDir,
             CookieVault.load(app),
             DownloadListener,
+            backup,
         )
         module = host
         return host
@@ -95,6 +114,8 @@ object CoreHost {
     fun onLaunch(context: Context) {
         val app = context.applicationContext
         executor.execute {
+            module(app) // state restored from the backup first
+            DownloadsRestore.run(app)
             call(app, "ytdlp_update", "{}")
             MediaStoreExport.sync(app)
         }

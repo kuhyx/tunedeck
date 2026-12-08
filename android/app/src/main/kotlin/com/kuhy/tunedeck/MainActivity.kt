@@ -1,7 +1,13 @@
 package com.kuhy.tunedeck
 
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.os.Environment
 import android.os.Handler
 import android.os.Looper
+import android.os.Process
+import android.provider.Settings
 import android.webkit.CookieManager
 import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -14,8 +20,34 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : AudioServiceActivity() {
     private val mainThread = Handler(Looper.getMainLooper())
 
+    /** Ask once for all-files access: the state backup must outlive an uninstall. */
+    private fun askBackupAccess() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || Environment.isExternalStorageManager()) return
+        val prefs = getSharedPreferences("backup", MODE_PRIVATE)
+        if (prefs.getBoolean("asked", false)) return
+        prefs.edit().putBoolean("asked", true).apply()
+        startActivity(
+            Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName")),
+        )
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (CoreHost.needsRestartForBackup()) restartApp()
+    }
+
+    /** Fresh process => the core starts with the backup dir and restores subscriptions, queue, settings. */
+    private fun restartApp() {
+        val launch = packageManager.getLaunchIntentForPackage(packageName) ?: return
+        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        startActivity(launch)
+        finishAffinity()
+        Process.killProcess(Process.myPid())
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        askBackupAccess()
         val app = applicationContext
         val messenger = flutterEngine.dartExecutor.binaryMessenger
         // Non-blocking: the UI comes up on whatever yt-dlp build is installed.

@@ -37,4 +37,10 @@ class ExportDirTest {
             assertTrue(dir, dir.matches(Regex("Music/tunedeck-[A-Za-z0-9_]+/")))
         }
     }
+
+    @Test
+    fun backupDirFollowsTheExportCollection() {
+        assertEquals("tunedeck/backup", backupRelativeDir("com.kuhy.tunedeck"))
+        assertEquals("tunedeck-slot3/backup", backupRelativeDir("com.kuhy.slot3"))
+    }
 }

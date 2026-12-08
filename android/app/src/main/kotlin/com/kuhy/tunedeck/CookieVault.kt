@@ -19,7 +19,8 @@ import javax.crypto.spec.GCMParameterSpec
  * The core only ever holds them in memory: [CoreHost] passes the decrypted
  * header to `init`, and saves / forgets it when `auth_set_cookies` /
  * `auth_logout` succeed. A file that no longer decrypts (key lost on a
- * restore) is treated as "logged out", never as an error.
+ * restore) is treated as "logged out", never as an error. [SecretBackup] keeps a copy that
+ * survives an uninstall; [load] restores from it into a fresh vault.
  */
 object CookieVault {
     private const val TAG = "tunedeck"
@@ -47,6 +48,19 @@ object CookieVault {
 
     /** Cookie header, or null when logged out / undecryptable. */
     fun load(context: Context): String? {
+        val own = loadOwn(context)
+        if (own != null) {
+            // Granted after the secret was saved: put the copy there now.
+            if (!SecretBackup.exists(context, "cookies.enc")) SecretBackup.write(context, "cookies.enc", own)
+            return own
+        }
+        // Fresh install (or a key that no longer decrypts): the copy that survived the uninstall.
+        val restored = SecretBackup.read(context, "cookies.enc") ?: return null
+        store(context, restored)
+        return restored
+    }
+
+    private fun loadOwn(context: Context): String? {
         val f = file(context)
         if (!f.isFile) return null
         return try {
@@ -61,6 +75,11 @@ object CookieVault {
     }
 
     fun save(context: Context, cookies: String) {
+        store(context, cookies)
+        SecretBackup.write(context, "cookies.enc", cookies)
+    }
+
+    private fun store(context: Context, cookies: String) {
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, key())
         val data = cipher.doFinal(cookies.toByteArray(Charsets.UTF_8))
@@ -72,6 +91,7 @@ object CookieVault {
 
     fun clear(context: Context) {
         file(context).delete()
+        SecretBackup.write(context, "cookies.enc", null)
     }
 
     private fun encode(bytes: ByteArray) = Base64.encodeToString(bytes, Base64.NO_WRAP)

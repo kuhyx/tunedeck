@@ -39,6 +39,16 @@ A local wrapper runs the core on the desktop.
 - The app locks the cookies from your sign in with `AES-GCM`.
 - A key in the Android Keystore guards them (`CookieVault.kt`).
 - The core holds them in RAM and in no place else.
+- The app copies your state to `/sdcard/tunedeck/backup`.
+- The copy holds your feeds, queue and play spots.
+- The app copies it on each change.
+- It needs the all files switch, which you flip once.
+- A new install reads the copy back.
+- The app also copies the cookies and the log sign in there.
+- It seals them with a key from `ANDROID_ID`.
+- A new install also copies your old files back from `Music/tunedeck`.
+- Android gives you no way to skip the switch.
+- The app has no Firebase copy.
 
 ## These commands build and check the app
 

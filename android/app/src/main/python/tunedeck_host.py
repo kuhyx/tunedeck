@@ -110,12 +110,15 @@ def init(
     native_lib_dir: str,
     cookies: str | None = None,
     listener: Any = None,
+    backup_dir: str | None = None,
 ) -> None:
     """Configure the core with app-private paths.
 
     ``cookies`` is the decrypted Cookie header Kotlin keeps in its Keystore
     vault (never written in plaintext); ``listener`` is a Kotlin object with
-    ``downloadFinished()`` and ``deleteExports(pathsJson): Long``.
+    ``downloadFinished()`` and ``deleteExports(pathsJson): Long``. ``backup_dir`` (None without the
+    all-files permission) is where the core mirrors its state so it survives
+    an uninstall; the core restores from it on a fresh install.
     """
     files = Path(files_dir)
     store = files / "ytdlp"
@@ -128,6 +131,7 @@ def init(
             "state_dir": str(files / "state"),
             # App-private; Kotlin copies finished files to Music/tunedeck/.
             "downloads_dir": str(files / "downloads"),
+            "backup_dir": backup_dir,
             "ytdlp_path": str(store / ZIPAPP_NAME),
             "ytdlp_cachedir": str(store / "cache"),
             "js_runtime": "quickjs",

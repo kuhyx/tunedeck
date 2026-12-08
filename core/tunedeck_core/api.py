@@ -24,6 +24,7 @@ from tunedeck_core import audit, extract, radio, ytdetails
 from tunedeck_core import handlers as h
 from tunedeck_core import handlers_local as local
 from tunedeck_core import handlers_prefs as prefs
+from tunedeck_core import jsonfile as _jf
 from tunedeck_core import youtube as yt
 from tunedeck_core import ytmusic as m
 from tunedeck_core.core import Core, CoreConfig, Deps
@@ -141,6 +142,7 @@ def configure(config: Mapping[str, Any], deps: Deps | None = None) -> None:
 def reset() -> None:
     """Drop the configured core (tests, host shutdown)."""
     global _core  # noqa: PLW0603
+    _jf.set_mirror(None, None)
     with _core_lock:
         _core = None
 

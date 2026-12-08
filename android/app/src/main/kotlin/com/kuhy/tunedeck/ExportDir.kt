@@ -16,3 +16,11 @@ fun exportRelativeDir(packageName: String): String {
     val suffix = packageName.removePrefix("com.kuhy.").replace(Regex("[^A-Za-z0-9_]"), "_")
     return "Music/tunedeck-${suffix.ifEmpty { "unknown" }}/"
 }
+
+/**
+ * The directory under shared storage that holds the state backup ([SecretBackup], the core's
+ * `backup_dir`): prod `tunedeck/backup`, a slot build its own `tunedeck-<suffix>/backup`, so a
+ * scratch install never restores from or overwrites kuhy's real backup.
+ */
+fun backupRelativeDir(packageName: String): String =
+    exportRelativeDir(packageName).removePrefix("Music/").removeSuffix("/") + "/backup"

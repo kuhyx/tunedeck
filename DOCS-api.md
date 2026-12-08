@@ -222,5 +222,12 @@ the network, so offline playback of a download skips the same segments.
 A SponsorBlock failure never fails the download. Settings live in
 `<state_dir>/settings.json`.
 
+The host may set `backup_dir`, a folder that a wipe of the app spares.
+The core writes a copy of each state file to that folder.
+Six files get this copy.
+They hold your feeds, the queue, play spots and downloads.
+At start the core reads the copy for each lost file.
+The core keeps each file that is still there.
+
 `delete_local` and the persisted state (`downloads_view_*`, `queue_*`,
 `position_*`): [DOCS-api-state.md](DOCS-api-state.md).

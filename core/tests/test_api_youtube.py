@@ -127,6 +127,7 @@ def test_library_writes(world: World) -> None:
 def test_history_skipped_without_tracking_url(world: World) -> None:
     """get_song answers without playbackTracking for some videos (report 1b7963c1bee0)."""
     a = world.ytm.answers
+    song: dict[str, Any]
     for song in ({}, {"playbackTracking": {}}, {"playbackTracking": {"videostatsPlaybackUrl": {}}}):
         a["get_song"] = song
         a["add_history_item"] = lambda song: song["playbackTracking"]["videostatsPlaybackUrl"]

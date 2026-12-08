@@ -12,7 +12,9 @@ from pathlib import Path
 from types import ModuleType
 from typing import Any
 
+from tunedeck_core import jsonfile as _jf
 from tunedeck_core import params as p
+from tunedeck_core.backup import restore
 from tunedeck_core.downloads import DownloadManager, Spawn, spawn_thread
 from tunedeck_core.errors import YoutubeUnavailable
 from tunedeck_core.http import http_download, http_get, http_post_json
@@ -86,6 +88,8 @@ class CoreConfig:
     authuser: str = "0"
     # YouTube Data API v3 key: second original-title source (data_api.py); None = off.
     youtube_api_key: str | None = None
+    # Optional backup directory that survives an uninstall (e.g. /sdcard/tunedeck/backup).
+    backup_dir: Path | None = None
 
     @classmethod
     def from_mapping(cls, raw: p.Params) -> CoreConfig:
@@ -93,6 +97,7 @@ class CoreConfig:
         state_dir = Path(p.req_str(raw, "state_dir"))
         downloads = p.opt_str(raw, "downloads_dir")
         cookies_path = p.opt_str(raw, "cookies_path")
+        backup_dir = p.opt_str(raw, "backup_dir")
         return cls(
             state_dir=state_dir,
             downloads_dir=Path(downloads) if downloads else state_dir / "downloads",
@@ -111,6 +116,7 @@ class CoreConfig:
             cookies_path=Path(cookies_path) if cookies_path else None,
             authuser=p.opt_str(raw, "authuser", "0") or "0",
             youtube_api_key=p.opt_str(raw, "youtube_api_key") or None,
+            backup_dir=Path(backup_dir) if backup_dir else None,
         )
 
 
@@ -119,6 +125,10 @@ class Core:
 
     def __init__(self, config: CoreConfig, deps: Deps) -> None:
         """Bind config + deps; nothing touches the network here."""
+        if config.backup_dir is not None:
+            restore(config.state_dir, config.backup_dir)
+
+        _jf.set_mirror(config.state_dir, config.backup_dir)
         self.config = config
         self.deps = deps
         self.rss = RssStore(config.state_dir)
