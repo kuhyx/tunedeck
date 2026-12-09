@@ -140,7 +140,8 @@ def liked_songs(core: Core, params: p.Params) -> JsonDict:
 def library_playlists(core: Core, _params: p.Params) -> JsonDict:
     """Every playlist in the user's library."""
     found = _authed(core).get_library_playlists(limit=None)
-    return {"items": [shapes.playlist(x) for x in found]}
+    shaped = (shapes.playlist(x) for x in found)
+    return {"items": [x for x in shaped if x["id"]]}  # an id-less row cannot be opened
 
 
 def playlist(core: Core, params: p.Params) -> JsonDict:
@@ -150,9 +151,11 @@ def playlist(core: Core, params: p.Params) -> JsonDict:
     unbounded get_playlist pages through all of them (> 40 s on a phone).
     """
     limit = p.opt_int(params, "limit", PLAYLIST_LIMIT)
-    result = core.client().get_playlist(p.req_str(params, "id"), limit=limit)
+    playlist_id = p.req_str(params, "id")
+    result = core.client().get_playlist(playlist_id, limit=limit)
+    header = shapes.playlist(result)
     return {
-        "playlist": shapes.playlist(result),
+        "playlist": {**header, "id": header["id"] or playlist_id},
         "items": shapes.tracks(result.get("tracks") or []),
     }
 

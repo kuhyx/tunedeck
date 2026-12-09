@@ -172,4 +172,28 @@ void main() {
     final ep = (await rss.rssEpisodes('https://f')).first;
     expect((await rss.downloadEpisode(ep)).state, JobState.done);
   });
+
+  test(
+    'a playlist row without an id or title does not throw (a1c79313)',
+    () async {
+      final b = JsonBackend(
+        _Table({
+          'library_playlists': {
+            'items': [
+              {'title': 'no id'},
+              {'id': 'PL'},
+            ],
+          },
+          'playlist': {
+            'playlist': {'id': null, 'title': null},
+            'items': <Object?>[],
+          },
+        }),
+      );
+      final lib = await b.libraryPlaylists();
+      expect((lib.single.id, lib.single.title), ('PL', ''));
+      final (pl, _) = await b.playlist('PLX');
+      expect((pl.id, pl.title), ('PLX', ''));
+    },
+  );
 }

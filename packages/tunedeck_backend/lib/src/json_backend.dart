@@ -82,7 +82,10 @@ class JsonBackend with JsonBrowse implements Backend {
   Future<(Playlist, List<Track>)> playlist(String id) async {
     final r = await _call('playlist', {'id': id});
     return (
-      Playlist.fromJson(r['playlist']! as Json),
+      Playlist.fromJson({
+        ...(r['playlist'] as Json? ?? const {}),
+        'id': (r['playlist'] as Json?)?['id'] ?? id,
+      }),
       Track.listFrom(r['items']),
     );
   }

@@ -134,7 +134,7 @@ class Playlist {
   /// Parses the contract's Playlist shape.
   factory fromJson(Json j) => Playlist(
     id: j['id']! as String,
-    title: j['title']! as String,
+    title: j['title'] as String? ?? '',
     count: j['count'] as int?,
     thumbnail: j['thumbnail'] as String?,
   );
@@ -152,7 +152,12 @@ class Playlist {
   final String? thumbnail;
 
   /// Parses a JSON list of playlists.
-  static List<Playlist> listFrom(Object? v) => listOf(v, Playlist.fromJson);
+  ///
+  /// A row without an id cannot be opened, so it is skipped, not thrown on.
+  static List<Playlist> listFrom(Object? v) => [
+    for (final j in (v as List<Object?>? ?? const []).cast<Json>())
+      if (j['id'] != null) Playlist.fromJson(j),
+  ];
 }
 
 /// A titled row of tracks on the home feed.

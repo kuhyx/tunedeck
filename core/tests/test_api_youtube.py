@@ -93,6 +93,16 @@ def test_playlist_is_bounded(world: World) -> None:
     assert api.call("playlist", {"id": "LM", "limit": 0})["error"]["code"] == "bad_params"
 
 
+def test_playlist_without_id_never_reaches_the_app_as_null(world: World) -> None:
+    # An id-less header crashed the app's Playlist.fromJson (null check, a1c79313).
+    a = world.ytm.answers
+    a["get_library_playlists"] = [{"title": "No id"}, {"playlistId": "PL", "title": "P"}]
+    a["get_playlist"] = {"title": "Headerless", "tracks": [SONG]}
+    world.configure()
+    assert [x["id"] for x in api.call("library_playlists", {})["items"]] == ["PL"]
+    assert api.call("playlist", {"id": "PLX"})["playlist"]["id"] == "PLX"
+
+
 TRACKED_SONG = {"playbackTracking": {"videostatsPlaybackUrl": {"baseUrl": "https://s.example/p"}}}
 
 
