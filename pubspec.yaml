@@ -24,7 +24,7 @@ dependencies:
   flutter:
     sdk: flutter
   # Web build: HttpTransport -> the desktop wrapper's POST /api/call.
-  http: 1.6.0
+  http: 1.7.0
   # kuhy's logo credit, shown at the end of Settings.
   kuhy_credit:
     git:
