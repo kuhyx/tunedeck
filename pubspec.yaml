@@ -19,7 +19,7 @@ dependencies:
   design_system:
     git:
       url: https://github.com/kuhyx/utils
-      ref: design_system-v0.5.1
+      ref: design_system-v0.5.3
       path: design_system
   flutter:
     sdk: flutter
@@ -29,9 +29,9 @@ dependencies:
   kuhy_credit:
     git:
       url: https://github.com/kuhyx/utils
-      ref: kuhy-credit-v0.3.4
+      ref: kuhy-credit-v0.3.7
       path: kuhy_credit/flutter
-  material_ui: 1.11.1
+  material_ui: 1.14.0
   tunedeck_backend:
     path: packages/tunedeck_backend
   tunedeck_library:
