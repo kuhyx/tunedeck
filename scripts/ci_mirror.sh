@@ -42,7 +42,7 @@ log() { printf '==> %s\n' "$1"; }
 # records nor skips. `--fresh` forgets the ledger, so the next full run starts
 # from `flutter clean` again.
 readonly APK_STAGE_HELPER="${CI_APK_STAGE:-$HOME/.claude/scripts/ci_apk_stage.sh}"
-readonly STAGES=(clean pub-get format test apk-prep apk-dart apk-kotlin apk-assemble)
+readonly STAGES=(clean pub-get format test apk-prep apk-dart apk-kotlin apk-r8 apk-native apk-assets apk-assemble)
 
 ledger_path() { echo "$(git rev-parse --git-dir)/ci-mirror-stages"; }
 
@@ -71,8 +71,10 @@ run_stage() {
         # The release APK, split so each stage fits the 60 s action cap and
         # reuses the warm gradle daemon (ci_apk_stage.sh). No `--flavor`: this
         # repo declares no product flavors. One ABI (arm64) locally; CI builds
-        # the fat `flutter build apk --release` itself.
-        apk-prep | apk-dart | apk-kotlin | apk-assemble) "$APK_STAGE_HELPER" "$REPO_DIR" "${1#apk-}" ;;
+        # the fat `flutter build apk --release` itself. r8, native and assets
+        # pre-build parts of assemble: alone it ran 64 s under load (Chaquopy,
+        # CMake, R8 and packaging in one gradle call).
+        apk-prep | apk-dart | apk-kotlin | apk-r8 | apk-native | apk-assets | apk-assemble) "$APK_STAGE_HELPER" "$REPO_DIR" "${1#apk-}" ;;
         *)
             echo "error: unknown stage '$1' (stages: ${STAGES[*]})" >&2
             exit 2
