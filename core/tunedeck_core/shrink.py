@@ -1,6 +1,7 @@
 """Keep every download under 10 MB: the host re-encodes bigger ones to Opus in an .m4a.
 
-One background pass at a time (`kick`), one file at a time: first the files
+One background pass at a time (`kick`), WORKERS files at a time (one encode
+keeps ~1.5 cores busy, the phone has 8): first the files
 that can get under the limit, biggest first, then the ones too long to (a
 10 h lecture takes ~45 min of CPU and must not hold up the rest). A download
 finishing or `downloads_shrink` (every launch) kicks it. The bitrate is what
@@ -19,7 +20,9 @@ recorded as `shrink_error` and that file is not tried again.
 from __future__ import annotations
 
 import contextlib
+import os
 import time
+from collections.abc import Collection
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -45,6 +48,8 @@ BPS_STEP = 400
 # Longer audio stays over the limit even at MIN_BPS: it waits for the rest.
 FIT_MAX_S = TARGET_BYTES * 8 // MIN_BPS
 TEMP_SUFFIX = ".shrink"
+# Files encoded side by side: half the cores, so playback and the UI keep the rest.
+WORKERS = max(1, min(4, (os.cpu_count() or 2) // 2))
 
 
 @dataclass(frozen=True)
@@ -73,8 +78,10 @@ def kick(core: Core) -> bool:
         if state.running:
             state.again = True  # the running pass re-scans before it stops
             return False
-        state.running = True
-    core.deps.lookup_spawn(lambda: _work(core))
+        state.running = WORKERS
+    lengths: dict[str, float | None] = {}
+    for _ in range(WORKERS):
+        core.deps.lookup_spawn(lambda: _work(core, lengths))
     return True
 
 
@@ -83,14 +90,19 @@ def rank(size: int, duration_s: float | None) -> tuple[bool, int]:
     return (duration_s is None or duration_s <= FIT_MAX_S, size)
 
 
-def _next(core: Core, lengths: dict[str, float | None]) -> JsonDict | None:
+def _next(
+    core: Core, lengths: dict[str, float | None], claimed: Collection[str] = ()
+) -> JsonDict | None:
     """Pick the top-`rank` download over the limit that was never shrunk or failed.
 
-    `lengths` caches each path's duration for the pass (one header read each).
+    `lengths` caches each path's duration for the pass (one header read each);
+    paths in `claimed` are being encoded by another worker.
     """
     best: tuple[tuple[bool, int], JsonDict] | None = None
     for entry in core.downloads.entries():
         if entry.get("shrunk_from") is not None or entry.get("shrink_error"):
+            continue
+        if str(entry.get("path")) in claimed:
             continue
         path = Path(str(entry.get("path")))
         size = path.stat().st_size if path.is_file() else 0
@@ -104,22 +116,34 @@ def _next(core: Core, lengths: dict[str, float | None]) -> JsonDict | None:
     return best[1] if best else None
 
 
-def _work(core: Core) -> None:
+def _claim(core: Core, lengths: dict[str, float | None]) -> JsonDict | None:
+    """Take the next file for this worker into `claimed`; None stops the worker."""
     state = core.shrinking
-    lengths: dict[str, float | None] = {}
+    while True:
+        with state.lock:
+            entry = _next(core, lengths, state.claimed)
+            if entry is not None:
+                state.claimed.add(str(entry["path"]))
+                return entry
+            if not state.again:
+                return None
+            state.again = False  # kicked mid-pass: scan once more
+
+
+def _work(core: Core, lengths: dict[str, float | None]) -> None:
+    state = core.shrinking
     try:
-        while True:
-            entry = _next(core, lengths)
-            if entry is None:
+        while (entry := _claim(core, lengths)) is not None:
+            try:
+                shrink_one(core, entry)
+            finally:
                 with state.lock:
-                    if not state.again:
-                        return
-                    state.again = False
-                continue
-            shrink_one(core, entry)
+                    state.claimed.discard(str(entry["path"]))
     finally:
         with state.lock:
-            state.running = state.again = False
+            state.running -= 1
+            if not state.running:
+                state.again = False
 
 
 def _target(src: Path) -> Path:

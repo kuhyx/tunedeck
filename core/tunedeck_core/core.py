@@ -80,11 +80,15 @@ class Deps:
 
 @dataclass
 class ShrinkState:
-    """The background shrink pass (shrink.py): one at a time, re-scan when kicked mid-pass."""
+    """The background shrink pass (shrink.py): one at a time, re-scan when kicked mid-pass.
+
+    `running` counts its live workers; `claimed` holds the paths they encode now.
+    """
 
     lock: threading.Lock = field(default_factory=threading.Lock)
-    running: bool = False
+    running: int = 0
     again: bool = False
+    claimed: set[str] = field(default_factory=set)
 
 
 @dataclass(frozen=True)

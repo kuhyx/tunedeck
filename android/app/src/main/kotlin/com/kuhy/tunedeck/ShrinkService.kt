@@ -91,14 +91,19 @@ class ShrinkService : Service() {
         @Volatile
         private var running = false
 
+        /** Files being encoded now (shrink.py runs several side by side). */
+        private var active = 0
+
         /** Remember the app context; CoreHost calls it once at launch. */
         fun init(context: Context) {
             app = context.applicationContext
         }
 
         /** A file is about to be encoded: start (or keep) the service; never throws. */
+        @Synchronized
         fun hold() {
             val context = app ?: return
+            active++
             main.removeCallbacks(stop)
             if (running) return
             try {
@@ -115,7 +120,10 @@ class ShrinkService : Service() {
         }
 
         /** A file is done: stop the service unless another file starts within [LINGER_MS]. */
+        @Synchronized
         fun release() {
+            active = maxOf(0, active - 1)
+            if (active > 0) return
             main.removeCallbacks(stop)
             main.postDelayed(stop, LINGER_MS)
         }

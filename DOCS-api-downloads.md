@@ -90,7 +90,8 @@ The host calls it at each launch, and each new download calls it too.
 On Android, the `ShrinkService` keeps the app up while the job works.
 The app ends it a minute after the last file.
 Without it, Android stops the app 90 seconds after you leave it.
-The job takes one file at a time, the big ones first.
+The job works on up to four files at once, the big ones first.
+It takes half the cores, so play and the UI keep the rest.
 It takes a file that cannot fit in 10 MB after all the rest.
 It takes each file of more than 10 MB with no `shrunk_from` and no `shrink_error`.
 The host writes the sound of that file as Opus in an MP4 (`.m4a`).

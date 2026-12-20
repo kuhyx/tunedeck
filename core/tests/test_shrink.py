@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import shutil
 import struct
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -123,3 +124,45 @@ def test_a_failure_is_recorded_and_not_retried(world: World, calls: list[Any]) -
 def test_without_a_host_hook_nothing_starts(world: World) -> None:
     world.configure(youtube_available=False)
     assert api.call("downloads_shrink", {}) == {"started": False}
+
+
+def test_workers_side_by_side_never_take_the_same_file(world: World, calls: list[Any]) -> None:
+    """WORKERS threads share the pass: each file is encoded once, and the pass ends."""
+    world.shrink = None  # no pass while the downloads land
+    world.configure(youtube_available=False)
+    paths = [_download(world, f"{n}.m4a", _padded()) for n in "abcdef"]
+    threads: list[threading.Thread] = []
+    gate = threading.Barrier(2, timeout=5)
+
+    def encode(src: str, dst: str, bitrate: int, rate: int, channels: int) -> bool:
+        if len(calls) < 2:
+            gate.wait()  # the first two encodes overlap, so two workers truly run at once
+        calls.append((src, dst, bitrate, rate, channels))
+        shutil.copy(FIXTURES / "silence.m4a", dst)
+        return True
+
+    def spawn(fn: Any) -> None:
+        threads.append(threading.Thread(target=fn))
+        threads[-1].start()
+
+    world.shrink = encode
+    config = {
+        "state_dir": str(world.tmp / "state"),
+        "downloads_dir": str(world.tmp / "music"),
+        "youtube_available": False,
+    }
+    api.configure(config, deps=world.deps().replace(lookup_spawn=spawn))
+    monkey = pytest.MonkeyPatch()
+    monkey.setattr(shrink, "WORKERS", 2)
+    try:
+        assert api.call("downloads_shrink", {}) == {"started": True}
+        for t in threads:
+            t.join(10)
+    finally:
+        monkey.undo()
+    assert sorted(c[0] for c in calls) == sorted(paths)
+    assert all(_index(world)[p]["shrunk_from"] for p in paths)
+    assert api.call("downloads_shrink", {}) == {"started": True}  # the pass ended
+    for t in threads:
+        t.join(10)
+    assert len(calls) == len(paths)  # nothing is encoded twice
