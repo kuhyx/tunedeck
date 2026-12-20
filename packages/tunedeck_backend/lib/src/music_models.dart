@@ -1,6 +1,7 @@
 /// YouTube-side value types mirroring the shapes in DOCS-api.md.
 library;
 
+import 'package:tunedeck_backend/src/browse_models.dart';
 import 'package:tunedeck_backend/src/search_models.dart';
 
 export 'package:tunedeck_backend/src/search_models.dart';
@@ -160,20 +161,33 @@ class Playlist {
   ];
 }
 
-/// A titled row of tracks on the home feed.
+/// A titled row of the home feed: songs, then mixes / playlists / albums.
 class Section {
   /// Creates a section.
-  const new({required this.title, required this.items});
+  const new({
+    required this.title,
+    required this.items,
+    this.collections = const [],
+  });
 
   /// Parses the contract's Section shape.
-  factory fromJson(Json j) =>
-      Section(title: j['title']! as String, items: Track.listFrom(j['items']));
+  factory fromJson(Json j) => Section(
+    title: j['title']! as String,
+    items: Track.listFrom(j['items']),
+    collections: Collection.listFrom(j['collections']),
+  );
 
   /// Row title.
   final String title;
 
-  /// Row contents.
+  /// Row songs.
   final List<Track> items;
+
+  /// Row mixes, playlists, albums and artists (opened, not played).
+  final List<Collection> collections;
+
+  /// Whether the row has nothing to show.
+  bool get isEmpty => items.isEmpty && collections.isEmpty;
 }
 
 /// One page of a YouTube Music radio (`radio`), the seed track excluded.

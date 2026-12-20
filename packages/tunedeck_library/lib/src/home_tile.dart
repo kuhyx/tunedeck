@@ -117,6 +117,67 @@ class HomeTile extends StatelessWidget {
   );
 }
 
+/// A [HomeTile] for a mix, playlist, album or artist: tap opens it.
+class HomeCollectionTile extends StatelessWidget {
+  /// Creates a tile; tap calls [onOpen].
+  const new({
+    required this.collection,
+    required this.onOpen,
+    required this.labelHeight,
+    super.key,
+  });
+
+  /// The collection shown.
+  final Collection collection;
+
+  /// Open the collection.
+  final VoidCallback onOpen;
+
+  /// Space under the cover, from [homeLabelHeight].
+  final double labelHeight;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: collection.title,
+    button: true,
+    excludeSemantics: true,
+    onTap: onOpen,
+    child: LayoutBuilder(
+      builder: (context, box) {
+        final cover = math.min(box.maxWidth, box.maxHeight - labelHeight);
+        return Align(
+          alignment: Alignment.topCenter,
+          child: SizedBox(
+            width: cover,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(AppRadius.sm),
+              onTap: onOpen,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SizedBox.square(
+                    dimension: cover,
+                    child: _Cover(collection.thumbnail),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(top: AppSpacing.xs),
+                    child: Text(
+                      collection.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: homeTitleStyle(context),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    ),
+  );
+}
+
 class _Cover extends StatelessWidget {
   const new(this.url);
 

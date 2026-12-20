@@ -30,7 +30,7 @@ read-only method once.
 - **Collection** `{browse_id, kind: "album"|"artist"|"playlist"|"podcast"|"channel"|"yt_playlist", title, subtitle?, thumbnail?}` (non-song hits; `artist` opens with `artist`, `channel` with `channel`, everything else with `browse`)
 - **ArtistSection** `{key: "songs"|"albums"|"singles"|"videos"|"playlists"|"related"|"collabs", title, items: [Track], collections: [Collection], more: bool}` (`more` = `artist_section` returns a longer list than this preview)
 - **ArtistPage** `{id, name, thumbnail?, subscribers?, sections: [ArtistSection]}`
-- **Section** `{title, items: [Track]}`
+- **`Section`** `{title, items: [Track], collections: [Collection]}`
 - **StreamInfo** `{url, headers: {str: str}, title, duration_s?, thumbnail?, mime?, live?: bool, source?: "innertube"|"ytdlp", ai_dub: bool}` (`live` = HLS manifest of a running stream; `source` = which extractor answered, for latency logs; `title` = the creator's untranslated title from YouTube oEmbed (when embedding is disabled: a `/player` request without `hl`, then yt-dlp asked in the video's own language, then Data API v3 if a key is configured), or the extractor's (possibly auto-translated) title when oEmbed failed or took over 1.5 s after extraction; `ai_dub` = the only audio YouTube offered was an AI voice-over (`acont=dubbed-auto`), played anyway)
 - **Feed** `{url, title, author?, artwork?}`
 - **Episode** `{guid, feed_url, title, published?, duration_s?, audio_url, mime?}` (`published` ISO-8601)

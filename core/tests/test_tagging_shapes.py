@@ -146,4 +146,16 @@ def test_tracks_playable_only_and_playlists_sections() -> None:
     assert shapes.section({"title": "Quick picks", "contents": items}) == {
         "title": "Quick picks",
         "items": [shapes.track({"videoId": "a"})],
+        "collections": [shapes.collection({"browseId": "x"}, "playlist")],
     }
+    mixed = [
+        {"title": "My Supermix", "playlistId": "RDTMAK5uy"},
+        {"title": "Alb", "browseId": "MPREb_1"},
+        {"title": "Art", "browseId": "UC1"},
+        {"title": "no id"},
+        None,
+    ]
+    kinds = [
+        (c["browse_id"], c["kind"]) for c in shapes.section({"contents": mixed})["collections"]
+    ]
+    assert kinds == [("RDTMAK5uy", "playlist"), ("MPREb_1", "album"), ("UC1", "artist")]

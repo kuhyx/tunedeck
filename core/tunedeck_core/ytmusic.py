@@ -28,7 +28,8 @@ RATINGS = {
 PRIVACY = ("PRIVATE", "UNLISTED", "PUBLIC")
 SUCCEEDED = "STATUS_SUCCEEDED"
 SEARCH_LIMIT = 20
-HOME_ROWS = 6
+# Personal rows (Listen again, Mixed for you, Your mixes...) come after the first six.
+HOME_ROWS = 20
 PLAYLIST_LIMIT = 200
 HTTP_OK_MIN, HTTP_OK_MAX = 200, 300
 

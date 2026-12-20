@@ -54,36 +54,52 @@ class CollectionTile extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
           ),
     trailing: Icon(_iconFor(collection.kind)),
-    onTap: () => switch (collection.kind) {
-      CollectionKind.artist => openArtist(
-        context,
-        backend: backend,
-        artistId: collection.browseId,
-        name: collection.title,
-        onPlayTracks: onPlayTracks,
-        onLogin: onLogin,
-      ),
-      CollectionKind.channel => openChannel(
-        context,
-        backend: backend,
-        channelId: collection.browseId,
-        title: collection.title,
-        onPlayTracks: onPlayTracks,
-        onLogin: onLogin,
-      ),
-      _ => Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => CollectionScreen(
-            backend: backend,
-            collection: collection,
-            onPlayTracks: onPlayTracks,
-            onLogin: onLogin,
-          ),
-        ),
-      ),
-    },
+    onTap: () => openCollection(
+      context,
+      backend: backend,
+      collection: collection,
+      onPlayTracks: onPlayTracks,
+      onLogin: onLogin,
+    ),
   );
 }
+
+/// Opens [collection]: artists their artist page, channels their channel
+/// page, everything else [CollectionScreen].
+void openCollection(
+  BuildContext context, {
+  required Backend backend,
+  required Collection collection,
+  required PlayTracks onPlayTracks,
+  VoidCallback? onLogin,
+}) => switch (collection.kind) {
+  CollectionKind.artist => openArtist(
+    context,
+    backend: backend,
+    artistId: collection.browseId,
+    name: collection.title,
+    onPlayTracks: onPlayTracks,
+    onLogin: onLogin,
+  ),
+  CollectionKind.channel => openChannel(
+    context,
+    backend: backend,
+    channelId: collection.browseId,
+    title: collection.title,
+    onPlayTracks: onPlayTracks,
+    onLogin: onLogin,
+  ),
+  _ => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => CollectionScreen(
+        backend: backend,
+        collection: collection,
+        onPlayTracks: onPlayTracks,
+        onLogin: onLogin,
+      ),
+    ),
+  ),
+};
 
 /// Shows `backend.browse(...)` for [collection] with the usual track actions.
 class CollectionScreen extends StatelessWidget {

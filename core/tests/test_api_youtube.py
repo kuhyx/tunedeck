@@ -72,7 +72,9 @@ def test_library_reads(world: World) -> None:
     assert world.ytm.calls[0] == ("search", ("q",), {"filter": "albums", "limit": 20})
     songs = api.call("search_music", {"query": "q", "filter": "songs"})
     assert ([t["video_id"] for t in songs["items"]], songs["collections"]) == (["v1"], [])
-    assert api.call("home", {})["sections"][0]["items"][0]["video_id"] == "v1"
+    home = api.call("home", {})["sections"][0]
+    assert home["items"][0]["video_id"] == "v1"
+    assert [c["browse_id"] for c in home["collections"]] == ["x"]
     assert api.call("liked_songs", {"limit": 5})["items"][0]["liked"] is True
     assert world.ytm.calls[-1] == ("get_liked_songs", (), {"limit": 5})
     assert api.call("library_playlists", {})["items"][0]["count"] == 2

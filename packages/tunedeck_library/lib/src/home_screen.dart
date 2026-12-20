@@ -31,7 +31,7 @@ class HomeScreen extends StatelessWidget {
     body: AsyncLoader<List<Section>>(
       load: backend.home,
       onLogin: onLogin,
-      isEmpty: (s) => s.every((x) => x.items.isEmpty),
+      isEmpty: (s) => s.every((x) => x.isEmpty),
       emptyIcon: Icons.home_outlined,
       emptyLabel: 'Nothing here yet',
       builder: (_, sections, _, reload) => HomeSections(

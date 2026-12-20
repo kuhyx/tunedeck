@@ -20,6 +20,14 @@ Future<void> pumpHome(
 );
 
 void main() {
+  testWidgets('a mix tile opens its playlist', (tester) async {
+    await pumpHome(tester, _WithMix());
+    expect(find.text('Fake song 1'), findsOneWidget);
+    await tester.tap(find.text('My Supermix'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CollectionScreen), findsOneWidget);
+  });
+
   testWidgets('renders sections and plays from the tapped row', (tester) async {
     List<Track>? queue;
     int? index;
@@ -116,5 +124,23 @@ class _TwoSections extends FlakyBackend {
       ],
     ),
     Section(title: 'Mix B', items: [tracks[1]]),
+  ];
+}
+
+/// A personal row: one song, then a mix (a playlist) to open.
+class _WithMix extends FlakyBackend {
+  @override
+  Future<List<Section>> home() async => [
+    Section(
+      title: 'Mixed for you',
+      items: [tracks[0]],
+      collections: const [
+        Collection(
+          browseId: 'RDTMAK5uy_mix',
+          kind: CollectionKind.playlist,
+          title: 'My Supermix',
+        ),
+      ],
+    ),
   ];
 }

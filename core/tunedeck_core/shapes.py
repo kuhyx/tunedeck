@@ -144,9 +144,23 @@ def playlist(item: Mapping[str, Any]) -> JsonDict:
     }
 
 
+def _home_kind(item: Mapping[str, Any]) -> str:
+    """Kind of a home row item that is no song: album, artist or (else) playlist / mix."""
+    browse_id = str(item.get("browseId") or "")
+    if browse_id.startswith("MPRE"):
+        return "album"
+    if browse_id.startswith("UC") and not item.get("playlistId"):
+        return "artist"
+    return "playlist"
+
+
 def section(row: Mapping[str, Any]) -> JsonDict:
-    """One home Section; only directly playable items are kept."""
+    """One home Section: its songs, and its mixes / playlists / albums / artists."""
+    contents = [c for c in row.get("contents") or [] if c]
+    others = [c for c in contents if not c.get("videoId")]
+    found = (collection(c, _home_kind(c)) for c in others)
     return {
         "title": row.get("title") or "",
-        "items": tracks(row.get("contents") or []),
+        "items": tracks(contents),
+        "collections": [c for c in found if c["browse_id"]],
     }

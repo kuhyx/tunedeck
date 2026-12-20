@@ -5,6 +5,7 @@ import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
 import 'package:tunedeck_library/src/callbacks.dart';
+import 'package:tunedeck_library/src/collection_screen.dart';
 import 'package:tunedeck_library/src/home_tile.dart';
 import 'package:tunedeck_library/src/track_actions.dart';
 
@@ -49,7 +50,7 @@ class _HomeSectionsState extends State<HomeSections> {
   Widget build(BuildContext context) {
     final sections = [
       for (final s in widget.sections)
-        if (s.items.isNotEmpty) s,
+        if (!s.isEmpty) s,
     ];
     final selected = sections.firstWhere(
       (s) => s.title == _title,
@@ -83,6 +84,23 @@ class _HomeSectionsState extends State<HomeSections> {
     );
   }
 
+  Widget _collectionTile(
+    BuildContext context,
+    Collection collection,
+    double labelHeight,
+  ) => HomeCollectionTile(
+    key: ValueKey('${collection.kind.name}/${collection.browseId}'),
+    collection: collection,
+    labelHeight: labelHeight,
+    onOpen: () => openCollection(
+      context,
+      backend: widget.backend,
+      collection: collection,
+      onPlayTracks: widget.onPlayTracks,
+      onLogin: widget.onLogin,
+    ),
+  );
+
   Widget _refreshable(Section section, double labelHeight) => RefreshIndicator(
     onRefresh: widget.onRefresh,
     child: LayoutBuilder(
@@ -92,24 +110,32 @@ class _HomeSectionsState extends State<HomeSections> {
           height: box.maxHeight,
           child: FitGrid(
             key: ValueKey(section.title),
-            itemCount: section.items.length,
+            itemCount: section.items.length + section.collections.length,
             labelHeight: labelHeight,
             minSquare: 0.8,
-            itemBuilder: (context, i) => HomeTile(
-              key: ValueKey('${section.title}/${section.items[i].videoId}/$i'),
-              track: section.items[i],
-              onPlay: () => widget.onPlayTracks(section.items, i),
-              labelHeight: labelHeight,
-              onActions: () => showTrackActions(
-                context,
-                backend: widget.backend,
-                track: section.items[i],
-                onPlay: () => widget.onPlayTracks(section.items, i),
-                onLogin: widget.onLogin,
-                onPlayTracks: widget.onPlayTracks,
-                showLike: true,
-              ),
-            ),
+            itemBuilder: (context, i) => i >= section.items.length
+                ? _collectionTile(
+                    context,
+                    section.collections[i - section.items.length],
+                    labelHeight,
+                  )
+                : HomeTile(
+                    key: ValueKey(
+                      '${section.title}/${section.items[i].videoId}/$i',
+                    ),
+                    track: section.items[i],
+                    onPlay: () => widget.onPlayTracks(section.items, i),
+                    labelHeight: labelHeight,
+                    onActions: () => showTrackActions(
+                      context,
+                      backend: widget.backend,
+                      track: section.items[i],
+                      onPlay: () => widget.onPlayTracks(section.items, i),
+                      onLogin: widget.onLogin,
+                      onPlayTracks: widget.onPlayTracks,
+                      showLike: true,
+                    ),
+                  ),
           ),
         ),
       ),
