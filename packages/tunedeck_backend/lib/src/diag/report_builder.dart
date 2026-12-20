@@ -13,8 +13,9 @@ import 'package:tunedeck_backend/src/network_blocked_state.dart';
 const String reportHeadline =
     'tunedeck error report — paste into Claude in ~/src/tunedeck to fix';
 
-/// Hard size cap, in UTF-8 bytes.
-const int reportCapBytes = 50 * 1024;
+/// Hard size cap, in UTF-8 bytes: always under 15 kB, so the report pastes
+/// into Claude whole (kuhy, 2026-12-20; was 50 KiB).
+const int reportCapBytes = 14 * 1024;
 
 /// Newest lines of each log that go in before the cap trims further.
 const int reportLogLines = 500;
@@ -144,8 +145,8 @@ Report composeReport(ReportInput input, {int capBytes = reportCapBytes}) {
     head.write('No error: diagnostics snapshot.\n\n');
   } else {
     head
-      ..write('~~~text\n${r(_clip(raw, 8000))}\n~~~\n\n### Dart stack\n')
-      ..write('~~~text\n${r(_clip('${input.stack ?? 'none'}', 12000))}\n')
+      ..write('~~~text\n${r(_clip(raw, 3000))}\n~~~\n\n### Dart stack\n')
+      ..write('~~~text\n${r(_clip('${input.stack ?? 'none'}', 4000))}\n')
       ..write('~~~\n\n');
   }
   head

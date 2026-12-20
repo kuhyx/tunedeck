@@ -109,7 +109,7 @@ void main() {
     expect(r.text, isNot(contains('\nl99\n')));
   });
 
-  test('50 KB cap (UTF-8 bytes) trims the oldest log lines first', () {
+  test('the cap (UTF-8 bytes) trims the oldest log lines first', () {
     final r = composeReport(
       _input(
         error: StateError('boom'),
@@ -124,6 +124,19 @@ void main() {
     expect(r.text, isNot(contains('cat ${'x' * 120} #0\n')));
     expect(r.text, contains('Bad state: boom'));
     expect(r.text, contains('lines trimmed to fit'));
+  });
+
+  test('every report stays under 15 kB, whatever goes in', () {
+    expect(reportCapBytes, lessThan(15000));
+    final r = composeReport(
+      _input(
+        error: StateError('e' * 50000),
+        dartLog: [for (var i = 0; i < 500; i++) 'd' * 400],
+        logcat: [for (var i = 0; i < 500; i++) 'l' * 400],
+      ),
+    );
+    expect(utf8.encode(r.text).length, lessThan(15000));
+    expect(r.text, contains('## logcat'));
   });
 
   test('a giant error message is cut so the report still fits', () {

@@ -11,7 +11,8 @@ bundled QuickJS binary, a yt-dlp logger whose warnings the debug self-test
 reads (:func:`last_warnings`), a download-finished hook so Kotlin can
 copy the file into the shared ``Music/tunedeck/`` collection, a
 delete hook so ``delete_local`` removes that copy too, and a shrink hook
-(Android's own Opus encoder) that keeps every download under 10 MB.
+(Android's own Opus encoder) that keeps every download under 10 MB, and
+the YouTube DNS fallback (``gfe_dns``) that only this process gets.
 """
 
 from __future__ import annotations
@@ -25,7 +26,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from tunedeck_core import api
+from tunedeck_core import api, gfe_dns
 from tunedeck_core.core import Deps
 
 _STATE: dict[str, Any] = {"qjs": None, "warnings": [], "listener": None}
@@ -145,6 +146,9 @@ def init(
     all-files permission) is where the core mirrors its state so it survives
     an uninstall; the core restores from it on a fresh install.
     """
+    # The home DNS sinkholes YouTube for the rest of the phone; this process
+    # alone reaches it through Google's front ends (tunedeck_core/gfe_dns.py).
+    gfe_dns.install()
     files = Path(files_dir)
     store = files / "ytdlp"
     store.mkdir(parents=True, exist_ok=True)
