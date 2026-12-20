@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any
 
 from tunedeck_core import audiotrack as at
-from tunedeck_core import handlers, original_title, tagging
+from tunedeck_core import handlers, original_title, shrink, tagging
 from tunedeck_core import params as p
 from tunedeck_core.core import Core
 from tunedeck_core.errors import CoreError, ExtractFailed
@@ -77,7 +77,9 @@ def _redownload(core: Core, track: JsonDict) -> JsonDict:
     finally:
         shutil.rmtree(scratch, ignore_errors=True)
         staged.unlink(missing_ok=True)
-    return _record(core, track, {**fresh, "path": str(old)})
+    # A fresh file: the old one's shrink record (shrink.py) no longer applies.
+    fresh |= {"path": str(old), "shrunk_from": None, "shrink_error": None}
+    return _record(core, track, fresh)
 
 
 def _audio(core: Core, track: JsonDict) -> tuple[str, JsonDict]:
@@ -96,7 +98,8 @@ def _audio(core: Core, track: JsonDict) -> tuple[str, JsonDict]:
     if choice is None:
         msg = f"yt-dlp listed no formats for {video_id}"
         raise ExtractFailed(msg)
-    size = tagging.untagged_size(Path(str(track["path"])))
+    # A shrunk file is compared by the size it had before (shrink.py records it).
+    size = track.get("shrunk_from") or tagging.untagged_size(Path(str(track["path"])))
     if choice.ai_dub:  # nothing better exists: a re-download could only fetch the same dub
         if size is None or size != choice.track.filesize:
             return "unknown", track  # not provably that dub: flag nothing, record nothing
@@ -169,6 +172,8 @@ def audit_downloads(core: Core, params: p.Params) -> JsonDict:
                 audit.check(track)
         if audit.counts["redownloaded"] or audit.counts["retagged"]:
             core.deps.files_changed()  # stale Music/tunedeck/ copies get re-exported
+        if audit.counts["redownloaded"]:
+            shrink.kick(core)  # a fresh copy may be over the limit again
         if audit.stop is None:  # a rate-limited pass runs again on the next `once` call
             marker.parent.mkdir(parents=True, exist_ok=True)
             marker.touch()

@@ -1,0 +1,181 @@
+"""Keep every download under 10 MB: the host re-encodes bigger ones to Opus in an .m4a.
+
+One background pass at a time (`kick`), the biggest file first, one file at a
+time; a download finishing or `downloads_shrink` (every launch) kicks it. The
+bitrate is what fits the file's duration into TARGET_BYTES (minus its tags),
+so a 2.4 h podcast gets ~8.9 kbps mono speech and a 15 min song 48+ kbps.
+Opus cannot go below MIN_BPS: audio past ~3.5 h stays above the limit, still
+~20x smaller than the 128 kbps original.
+
+The new file is swapped in atomically only when the original is unchanged and
+still indexed; the entry keeps its date and records `shrunk_from` (the
+original's size without its tag box, for audit_downloads). An .mp3/.ogg
+download becomes `<stem>.m4a` (its old shared copy is deleted). A failure is
+recorded as `shrink_error` and that file is not tried again.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import time
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from tunedeck_core import params as p
+from tunedeck_core import tagging
+from tunedeck_core.core import Core
+from tunedeck_core.errors import CoreError
+
+JsonDict = dict[str, Any]
+LIMIT_BYTES = 10_000_000
+# The limit minus room for the MP4 index boxes (and a little for rounding).
+TARGET_BYTES = 9_700_000
+MIN_BPS = 6_000
+MAX_BPS = 96_000
+STEREO_BPS = 40_000
+# Opus' own bands: wideband speech below SWB_BPS, super-wideband below FULLBAND_BPS.
+SWB_BPS = 12_000
+FULLBAND_BPS = 24_000
+# 400 bps = one byte per 20 ms Opus frame: CBR frames all share one size, so
+# the sample-size table stays a single number instead of 4 bytes per frame.
+BPS_STEP = 400
+TEMP_SUFFIX = ".shrink"
+
+
+@dataclass(frozen=True)
+class Plan:
+    """What the host encoder is asked for."""
+
+    bitrate: int
+    sample_rate: int
+    channels: int
+
+
+def plan(duration_s: float, tag_bytes: int) -> Plan:
+    """Bitrate that fits `duration_s` of audio plus its tags into TARGET_BYTES."""
+    fit = int((TARGET_BYTES - tag_bytes) * 8 / max(duration_s, 1.0))
+    bitrate = max(MIN_BPS, min(MAX_BPS, fit // BPS_STEP * BPS_STEP))
+    rate = 48_000 if bitrate >= FULLBAND_BPS else 24_000 if bitrate >= SWB_BPS else 16_000
+    return Plan(bitrate, rate, 2 if bitrate >= STEREO_BPS else 1)
+
+
+def kick(core: Core) -> bool:
+    """Start the background pass; False when the host cannot shrink or one is running."""
+    if core.deps.shrink is None:
+        return False
+    state = core.shrinking
+    with state.lock:
+        if state.running:
+            state.again = True  # the running pass re-scans before it stops
+            return False
+        state.running = True
+    core.deps.lookup_spawn(lambda: _work(core))
+    return True
+
+
+def _next(core: Core) -> JsonDict | None:
+    """Pick the biggest indexed download over the limit that was never shrunk or failed."""
+    best: tuple[int, JsonDict] | None = None
+    for entry in core.downloads.entries():
+        if entry.get("shrunk_from") is not None or entry.get("shrink_error"):
+            continue
+        path = Path(str(entry.get("path")))
+        size = path.stat().st_size if path.is_file() else 0
+        if size > LIMIT_BYTES and (best is None or size > best[0]):
+            best = (size, entry)
+    return best[1] if best else None
+
+
+def _work(core: Core) -> None:
+    state = core.shrinking
+    try:
+        while True:
+            entry = _next(core)
+            if entry is None:
+                with state.lock:
+                    if not state.again:
+                        return
+                    state.again = False
+                continue
+            shrink_one(core, entry)
+    finally:
+        with state.lock:
+            state.running = state.again = False
+
+
+def _target(src: Path) -> Path:
+    """`<stem>.m4a` beside `src` (an .m4a keeps its own path)."""
+    if src.suffix.lower() == ".m4a":
+        return src
+    final = src.with_suffix(".m4a")
+    return final if not final.exists() else src.with_name(f"{src.stem}-opus.m4a")
+
+
+def _encode(core: Core, entry: JsonDict, src: Path, temp: Path) -> tuple[int, Plan]:
+    """Encode + tag `src` into `temp`; return (its untagged size, plan). RuntimeError: failed."""
+    duration = tagging.length_s(src) or entry.get("duration_s")
+    if not duration:
+        msg = "unknown duration"
+        raise RuntimeError(msg)
+    untagged = tagging.untagged_size(src)
+    size = src.stat().st_size
+    chosen = plan(float(duration), size - untagged if untagged is not None else 0)
+    hook = core.deps.shrink
+    assert hook is not None  # noqa: S101 - kick only starts a pass when the host has one
+    if not hook(str(src), str(temp), chosen.bitrate, chosen.sample_rate, chosen.channels):
+        msg = "the host encoder failed"
+        raise RuntimeError(msg)
+    fallback = tagging.Tags(
+        str(entry.get("title") or src.stem), entry.get("artist"), entry.get("album"), None
+    )
+    tagging.copy_tags(src, temp, fallback)
+    length = tagging.length_s(temp) or 0.0
+    if abs(length - float(duration)) > max(5.0, 0.02 * float(duration)):
+        msg = f"encoded {length:.0f} s of {float(duration):.0f} s"
+        raise RuntimeError(msg)
+    if temp.stat().st_size >= size:
+        msg = "the encoded file is not smaller"
+        raise RuntimeError(msg)
+    return (untagged if untagged is not None else size), chosen
+
+
+def shrink_one(core: Core, entry: JsonDict) -> bool:
+    """Shrink one indexed download; True when the smaller file is in place."""
+    src = Path(str(entry["path"]))
+    temp = src.with_name(src.name + TEMP_SUFFIX)
+    started, before = time.monotonic(), src.stat()
+    record: dict[str, Any] = {"event": "shrink", "file": src.name, "from_bytes": before.st_size}
+    try:
+        original, chosen = _encode(core, entry, src, temp)
+        record |= {"bitrate": chosen.bitrate, "to_bytes": temp.stat().st_size}
+        now = src.stat()
+        if (now.st_size, now.st_mtime_ns) != (before.st_size, before.st_mtime_ns):
+            record["outcome"] = "changed"  # swapped or retagged meanwhile: next pass
+            return False
+        final = _target(src)
+        fields = {"path": str(final), "shrunk_from": original, "shrink_error": None}
+        if not core.downloads.replace(str(src), {**entry, **fields}):
+            record["outcome"] = "deleted"
+            return False
+        temp.replace(final)
+        if final != src:
+            src.unlink(missing_ok=True)
+            with contextlib.suppress(Exception):  # best effort, like delete_local's
+                core.deps.delete_exports([str(src)])
+        record["outcome"] = "ok"
+    except (RuntimeError, CoreError, OSError) as exc:
+        record |= {"outcome": "failed", "error": f"{type(exc).__name__}: {exc}"}
+        core.downloads.replace(str(src), {**entry, "shrink_error": record["error"]})
+        return False
+    finally:
+        temp.unlink(missing_ok=True)
+        temp.with_name(temp.name + ".mdat").unlink(missing_ok=True)  # the host's scratch
+        core.latency(**record, ms=int((time.monotonic() - started) * 1000))
+    core.deps.files_changed()
+    return True
+
+
+def downloads_shrink(core: Core, _params: p.Params) -> JsonDict:
+    """Start the background pass (every launch); answers at once."""
+    return {"started": kick(core)}

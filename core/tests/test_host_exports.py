@@ -1,4 +1,4 @@
-"""The Android host's delete_exports hook: JSON paths to Kotlin, bytes back."""
+"""The Android host's delete_exports and shrink hooks: arguments to Kotlin, its answer back."""
 
 from __future__ import annotations
 
@@ -58,3 +58,39 @@ def test_delete_exports_without_a_listener_is_zero() -> None:
     host._STATE["listener"] = None
 
     assert host._delete_exports(["/f/a.m4a"]) == 0
+
+
+class _Encoder:
+    def __init__(self, answer: Any) -> None:
+        self.calls: list[tuple[Any, ...]] = []
+        self.answer = answer
+
+    def shrink(self, *args: Any) -> Any:
+        self.calls.append(args)
+        if isinstance(self.answer, Exception):
+            raise self.answer
+        return self.answer
+
+
+def test_shrink_hands_kotlin_the_plan_and_returns_its_verdict() -> None:
+    host = _host()
+    encoder = _Encoder(answer=True)
+    host._STATE["listener"] = encoder
+
+    assert host._shrink("/f/a.m4a", "/f/a.m4a.shrink", 8800, 16000, 1) is True
+    assert encoder.calls == [("/f/a.m4a", "/f/a.m4a.shrink", 8800, 16000, 1)]
+
+
+@pytest.mark.parametrize("answer", [RuntimeError("MediaCodec"), False])
+def test_shrink_failure_is_false(answer: Any) -> None:
+    host = _host()
+    host._STATE["listener"] = _Encoder(answer)
+
+    assert host._shrink("/f/a.m4a", "/f/a.m4a.shrink", 8800, 16000, 1) is False
+
+
+def test_shrink_without_a_listener_is_false() -> None:
+    host = _host()
+    host._STATE["listener"] = None
+
+    assert host._shrink("/f/a.m4a", "/f/a.m4a.shrink", 8800, 16000, 1) is False

@@ -34,7 +34,7 @@ newest yt-dlp `master` build. Remote: `github.com/kuhyx/tunedeck` (public).
 - latency: `scripts/latency_report.sh [-s serial]` (count/p50/p90 per source from
   the app's `latency.jsonl`; exit 1 when a target is missed) after
   `scripts/check_latency.sh cold|prefetched|download|local <ids>` drives plays
-- kotlin-check: `scripts/check_export_dir.sh` (JVM test of the slot-safe export dir)
+- kotlin-check: `scripts/check_export_dir.sh` (JVM tests: the slot-safe export dir, the shrinker's resampler + MP4 writer)
 - web-check: `flutter build web && scripts/check_web_desktop.sh` (Xvfb only)
 - deploy: `git -C ~/src/tunedeck pull --ff-only && ~/src/tunedeck/scripts/deploy.sh`
   (builds from the main checkout: phone_deploy refuses production installs from a worktree, exit 49;

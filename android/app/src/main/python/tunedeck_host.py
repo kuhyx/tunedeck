@@ -9,8 +9,9 @@ RSS and downloads all live in the core, which desktop shares.
 What stays host-side is only what is Android-specific: app paths, the
 bundled QuickJS binary, a yt-dlp logger whose warnings the debug self-test
 reads (:func:`last_warnings`), a download-finished hook so Kotlin can
-copy the file into the shared ``Music/tunedeck/`` collection, and a
-delete hook so ``delete_local`` removes that copy too.
+copy the file into the shared ``Music/tunedeck/`` collection, a
+delete hook so ``delete_local`` removes that copy too, and a shrink hook
+(Android's own Opus encoder) that keeps every download under 10 MB.
 """
 
 from __future__ import annotations
@@ -86,6 +87,17 @@ def _delete_exports(paths: list[str]) -> int:
     return max(freed, 0)
 
 
+def _shrink(src: str, dst: str, bitrate: int, sample_rate: int, channels: int) -> bool:
+    """Core ``shrink`` hook: Kotlin's platform-codec Opus encoder (AudioShrink.kt)."""
+    listener = _STATE["listener"]
+    if listener is None:
+        return False
+    try:
+        return bool(listener.shrink(src, dst, bitrate, sample_rate, channels))
+    except Exception:  # noqa: BLE001 -- recorded as the file's shrink_error
+        return False
+
+
 def _latency(record: dict[str, Any]) -> None:
     """Core latency sink: stamp the record and hand it to Kotlin (logcat + file)."""
     listener = _STATE["listener"]
@@ -116,7 +128,8 @@ def init(
 
     ``cookies`` is the decrypted Cookie header Kotlin keeps in its Keystore
     vault (never written in plaintext); ``listener`` is a Kotlin object with
-    ``downloadFinished()`` and ``deleteExports(pathsJson): Long``. ``backup_dir`` (None without the
+    ``downloadFinished()``, ``deleteExports(pathsJson): Long`` and
+    ``shrink(src, dst, bitrate, sampleRate, channels): Boolean``. ``backup_dir`` (None without the
     all-files permission) is where the core mirrors its state so it survives
     an uninstall; the core restores from it on a fresh install.
     """
@@ -145,6 +158,7 @@ def init(
             latency_sink=_latency,
             files_changed=_notify_download_finished,
             delete_exports=_delete_exports,
+            shrink=_shrink if listener is not None else None,
         ),
     )
 

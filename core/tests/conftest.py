@@ -160,6 +160,8 @@ class World:
     exports_deleted: list[list[str]] = field(default_factory=list)
     export_bytes: dict[str, int] = field(default_factory=dict)
     export_error: Exception | None = None
+    # The host's shrink hook (shrink.py); None = a host that cannot re-encode.
+    shrink: Callable[[str, str, int, int, int], bool] | None = None
 
     def deps(self) -> Deps:
         def load(path: str | None) -> types.ModuleType:
@@ -182,6 +184,7 @@ class World:
             lookup_spawn=lambda fn: fn(),
             files_changed=self._files_changed,
             delete_exports=self._delete_exports,
+            shrink=self.shrink,
         )
 
     def _files_changed(self) -> None:

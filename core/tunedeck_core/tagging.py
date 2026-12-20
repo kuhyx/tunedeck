@@ -72,6 +72,28 @@ def tag_m4a(path: Path, tags: Tags) -> None:
     audio.save()
 
 
+def copy_tags(src: Path, dst: Path, fallback: Tags) -> None:
+    """Give the .m4a `dst` every MP4 tag of `src`; `fallback` when `src` is no MP4 (an MP3)."""
+    try:
+        items: dict[str, Any] = dict(MP4(src).tags or {})
+    except MutagenError:
+        tag_m4a(dst, fallback)
+        return
+    audio, store = _writable(dst)
+    store.update(items)
+    audio.save()
+
+
+def length_s(path: Path) -> float | None:
+    """Duration of any audio file mutagen reads (None when it cannot)."""
+    try:
+        audio = mutagen.File(path)
+    except MutagenError, OSError:
+        return None
+    length = getattr(getattr(audio, "info", None), "length", None)
+    return float(length) if length else None
+
+
 def retitle_m4a(path: Path, title: str) -> None:
     """Replace only the title atom (artist, album and cover stay as they are)."""
     audio, store = _writable(path)

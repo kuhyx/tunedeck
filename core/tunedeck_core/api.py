@@ -20,7 +20,7 @@ import requests
 from ytmusicapi.exceptions import YTMusicError, YTMusicServerError, YTMusicUserError
 
 from tunedeck_core import artist as art
-from tunedeck_core import audit, extract, radio, ytdetails
+from tunedeck_core import audit, extract, radio, shrink, ytdetails
 from tunedeck_core import handlers as h
 from tunedeck_core import handlers_local as local
 from tunedeck_core import handlers_prefs as prefs
@@ -103,6 +103,7 @@ METHODS: dict[str, Method] = {
     "download_status": _local(h.download_status),
     "downloads_list": _local(h.downloads_list),
     "audit_downloads": _yt(audit.audit_downloads),
+    "downloads_shrink": _local(shrink.downloads_shrink),
     "rss_search": _local(h.rss_search),
     "rss_subscribe": _local(h.rss_subscribe),
     "rss_unsubscribe": _local(h.rss_unsubscribe),

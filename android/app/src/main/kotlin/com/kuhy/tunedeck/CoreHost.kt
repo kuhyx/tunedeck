@@ -29,7 +29,7 @@ object CoreHost {
     @Volatile
     private var backupActive = false
 
-    /** Called by the Python host: finished and deleted downloads, latency records. */
+    /** Called by the Python host: finished, deleted and shrunk downloads, latency records. */
     object DownloadListener {
         @JvmStatic
         fun downloadFinished() {
@@ -44,6 +44,11 @@ object CoreHost {
             val array = JSONArray(pathsJson)
             return MediaStoreExport.delete(app, List(array.length()) { array.getString(it) })
         }
+
+        /** The core's shrink hook (shrink.py): re-encode [src] into [dst] as Opus; never throws. */
+        @JvmStatic
+        fun shrink(src: String, dst: String, bitrate: Int, sampleRate: Int, channels: Int): Boolean =
+            AudioShrink.run(src, dst, bitrate, sampleRate, channels)
 
         @JvmStatic
         fun latency(line: String) {
@@ -110,7 +115,10 @@ object CoreHost {
         if (cookies.isNotEmpty()) CookieVault.save(app, cookies)
     }
 
-    /** Pulls the newest yt-dlp master build and exports pending downloads. */
+    /**
+     * Pulls the newest yt-dlp master build, exports pending downloads, then starts the
+     * background pass that shrinks every download over 10 MB (shrink.py).
+     */
     fun onLaunch(context: Context) {
         val app = context.applicationContext
         executor.execute {
@@ -118,6 +126,7 @@ object CoreHost {
             DownloadsRestore.run(app)
             call(app, "ytdlp_update", "{}")
             MediaStoreExport.sync(app)
+            call(app, "downloads_shrink", "{}")
         }
     }
 }

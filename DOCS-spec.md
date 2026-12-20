@@ -46,6 +46,13 @@ One Python core, two hosts. Flutter = UI + playback only, behind one Dart
 - **Divergence from Q11:** downloads are `.m4a` (AAC) tagged with mutagen MP4
   + cover art, not `.opus`: YouTube Opus is WebM-contained and cannot be
   tagged without ffmpeg, which is not bundled on Android.
+- **No download takes more than 10 MB.** On Android, a job finds each file
+  that is too big. It writes the sound as Opus in the same `.m4a`.
+  The file keeps its tags. The phone's own code does it (`AudioShrink.kt`).
+  The rate fits the length. A two hour talk gets 9 kbit per second.
+  A talk of more than three and a half hours still takes more.
+  The `downloads_shrink` call in DOCS-api.md has the rest.
+  The desktop host keeps its files as they came.
 - **yt-dlp stays out of every manifest** — fetched at runtime on both
   platforms, so the dependency-freshness gate never sees it (kuhy chose
   bleeding-edge `master` on purpose). Everything else: exact pins, newest stable.

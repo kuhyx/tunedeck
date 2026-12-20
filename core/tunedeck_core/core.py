@@ -68,10 +68,23 @@ class Deps:
     # Music/tunedeck/ MediaStore row it exported for each and returns the bytes
     # that freed (0 where there is none). Hosts without a shared copy: 0.
     delete_exports: Callable[[list[str]], int] = lambda _paths: 0
+    # Host hook: re-encode the audio at `src` into an Opus .m4a at `dst`
+    # (src, dst, bitrate bps, sample rate Hz, channels) -> True on success, so
+    # every download fits under shrink.LIMIT_BYTES. None: the host cannot (files stay as they are).
+    shrink: Callable[[str, str, int, int, int], bool] | None = None
 
     def replace(self, **changes: Any) -> Deps:
         """Copy with some dependencies swapped."""
         return dataclasses.replace(self, **changes)
+
+
+@dataclass
+class ShrinkState:
+    """The background shrink pass (shrink.py): one at a time, re-scan when kicked mid-pass."""
+
+    lock: threading.Lock = field(default_factory=threading.Lock)
+    running: bool = False
+    again: bool = False
 
 
 @dataclass(frozen=True)
@@ -144,6 +157,7 @@ class Core:
             DETAILS_CACHE_TTL_S, DETAILS_CACHE_ENTRIES
         )
         self._lock = threading.RLock()
+        self.shrinking = ShrinkState()
         # Shared by every yt-dlp use, exclusive while ytdlp_update swaps it.
         self.ytdlp_lock = SharedExclusiveLock()
         self._module: ModuleType | None = None

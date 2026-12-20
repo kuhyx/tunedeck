@@ -81,13 +81,16 @@ class DownloadManager:
         self._jobs: dict[str, _Job] = {}
         self._lock = threading.Lock()
 
-    def start(self, runner: Runner) -> JsonDict:
-        """Queue `runner`; returns the job as it was when queued."""
+    def start(self, runner: Runner, after: Callable[[], object] | None = None) -> JsonDict:
+        """Queue `runner`; returns the job as it was when queued.
+
+        `after` runs once a finished track is in the index (not after a failure).
+        """
         job = _Job(job_id=uuid.uuid4().hex)
         with self._lock:
             self._jobs[job.job_id] = job
             queued = job.snapshot()
-        self._spawn(lambda: self._run(job, runner))
+        self._spawn(lambda: self._run(job, runner, after))
         return queued
 
     def _progress(self, job: _Job) -> Progress:
@@ -97,7 +100,7 @@ class DownloadManager:
 
         return report
 
-    def _run(self, job: _Job, runner: Runner) -> None:
+    def _run(self, job: _Job, runner: Runner, after: Callable[[], object] | None) -> None:
         with self._lock:
             job.state = "running"
         try:
@@ -111,6 +114,8 @@ class DownloadManager:
         with self._lock:
             self._remember(track)
             job.state, job.progress, job.path = "done", 1.0, track["path"]
+        if after is not None:
+            after()
 
     def _fail(self, job: _Job, message: str) -> None:
         with self._lock:
@@ -127,13 +132,23 @@ class DownloadManager:
         The download date survives (an audit swap is not a new download) and
         the on-disk size, re-read on every list, is not stored.
         """
+        self.replace(str(track["path"]), track)
+
+    def replace(self, old_path: str, track: JsonDict) -> bool:
+        """Swap the entry at `old_path` for `track` (its path may differ); False when gone.
+
+        Like update: the download date survives and the on-disk size is not stored.
+        """
         stored = {k: v for k, v in track.items() if k not in _COMPUTED}
         with self._lock:
+            items = self._load()
+            found = any(t.get("path") == old_path for t in items)
             items = [
-                {"added_at": t.get("added_at")} | stored if t.get("path") == track["path"] else t
-                for t in self._load()
+                {"added_at": t.get("added_at")} | stored if t.get("path") == old_path else t
+                for t in items
             ]
             write_json(self._index, items)
+            return found
 
     def entries(self) -> list[JsonDict]:
         """Return the raw index (downloads.json), files on disk or not."""

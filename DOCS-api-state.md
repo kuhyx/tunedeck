@@ -39,3 +39,10 @@ is opaque to the core; the app uses its queue item id (`rss:<guid>`,
 The core keeps `{key: position_ms}` in `<state_dir>/positions.json` (atomic
 write, an unreadable file reads as empty), most recently saved last, and drops
 the oldest past 500 entries. Neither method needs YouTube.
+
+The host may set `backup_dir`, a folder that a wipe of the app spares.
+The core writes a copy of each state file to that folder.
+Six files get this copy.
+They hold your feeds, the queue, play spots and downloads.
+At start the core reads the copy for each lost file.
+The core keeps each file that is still there.

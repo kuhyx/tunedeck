@@ -35,6 +35,7 @@ read-only method once.
 - **Feed** `{url, title, author?, artwork?}`
 - **Episode** `{guid, feed_url, title, published?, duration_s?, audio_url, mime?}` (`published` ISO-8601)
 - **LocalTrack** `{path, title, artist?, album?, duration_s?, source: "youtube"|"rss"|"local", video_id?, guid?, itag?, audio_track_id?, acont?, filesize?, ai_dub?: bool, added_at?: int, size_bytes?: int}` (`title`/`artist` of a YouTube download = yt-dlp's music metadata `track`/`artist` when present, else the oEmbed original title / channel name, else yt-dlp's video title / uploader; `local` = any audio file found in the downloads dir that the core did not download itself; `video_id` set for YouTube downloads, `guid` = the episode guid for RSS ones, so the app can find the local copy of what it plays. The last five record which audio track a YouTube download saved: `itag`, `audio_track_id` (InnerTube `audioTrack.id`; null on the yt-dlp download path, which keeps only the language), `acont` (`original`, `dubbed`, `dubbed-auto`, `descriptive`, `secondary`, or null = untagged single-track video), `filesize` = YouTube's byte size of that track (before tagging), `ai_dub`; all null on RSS/local files and on downloads from before these fields existed. `added_at` = Unix seconds the download finished (`local` files and entries from before the field existed: the file mtime, stored once so an audit swap does not move it); `size_bytes` = the file's size on disk now (read on every list, never stored))
+- Each `LocalTrack` also holds `shrunk_from?: int` and `shrink_error?: str` (see `downloads_shrink`).
 - **Segment** `{category, action_type: "skip"|"mute"|"full"|"poi"|"chapter", start_s, end_s, uuid, description?}` (SponsorBlock; `start_s`/`end_s` are float seconds; `category` one of `sponsor`, `selfpromo`, `interaction`, `intro`, `outro`, `preview`, `filler`, `music_offtopic`, `exclusive_access`, `poi_highlight`, `chapter`; `description` = chapter name)
 - **Settings** `{auto_download: bool, sponsorblock: bool, sponsor_categories: {<category>: bool}}` (all 11 categories always present; everything defaults to `true`)
 - **DownloadJob** `{job_id, state: "queued"|"running"|"done"|"failed", progress: 0..1, path?, error?}`
@@ -71,7 +72,8 @@ read-only method once.
 | `download_start` | `{source: "youtube", video_id}` or `{source: "rss", episode: Episode}` | `DownloadJob` |
 | `download_status` | `{job_id}` | `DownloadJob` |
 | `downloads_list` | — | `{items: [LocalTrack]}` |
-| `audit_downloads` | `{once?: bool}` (see below) | `{skipped: bool, checked: int, redownloaded: int, retagged: int, flagged: int}` (counts are always present; all 0 when `skipped`) |
+| `audit_downloads` | `{once?: bool}` (see DOCS-api-downloads.md) | `{skipped: bool, checked: int, redownloaded: int, retagged: int, flagged: int}` (counts are always present; all 0 when `skipped`) |
+| `downloads_shrink` | — | `{started: bool}` (see DOCS-api-downloads.md) |
 | `rss_search` | `{query}` | `{items: [Feed]}` |
 | `rss_subscribe` | `{feed_url}` | `{feed: Feed}` |
 | `rss_unsubscribe` | `{feed_url}` | `{}` |
@@ -161,73 +163,10 @@ ok: false, error}`. List rows (search,
 channel, browse, artist, home, radio) are not corrected. `audit_downloads` (below)
 rewrites existing downloads' title tag and downloads.json entry to the original.
 
-`audit_downloads` re-checks every YouTube download in downloads.json (RSS and
-`local` files are skipped), synchronously: it answers when the pass is done
-(seconds to minutes; the host runs each call on its own worker thread). One
-track at a time:
-1. stored `acont: "original"` ⇒ ok, no request. (A stored null `acont` is not
-   taken as single-track proof: the classifier also stores null for an
-   untagged format of a multi-track video, so those get step 2.)
-2. InnerTube `/player` (the `extract_audio` clients): no offered format has an
-   `acont` or `audioTrack` ⇒ single-track ⇒ ok, fields recorded. Unless the
-   stored `acont`/`audio_track_id` already prove a multi-track video.
-3. Otherwise (multi-track, or an InnerTube miss) yt-dlp lists the formats with
-   the download's own m4a classifier (no download). Best track `dubbed-auto`
-   and the file's untagged size (below) equals that dub's `filesize` ⇒
-   `flagged`: fields recorded with `ai_dub: true`, an `audio_track` event with
-   `path: "audit"`, and no re-download (it could only fetch the same dub).
-   Best track `dubbed-auto` but another (or an unknown) size ⇒ `unknown`: the
-   file is not provably that dub, so nothing is flagged, recorded or fetched.
-   yt-dlp shows a single-track video, or the file's size without its tag box
-   (`moov.udta.meta`, which tag_m4a adds) equals the chosen format's
-   `filesize` ⇒ ok, fields recorded. Anything else (also an unknown size) ⇒
-   re-downloaded into a scratch dir under `state_dir`, tagged like any download
-   (an `audio_track` event with `path: "download"`), then swapped in atomically
-   at the same path and downloads.json entry. A failed re-download leaves the
-   old file and entry as they were.
-4. The same pass retags the title (`retagged` counts the changed ones).
-
-A track whose audio check failed (network, yt-dlp error, disk full while
-swapping) is `failed` and still gets step 4. A rate limit stops the pass: an
-InnerTube HTTP 429/bot check (which also starts its 5-minute cooldown), a
-cooldown already running, or yt-dlp reporting a bot check/429; that track and
-every later one fail with no request at all (no yt-dlp, no oEmbed). One pass
-at a time: a second call waits for the running one (then a `once` call skips). Each track logs
-`{side:"core", event:"audit", video_id, outcome: "ok"|"redownloaded"|"flagged"|"unknown"|"failed", error?}`
-(`unknown` has no count of its own; it is in `checked`).
-`once: true` (the automatic run after the update): when `state_dir/audit_v1.done`
-exists, answer `{skipped: true}` with all counts 0 at once, touching nothing.
-The marker is written after every pass that hit no rate limit (per-track
-failures do not block it, or one broken file would re-run the audit on every
-launch). Without `once` (the Settings button) a pass always runs and
-`skipped` is false. Gated by `youtube_available`.
-
-When `youtube_available` is false, every YouTube/ytmusic method returns
-`youtube_unavailable` without touching the network. On Android the host
-copies a finished download into `Music/tunedeck/` via MediaStore; the core
-only reports the app-private `path`. The copy is re-synced (the same MediaStore
-entry rewritten in place, never a duplicate) whenever the private file's size
-or mtime differs from what was exported. Besides every finished job, an
-`audit_downloads` pass that re-downloaded or retagged anything triggers that
-sweep through the host's `files_changed` hook.
-
-`sponsor_segments` uses SponsorBlock's hashed-prefix API: only the first 4
-hex digits of `sha256(video_id)` are sent
-(`GET https://sponsor.ajay.app/api/skipSegments/<prefix>?categories=[all 11]&actionTypes=["skip","mute","full","poi","chapter"]`)
-and the answer is filtered to the video. A 404 means no segments (`[]`, not
-an error); a transport failure is `network`. Results (incl. `[]`) are cached
-in memory; after a YouTube download finishes, its list is also written to
-`<downloads_dir>/<video_id>.sponsor.json` and that sidecar is read before
-the network, so offline playback of a download skips the same segments.
-A SponsorBlock failure never fails the download. Settings live in
-`<state_dir>/settings.json`.
-
-The host may set `backup_dir`, a folder that a wipe of the app spares.
-The core writes a copy of each state file to that folder.
-Six files get this copy.
-They hold your feeds, the queue, play spots and downloads.
-At start the core reads the copy for each lost file.
-The core keeps each file that is still there.
+With `youtube_available` false, each YouTube or YouTube Music call gives `youtube_unavailable`.
+It sends nothing on the net.
 
 `delete_local` and the persisted state (`downloads_view_*`, `queue_*`,
 `position_*`): [DOCS-api-state.md](DOCS-api-state.md).
+
+[DOCS-api-downloads.md](DOCS-api-downloads.md) holds `audit_downloads`, `downloads_shrink`, `sponsor_segments` and the shared copies.

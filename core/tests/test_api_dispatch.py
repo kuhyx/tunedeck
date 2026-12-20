@@ -46,6 +46,7 @@ CONTRACT = {
     "auth_logout",
     "download_status",
     "downloads_list",
+    "downloads_shrink",
     "rss_search",
     "rss_subscribe",
     "rss_unsubscribe",

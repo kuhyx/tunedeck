@@ -1,0 +1,117 @@
+"""downloads_shrink: every download over the limit is re-encoded by the host hook."""
+
+from __future__ import annotations
+
+import json
+import shutil
+import struct
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from tests.conftest import FIXTURES, World
+from tunedeck_core import api, shrink, tagging
+
+PAD = 4000  # a `free` box: the fixture is 801 bytes, the "encoded" copy stays that
+
+
+def _padded() -> bytes:
+    return (
+        (FIXTURES / "silence.m4a").read_bytes() + struct.pack(">I4s", 8 + PAD, b"free") + bytes(PAD)
+    )
+
+
+@pytest.fixture
+def calls(world: World, monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, str, int, int, int]]:
+    monkeypatch.setattr(shrink, "LIMIT_BYTES", 2000)
+    seen: list[tuple[str, str, int, int, int]] = []
+
+    def encode(src: str, dst: str, bitrate: int, rate: int, channels: int) -> bool:
+        seen.append((src, dst, bitrate, rate, channels))
+        shutil.copy(FIXTURES / "silence.m4a", dst)
+        return True
+
+    world.shrink = encode
+    world.configure(youtube_available=False)
+    return seen
+
+
+def _download(world: World, name: str, body: bytes) -> str:
+    url = f"https://cdn/{name}"
+    world.http.routes[url] = body
+    episode = {"guid": name, "feed_url": "https://f", "title": "Ep " + name, "audio_url": url}
+    job = api.call("download_start", {"source": "rss", "episode": episode})
+    done = api.call("download_status", {"job_id": job["job_id"]})
+    assert done["state"] == "done", done
+    return str(done["path"])
+
+
+def _index(world: World) -> dict[str, dict[str, Any]]:
+    items = json.loads((world.tmp / "state" / "downloads.json").read_text())
+    return {i["path"]: i for i in items}
+
+
+def test_plan_fits_the_long_podcast_under_the_limit() -> None:
+    chosen = shrink.plan(8673, 30_000)  # the 2.4 h Sarah Paine episode, a cover
+    assert chosen == shrink.Plan(8800, 16_000, 1)
+    assert chosen.bitrate / 8 * 8673 + 30_000 < shrink.LIMIT_BYTES
+    assert shrink.plan(900, 50_000) == shrink.Plan(85_600, 48_000, 2)  # a 15 min song
+    assert shrink.plan(20 * 3600, 0).bitrate == shrink.MIN_BPS
+    assert shrink.plan(60, 0).bitrate == shrink.MAX_BPS
+
+
+def test_a_big_download_is_replaced_in_place(world: World, calls: list[Any]) -> None:
+    path = _download(world, "a.m4a", _padded())
+    assert len(calls) == 1
+    src, dst, bitrate, _rate, _channels = calls[0]
+    assert (src, dst) == (path, path + ".shrink")
+    assert bitrate == shrink.MAX_BPS  # 0.18 s of audio
+    assert Path(path).stat().st_size < len(_padded())
+    assert not Path(dst).exists()
+    assert tagging.read_m4a(Path(path))["title"] == "Ep a.m4a"  # tags copied over
+    entry = _index(world)[path]
+    assert entry["shrunk_from"] > PAD  # the original's size without its tag box
+    assert entry["shrink_error"] is None
+    assert world.files_changed >= 1
+    assert [r["outcome"] for r in world.latency if r.get("event") == "shrink"] == ["ok"]
+    # Done once: a later pass leaves it alone.
+    assert api.call("downloads_shrink", {}) == {"started": True}
+    assert len(calls) == 1
+
+
+def test_a_small_download_is_left_alone(world: World, calls: list[Any]) -> None:
+    path = _download(world, "s.m4a", (FIXTURES / "silence.m4a").read_bytes())
+    assert calls == []
+    assert "shrunk_from" not in _index(world)[path]
+
+
+def test_an_mp3_becomes_m4a_and_its_shared_copy_goes(world: World, calls: list[Any]) -> None:
+    old = _download(world, "b.mp3", _padded())
+    new = str(Path(old).with_suffix(".m4a"))
+    assert len(calls) == 1
+    assert not Path(old).exists()
+    assert Path(new).is_file()
+    assert list(_index(world)) == [new]
+    assert [old] in world.exports_deleted
+    assert [i["path"] for i in api.call("downloads_list", {})["items"]] == [new]
+
+
+def test_a_failure_is_recorded_and_not_retried(world: World, calls: list[Any]) -> None:
+    def broken(*args: Any) -> bool:
+        calls.append(args)
+        return False
+
+    world.shrink = broken
+    world.configure(youtube_available=False)
+    path = _download(world, "c.m4a", _padded())
+    assert Path(path).stat().st_size > len(_padded())  # untouched: still tagged, still big
+    assert not Path(path + ".shrink").exists()
+    assert "encoder failed" in _index(world)[path]["shrink_error"]
+    api.call("downloads_shrink", {})
+    assert len(calls) == 1
+
+
+def test_without_a_host_hook_nothing_starts(world: World) -> None:
+    world.configure(youtube_available=False)
+    assert api.call("downloads_shrink", {}) == {"started": False}

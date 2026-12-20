@@ -10,6 +10,20 @@ names:
   UI: The UI shows the app on the screen.
   JS: A browser runs JS code.
   RAM: The RAM holds the data that a program needs right now.
+  Opus: Opus packs sound in a small file.
+  MB: One MB holds a million bytes.
+  kbit: One kbit holds a thousand bits.
+  bps: One bps sends one bit each second.
+  kbps: One kbps sends a thousand bits each second.
+  kHz: One kHz counts a thousand times each second.
+  MP4: An MP4 file holds sound or clips.
+  tunedeck: tunedeck is this app.
+  InnerTube: InnerTube is the API that the YouTube app talks to.
+  yt-dlp: yt-dlp gets sound and clips from YouTube.
+  oEmbed: oEmbed gives the name and the page of a YouTube clip.
+  RSS: An RSS feed lists the shows of a podcast.
+  SponsorBlock: SponsorBlock lists the parts of a clip that you can skip.
+  Settings: The Settings page holds the choices of the app.
 terms:
   podcast:
     forms: [podcast, podcasts]
@@ -27,3 +41,37 @@ terms:
   cookie:
     forms: [cookie, cookies]
     means: A cookie keeps your sign in to a site.
+  mono:
+    means: A mono file keeps one track of sound.
+  bytes:
+    forms: [bytes]
+    means: A file has a size in bytes.
+  "null":
+    means: A null field holds no value.
+  format:
+    forms: [format, formats]
+    means: A format is one way YouTube gives the sound of a clip.
+  video:
+    forms: [video, videos]
+    means: A video is a clip on YouTube.
+  dub:
+    forms: [dub, dubs]
+    means: A dub swaps the voice track of a clip for one in a new tongue.
+  title:
+    forms: [title, titles]
+    means: The title names a song or a clip.
+  cooldown:
+    means: A cooldown is a wait in which the core sends no request.
+  audit:
+    means: The audit checks each download once more.
+  limit:
+    means: A rate limit tells the app to wait and send less.
+  segment:
+    forms: [segment, segments]
+    means: A segment is one part of a clip, with a start and an end.
+  m4a:
+    means: An m4a file is an MP4 file that holds only sound.
+  hex:
+    means: A hex sign is one of 0 to 9 or a to f.
+  hash:
+    means: A hash is a short code that a long text maps to.

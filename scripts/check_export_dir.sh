@@ -1,9 +1,10 @@
 #!/bin/bash
 
 # ============================================================================
-# JVM unit test for the Android export-dir seam (ExportDir.kt): a phone-slot
-# build must never share prod's Music/tunedeck/. Compiles the pure Kotlin file
-# and its JUnit test with Gradle's bundled Kotlin compiler (Gradle's own
+# JVM unit tests for the pure Kotlin files: the export-dir seam (ExportDir.kt;
+# a phone-slot build must never share prod's Music/tunedeck/) and the halves of
+# the download shrinker (Resampler.kt, Mp4OpusWriter.kt). Compiles them and their
+# JUnit tests with Gradle's bundled Kotlin compiler (Gradle's own
 # testDebugUnitTest needs a mockable android.jar that the FOSS SDK cannot
 # build, and would also run Chaquopy), then runs JUnit. Needs JAVA_HOME or
 # `java` on PATH; JUnit comes from the Gradle cache (pulled by any build).
@@ -33,6 +34,9 @@ trap 'rm -rf "$OUT"' EXIT
 java -cp "$COMPILER_CP" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect \
     -cp "$JUNIT:$(jar "$GRADLE_LIB" 'kotlin-stdlib-*.jar')" -d "$OUT" \
     "$KT/main/kotlin/com/kuhy/tunedeck/ExportDir.kt" \
-    "$KT/test/kotlin/com/kuhy/tunedeck/ExportDirTest.kt"
+    "$KT/main/kotlin/com/kuhy/tunedeck/Resampler.kt" \
+    "$KT/main/kotlin/com/kuhy/tunedeck/Mp4OpusWriter.kt" \
+    "$KT/test/kotlin/com/kuhy/tunedeck/ExportDirTest.kt" \
+    "$KT/test/kotlin/com/kuhy/tunedeck/AudioShrinkPartsTest.kt"
 java -cp "$OUT:$JUNIT:$HAMCREST:$(jar "$GRADLE_LIB" 'kotlin-stdlib-*.jar')" \
-    org.junit.runner.JUnitCore com.kuhy.tunedeck.ExportDirTest
+    org.junit.runner.JUnitCore com.kuhy.tunedeck.ExportDirTest com.kuhy.tunedeck.AudioShrinkPartsTest

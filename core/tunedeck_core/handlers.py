@@ -9,7 +9,7 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 from urllib.parse import urlparse
 
-from tunedeck_core import audiotrack, original_title, rss, tagging
+from tunedeck_core import audiotrack, original_title, rss, shrink, tagging
 from tunedeck_core import params as p
 from tunedeck_core.core import Core
 from tunedeck_core.downloads import Progress
@@ -159,7 +159,8 @@ def download_start(core: Core, params: p.Params) -> JsonDict:
         runner = _youtube_runner(core, p.req_str(params, "video_id"))
     else:
         runner = _rss_runner(core, _episode_param(params))
-    return core.downloads.start(runner)
+    # Over shrink.LIMIT_BYTES: the background pass re-encodes it once it is indexed.
+    return core.downloads.start(runner, after=lambda: shrink.kick(core))
 
 
 def download_status(core: Core, params: p.Params) -> JsonDict:
