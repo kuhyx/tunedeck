@@ -61,6 +61,14 @@ def test_plan_fits_the_long_podcast_under_the_limit() -> None:
     assert shrink.plan(60, 0).bitrate == shrink.MAX_BPS
 
 
+def test_files_that_can_fit_go_first_biggest_first() -> None:
+    lenin = shrink.rank(609_860_197, 10.5 * 3600)  # stays over 10 MB even at 6 kbps
+    paine = shrink.rank(140_523_603, 8673)
+    song = shrink.rank(12_000_000, 300)
+    unknown = shrink.rank(11_000_000, None)  # tried early: its encode fails fast
+    assert sorted([lenin, song, unknown, paine], reverse=True) == [paine, song, unknown, lenin]
+
+
 def test_a_big_download_is_replaced_in_place(world: World, calls: list[Any]) -> None:
     path = _download(world, "a.m4a", _padded())
     assert len(calls) == 1

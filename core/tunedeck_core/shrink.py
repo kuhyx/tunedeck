@@ -1,8 +1,10 @@
 """Keep every download under 10 MB: the host re-encodes bigger ones to Opus in an .m4a.
 
-One background pass at a time (`kick`), the biggest file first, one file at a
-time; a download finishing or `downloads_shrink` (every launch) kicks it. The
-bitrate is what fits the file's duration into TARGET_BYTES (minus its tags),
+One background pass at a time (`kick`), one file at a time: first the files
+that can get under the limit, biggest first, then the ones too long to (a
+10 h lecture takes ~45 min of CPU and must not hold up the rest). A download
+finishing or `downloads_shrink` (every launch) kicks it. The bitrate is what
+fits the file's duration into TARGET_BYTES (minus its tags),
 so a 2.4 h podcast gets ~8.9 kbps mono speech and a 15 min song 48+ kbps.
 Opus cannot go below MIN_BPS: audio past ~3.5 h stays above the limit, still
 ~20x smaller than the 128 kbps original.
@@ -40,6 +42,8 @@ FULLBAND_BPS = 24_000
 # 400 bps = one byte per 20 ms Opus frame: CBR frames all share one size, so
 # the sample-size table stays a single number instead of 4 bytes per frame.
 BPS_STEP = 400
+# Longer audio stays over the limit even at MIN_BPS: it waits for the rest.
+FIT_MAX_S = TARGET_BYTES * 8 // MIN_BPS
 TEMP_SUFFIX = ".shrink"
 
 
@@ -74,24 +78,38 @@ def kick(core: Core) -> bool:
     return True
 
 
-def _next(core: Core) -> JsonDict | None:
-    """Pick the biggest indexed download over the limit that was never shrunk or failed."""
-    best: tuple[int, JsonDict] | None = None
+def rank(size: int, duration_s: float | None) -> tuple[bool, int]:
+    """Sort key, highest first: can it fit under the limit, then its size."""
+    return (duration_s is None or duration_s <= FIT_MAX_S, size)
+
+
+def _next(core: Core, lengths: dict[str, float | None]) -> JsonDict | None:
+    """Pick the top-`rank` download over the limit that was never shrunk or failed.
+
+    `lengths` caches each path's duration for the pass (one header read each).
+    """
+    best: tuple[tuple[bool, int], JsonDict] | None = None
     for entry in core.downloads.entries():
         if entry.get("shrunk_from") is not None or entry.get("shrink_error"):
             continue
         path = Path(str(entry.get("path")))
         size = path.stat().st_size if path.is_file() else 0
-        if size > LIMIT_BYTES and (best is None or size > best[0]):
-            best = (size, entry)
+        if size <= LIMIT_BYTES:
+            continue
+        if str(path) not in lengths:
+            lengths[str(path)] = tagging.length_s(path) or entry.get("duration_s")
+        key = rank(size, lengths[str(path)])
+        if best is None or key > best[0]:
+            best = (key, entry)
     return best[1] if best else None
 
 
 def _work(core: Core) -> None:
     state = core.shrinking
+    lengths: dict[str, float | None] = {}
     try:
         while True:
-            entry = _next(core)
+            entry = _next(core, lengths)
             if entry is None:
                 with state.lock:
                     if not state.again:

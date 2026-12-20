@@ -88,6 +88,7 @@ It also sets it to false while a job runs.
 That job checks the files once more at its end.
 The host calls it at each launch, and each new download calls it too.
 The job takes one file at a time, the big ones first.
+It takes a file that cannot fit in 10 MB after all the rest.
 It takes each file of more than 10 MB with no `shrunk_from` and no `shrink_error`.
 The host writes the sound of that file as Opus in an MP4 (`.m4a`).
 The rate fills 9,700,000 bytes, less the tags, for the length of the file.
