@@ -74,6 +74,7 @@ object CoreHost {
         module?.let { return it }
         val app = context.applicationContext
         appContext = app
+        ShrinkService.init(app)
         if (!Python.isStarted()) Python.start(AndroidPlatform(app))
         val host = Python.getInstance().getModule("tunedeck_host")
         val backup = backupDir()

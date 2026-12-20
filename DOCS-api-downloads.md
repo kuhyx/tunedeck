@@ -87,6 +87,9 @@ The call sets `started` to false when the host has no `shrink` hook.
 It also sets it to false while a job runs.
 That job checks the files once more at its end.
 The host calls it at each launch, and each new download calls it too.
+On Android, the `ShrinkService` keeps the app up while the job works.
+The app ends it a minute after the last file.
+Without it, Android stops the app 90 seconds after you leave it.
 The job takes one file at a time, the big ones first.
 It takes a file that cannot fit in 10 MB after all the rest.
 It takes each file of more than 10 MB with no `shrunk_from` and no `shrink_error`.

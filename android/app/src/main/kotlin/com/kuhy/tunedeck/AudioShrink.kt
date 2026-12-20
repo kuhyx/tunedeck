@@ -28,6 +28,7 @@ object AudioShrink {
     fun run(src: String, dst: String, bitrate: Int, sampleRate: Int, channels: Int): Boolean {
         val priority = Process.getThreadPriority(Process.myTid())
         Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
+        ShrinkService.hold() // else Android freezes the app mid-file once it leaves the screen
         return try {
             transcode(src, File(dst), bitrate, sampleRate, channels)
             true
@@ -37,6 +38,7 @@ object AudioShrink {
             false
         } finally {
             File("$dst.mdat").delete()
+            ShrinkService.release()
             Process.setThreadPriority(priority)
         }
     }
