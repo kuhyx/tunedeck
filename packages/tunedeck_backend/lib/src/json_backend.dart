@@ -215,10 +215,14 @@ class JsonBackend with JsonBrowse implements Backend {
     bool? autoDownload,
     bool? sponsorblock,
     Map<SponsorCategory, bool>? categories,
+    String? encoderUrl,
+    String? encoderToken,
   }) async => AppSettings.fromJson(
     await _call('settings_set', {
       'auto_download': ?autoDownload,
       'sponsorblock': ?sponsorblock,
+      'encoder_url': ?encoderUrl,
+      'encoder_token': ?encoderToken,
       if (categories != null)
         'sponsor_categories': {
           for (final e in categories.entries) e.key.wire: e.value,

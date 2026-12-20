@@ -19,6 +19,7 @@ export 'src/downloads_query.dart';
 export 'src/downloads_screen.dart';
 export 'src/downloads_toolbar.dart';
 export 'src/downloads_view.dart';
+export 'src/encoder_tile.dart';
 export 'src/feed_screen.dart';
 export 'src/feed_tile.dart';
 export 'src/icon_confirm.dart';

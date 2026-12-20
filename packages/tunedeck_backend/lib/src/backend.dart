@@ -193,6 +193,8 @@ abstract interface class Backend {
     bool? autoDownload,
     bool? sponsorblock,
     Map<SponsorCategory, bool>? categories,
+    String? encoderUrl,
+    String? encoderToken,
   });
 
   /// The player queue snapshot [saveQueue] stored last (opaque JSON), or

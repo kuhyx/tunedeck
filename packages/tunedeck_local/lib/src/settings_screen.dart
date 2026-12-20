@@ -9,6 +9,7 @@ import 'package:tunedeck_backend/tunedeck_backend.dart';
 import 'package:tunedeck_local/src/account_section.dart';
 import 'package:tunedeck_local/src/common.dart';
 import 'package:tunedeck_local/src/downloads_audit.dart';
+import 'package:tunedeck_local/src/encoder_tile.dart';
 import 'package:tunedeck_local/src/retry_on_resume.dart';
 import 'package:tunedeck_local/src/settings_controller.dart';
 import 'package:tunedeck_local/src/sponsor_settings.dart';
@@ -159,6 +160,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                   if (yt) YtdlpSection(backend: widget.backend),
                   if (yt) RecheckDownloadsTile(backend: widget.backend),
+                  if (widget.settings case final SettingsController s when yt)
+                    EncoderTile(settings: s),
                   if (yt)
                     AccountSection(
                       backend: widget.backend,

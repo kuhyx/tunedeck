@@ -98,6 +98,17 @@ def _shrink(src: str, dst: str, bitrate: int, sample_rate: int, channels: int) -
         return False
 
 
+def _shrink_hold(on: bool) -> None:  # noqa: FBT001 -- the core hook's one flag
+    """Core ``shrink_hold`` hook: keep ShrinkService up while the PC encodes a file."""
+    listener = _STATE["listener"]
+    if listener is None:
+        return
+    try:
+        listener.shrinkHold(on)
+    except Exception:  # noqa: BLE001,S110 -- best effort: only the freeze guard is lost
+        pass
+
+
 def _latency(record: dict[str, Any]) -> None:
     """Core latency sink: stamp the record and hand it to Kotlin (logcat + file)."""
     listener = _STATE["listener"]
@@ -129,7 +140,8 @@ def init(
     ``cookies`` is the decrypted Cookie header Kotlin keeps in its Keystore
     vault (never written in plaintext); ``listener`` is a Kotlin object with
     ``downloadFinished()``, ``deleteExports(pathsJson): Long`` and
-    ``shrink(src, dst, bitrate, sampleRate, channels): Boolean``. ``backup_dir`` (None without the
+    ``shrink(src, dst, bitrate, sampleRate, channels): Boolean`` and
+    ``shrinkHold(on)``. ``backup_dir`` (None without the
     all-files permission) is where the core mirrors its state so it survives
     an uninstall; the core restores from it on a fresh install.
     """
@@ -159,6 +171,7 @@ def init(
             files_changed=_notify_download_finished,
             delete_exports=_delete_exports,
             shrink=_shrink if listener is not None else None,
+            shrink_hold=_shrink_hold,
         ),
     )
 

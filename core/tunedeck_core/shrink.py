@@ -15,6 +15,10 @@ still indexed; the entry keeps its date and records `shrunk_from` (the
 original's size without its tag box, for audit_downloads). An .mp3/.ogg
 download becomes `<stem>.m4a` (its old shared copy is deleted). A failure is
 recorded as `shrink_error` and that file is not tried again.
+
+With `encoder_url` set (settings), each encode goes to the PC first
+(remote_shrink.py: resumable upload, encode, fetch); an unreachable PC, one
+that stops answering for 2 min, or a PC-side failure falls back to the phone.
 """
 
 from __future__ import annotations
@@ -28,7 +32,7 @@ from pathlib import Path
 from typing import Any
 
 from tunedeck_core import params as p
-from tunedeck_core import tagging
+from tunedeck_core import remote_shrink, tagging
 from tunedeck_core.core import Core
 from tunedeck_core.errors import CoreError
 
@@ -154,8 +158,32 @@ def _target(src: Path) -> Path:
     return final if not final.exists() else src.with_name(f"{src.stem}-opus.m4a")
 
 
-def _encode(core: Core, entry: JsonDict, src: Path, temp: Path) -> tuple[int, Plan]:
-    """Encode + tag `src` into `temp`; return (its untagged size, plan). RuntimeError: failed."""
+def _remote(core: Core) -> remote_shrink.Remote | None:
+    settings = core.settings.get()
+    url = str(settings.get("encoder_url") or "")
+    return remote_shrink.Remote(url, str(settings.get("encoder_token") or "")) if url else None
+
+
+def _run_encoder(core: Core, src: Path, temp: Path, chosen: Plan) -> str:
+    """Encode `src` into `temp` on the PC when it answers, else here; return where."""
+    args = (chosen.bitrate, chosen.sample_rate, chosen.channels)
+    if (remote := _remote(core)) is not None:
+        core.deps.shrink_hold(True)  # noqa: FBT003 - the hook's one flag
+        try:
+            if remote_shrink.encode(remote, src, temp, args):
+                return "pc"
+        finally:
+            core.deps.shrink_hold(False)  # noqa: FBT003
+    hook = core.deps.shrink
+    assert hook is not None  # noqa: S101 - kick only starts a pass when the host has one
+    if not hook(str(src), str(temp), *args):
+        msg = "the host encoder failed"
+        raise RuntimeError(msg)
+    return "phone"
+
+
+def _encode(core: Core, entry: JsonDict, src: Path, temp: Path) -> tuple[int, Plan, str]:
+    """Encode + tag `src` into `temp`: (its untagged size, plan, where). RuntimeError: failed."""
     duration = tagging.length_s(src) or entry.get("duration_s")
     if not duration:
         msg = "unknown duration"
@@ -163,11 +191,7 @@ def _encode(core: Core, entry: JsonDict, src: Path, temp: Path) -> tuple[int, Pl
     untagged = tagging.untagged_size(src)
     size = src.stat().st_size
     chosen = plan(float(duration), size - untagged if untagged is not None else 0)
-    hook = core.deps.shrink
-    assert hook is not None  # noqa: S101 - kick only starts a pass when the host has one
-    if not hook(str(src), str(temp), chosen.bitrate, chosen.sample_rate, chosen.channels):
-        msg = "the host encoder failed"
-        raise RuntimeError(msg)
+    where = _run_encoder(core, src, temp, chosen)
     fallback = tagging.Tags(
         str(entry.get("title") or src.stem), entry.get("artist"), entry.get("album"), None
     )
@@ -179,7 +203,7 @@ def _encode(core: Core, entry: JsonDict, src: Path, temp: Path) -> tuple[int, Pl
     if temp.stat().st_size >= size:
         msg = "the encoded file is not smaller"
         raise RuntimeError(msg)
-    return (untagged if untagged is not None else size), chosen
+    return (untagged if untagged is not None else size), chosen, where
 
 
 def shrink_one(core: Core, entry: JsonDict) -> bool:
@@ -189,8 +213,8 @@ def shrink_one(core: Core, entry: JsonDict) -> bool:
     started, before = time.monotonic(), src.stat()
     record: dict[str, Any] = {"event": "shrink", "file": src.name, "from_bytes": before.st_size}
     try:
-        original, chosen = _encode(core, entry, src, temp)
-        record |= {"bitrate": chosen.bitrate, "to_bytes": temp.stat().st_size}
+        original, chosen, where = _encode(core, entry, src, temp)
+        record |= {"bitrate": chosen.bitrate, "to_bytes": temp.stat().st_size, "on": where}
         now = src.stat()
         if (now.st_size, now.st_mtime_ns) != (before.st_size, before.st_mtime_ns):
             record["outcome"] = "changed"  # swapped or retagged meanwhile: next pass
@@ -213,6 +237,7 @@ def shrink_one(core: Core, entry: JsonDict) -> bool:
     finally:
         temp.unlink(missing_ok=True)
         temp.with_name(temp.name + ".mdat").unlink(missing_ok=True)  # the host's scratch
+        temp.with_name(temp.name + ".part").unlink(missing_ok=True)  # a cut PC fetch
         core.latency(**record, ms=int((time.monotonic() - started) * 1000))
     core.deps.files_changed()
     return True

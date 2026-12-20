@@ -140,6 +140,8 @@ class AppSettings {
     this.autoDownload = true,
     this.sponsorblock = true,
     this.categories = const {},
+    this.encoderUrl = '',
+    this.encoderToken = '',
   });
 
   /// Parses the contract's Settings shape.
@@ -152,6 +154,8 @@ class AppSettings {
         if (SponsorCategory.parse(key) case final SponsorCategory c)
           c: value! as bool,
     },
+    encoderUrl: j['encoder_url'] as String? ?? '',
+    encoderToken: j['encoder_token'] as String? ?? '',
   );
 
   /// The defaults (everything on).
@@ -166,6 +170,13 @@ class AppSettings {
   /// Per-category switches.
   final Map<SponsorCategory, bool> categories;
 
+  /// The PC encoder that shrinks downloads for the phone (`http://host:8779`);
+  /// empty = the phone encodes on its own.
+  final String encoderUrl;
+
+  /// The PC encoder's token (`~/.local/state/tunedeck/encode_token` on the PC).
+  final String encoderToken;
+
   /// Whether [c] is acted on: master switch and its own switch both on.
   bool categoryOn(SponsorCategory c) => sponsorblock && (categories[c] ?? true);
 
@@ -174,9 +185,13 @@ class AppSettings {
     bool? autoDownload,
     bool? sponsorblock,
     Map<SponsorCategory, bool>? categories,
+    String? encoderUrl,
+    String? encoderToken,
   }) => AppSettings(
     autoDownload: autoDownload ?? this.autoDownload,
     sponsorblock: sponsorblock ?? this.sponsorblock,
     categories: {...this.categories, ...?categories},
+    encoderUrl: encoderUrl ?? this.encoderUrl,
+    encoderToken: encoderToken ?? this.encoderToken,
   );
 }

@@ -118,6 +118,17 @@ void main() {
     expect(after.autoDownload, isFalse);
     await JsonBackend(set).updateSettings(sponsorblock: false);
     expect(set.params, {'sponsorblock': false});
+    await JsonBackend(set)
+        .updateSettings(encoderUrl: 'http://pc:8779', encoderToken: 't');
+    expect(set.params, {'encoder_url': 'http://pc:8779', 'encoder_token': 't'});
+    final pc = _Recorder({
+      ..._settingsJson(),
+      'encoder_url': 'http://pc:8779',
+      'encoder_token': 't',
+    });
+    final read = await JsonBackend(pc).settings();
+    expect((read.encoderUrl, read.encoderToken), ('http://pc:8779', 't'));
+    expect(s.encoderUrl, isEmpty); // an older core without the keys
   });
 
   test('AppSettings defaults are all on; master switch gates categories', () {

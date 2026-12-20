@@ -15,6 +15,8 @@ def test_defaults_are_all_on_and_need_no_youtube(world: World) -> None:
     assert api.call("settings_get", {}) == {
         "auto_download": True,
         "sponsorblock": True,
+        "encoder_url": "",
+        "encoder_token": "",
         "sponsor_categories": ALL_ON,
     }
 
@@ -40,6 +42,9 @@ def test_bad_updates_are_rejected_and_change_nothing(world: World) -> None:
         {"sponsor_categories": {"nope": True}},
         {"sponsor_categories": {"intro": "off"}},
         {"sponsor_categories": ["intro"]},
+        {"encoder_url": 5},
+        {"encoder_url": "192.168.1.43:8779"},
+        {"encoder_token": "x" * 501},
     ):
         assert api.call("settings_set", bad)["error"]["code"] == "bad_params", bad
     assert api.call("settings_get", {})["sponsor_categories"] == ALL_ON
@@ -59,3 +64,12 @@ def test_hand_edited_garbage_falls_back_to_defaults(world: World) -> None:
     assert api.call("settings_get", {})["sponsor_categories"] == ALL_ON
     (state / "settings.json").write_text("{not json")
     assert api.call("settings_get", {})["auto_download"] is True
+
+
+def test_the_pc_encoder_address_is_kept_trimmed(world: World) -> None:
+    world.configure()
+    got = api.call(
+        "settings_set", {"encoder_url": " http://192.168.1.43:8779 ", "encoder_token": "t0k "}
+    )
+    assert (got["encoder_url"], got["encoder_token"]) == ("http://192.168.1.43:8779", "t0k")
+    assert api.call("settings_set", {"encoder_url": ""})["encoder_url"] == ""

@@ -75,10 +75,14 @@ mixin FakePrefs implements Backend {
     bool? autoDownload,
     bool? sponsorblock,
     Map<SponsorCategory, bool>? categories,
+    String? encoderUrl,
+    String? encoderToken,
   }) async => _settings = _settings.copyWith(
     autoDownload: autoDownload,
     sponsorblock: sponsorblock,
     categories: categories,
+    encoderUrl: encoderUrl,
+    encoderToken: encoderToken,
   );
 
   @override

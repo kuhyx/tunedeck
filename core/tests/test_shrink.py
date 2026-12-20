@@ -6,6 +6,7 @@ import json
 import shutil
 import struct
 import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 
@@ -166,3 +167,55 @@ def test_workers_side_by_side_never_take_the_same_file(world: World, calls: list
     for t in threads:
         t.join(10)
     assert len(calls) == len(paths)  # nothing is encoded twice
+
+
+class _FailingPc(BaseHTTPRequestHandler):
+    """A PC encoder that answers /health and reports every job failed."""
+
+    def log_message(self, format: str, *args: object) -> None:  # noqa: A002
+        del format, args
+
+    def do_GET(self) -> None:
+        body = b'{"ok": true}' if self.path == "/health" else b'{"have": 0, "state": "failed"}'
+        self.send_response(200)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+
+def _holds(world: World) -> list[bool]:
+    seen: list[bool] = []
+    api.configure(
+        {
+            "state_dir": str(world.tmp / "state"),
+            "downloads_dir": str(world.tmp / "music"),
+            "youtube_available": False,
+        },
+        deps=world.deps().replace(shrink_hold=seen.append),
+    )
+    return seen
+
+
+def test_an_unreachable_pc_leaves_the_encode_to_the_phone(world: World, calls: list[Any]) -> None:
+    holds = _holds(world)
+    api.call("settings_set", {"encoder_url": "http://127.0.0.1:9", "encoder_token": "t"})
+    _download(world, "p.m4a", _padded())
+    assert len(calls) == 1
+    assert holds == [True, False]
+    record = next(r for r in world.latency if r.get("event") == "shrink")
+    assert (record["outcome"], record["on"]) == ("ok", "phone")
+
+
+def test_a_job_the_pc_fails_is_encoded_on_the_phone(world: World, calls: list[Any]) -> None:
+    pc = ThreadingHTTPServer(("127.0.0.1", 0), _FailingPc)
+    threading.Thread(target=pc.serve_forever, daemon=True).start()
+    try:
+        _holds(world)
+        url = f"http://127.0.0.1:{pc.server_address[1]}"
+        api.call("settings_set", {"encoder_url": url, "encoder_token": "t"})
+        path = _download(world, "q.m4a", _padded())
+    finally:
+        pc.shutdown()
+        pc.server_close()
+    assert len(calls) == 1
+    assert _index(world)[path]["shrink_error"] is None

@@ -1,0 +1,18 @@
+[Unit]
+Description=tunedeck: shrink encoder for the phone (tunedeck_desktop.encoder, tcp/8779, token in ~/.local/state/tunedeck/encode_token)
+After=network-online.target
+
+[Service]
+# @DESKTOP_DIR@ and @PYTHON@ are filled in by install_encoder.sh.
+WorkingDirectory=@DESKTOP_DIR@
+Environment=PYTHONPATH=@DESKTOP_DIR@
+ExecStart=@PYTHON@ -m tunedeck_desktop.encoder
+Restart=always
+RestartSec=5
+# Background work: the PC's own use comes first.
+Nice=19
+CPUWeight=10
+IOWeight=10
+
+[Install]
+WantedBy=default.target

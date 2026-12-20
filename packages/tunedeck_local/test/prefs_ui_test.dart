@@ -12,6 +12,8 @@ class _NoSave extends ScriptedBackend {
     bool? autoDownload,
     bool? sponsorblock,
     Map<SponsorCategory, bool>? categories,
+    String? encoderUrl,
+    String? encoderToken,
   }) async => throw netError;
 }
 
@@ -82,6 +84,37 @@ void main() {
     await tester.pump();
     expect(find.textContaining('Could not save'), findsOneWidget);
     expect(isOn(tester, 'Sponsor'), isTrue);
+  });
+
+  testWidgets('PC encoder: address + token saved, then forgotten', (
+    tester,
+  ) async {
+    final b = ScriptedBackend();
+    final s = await loaded(b);
+    await pumpScreen(
+      tester,
+      SettingsScreen(backend: b, settings: s, onLogin: () async {}),
+    );
+    final tile = find.byKey(const Key('pc-encoder'));
+    await tester.ensureVisible(tile);
+    await tester.pump();
+    await tester.tap(tile);
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('pc-encoder-url')),
+      '192.168.1.43:8779',
+    );
+    await tester.enterText(find.byKey(const Key('pc-encoder-token')), ' tk ');
+    await tester.ensureVisible(find.byKey(const Key('pc-encoder-save')));
+    await tester.tap(find.byKey(const Key('pc-encoder-save')));
+    await tester.pumpAndSettle();
+    final saved = await b.settings();
+    expect(saved.encoderUrl, 'http://192.168.1.43:8779');
+    expect(saved.encoderToken, 'tk');
+    expect(find.text('http://192.168.1.43:8779'), findsWidgets);
+    await tester.tap(find.byKey(const Key('pc-encoder-clear')));
+    await tester.pumpAndSettle();
+    expect((await b.settings()).encoderUrl, isEmpty);
   });
 
   testWidgets('no SponsorBlock section without YouTube', (tester) async {

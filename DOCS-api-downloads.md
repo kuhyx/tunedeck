@@ -113,12 +113,38 @@ It sets `shrunk_from` to the old size, less its tag box.
 A fail sets `shrink_error`, and the job does not try that file again.
 The host calls `files_changed` for each new small file.
 A fresh download by `audit_downloads` clears both fields.
-Each file logs this line:
+Each file logs this line (`on` says which side made the new file):
 
 ```
-{side:"core", event:"shrink", file, from_bytes, to_bytes?, bitrate?,
+{side:"core", event:"shrink", file, from_bytes, to_bytes?, bitrate?, on?:"pc"|"phone",
  outcome:"ok"|"changed"|"deleted"|"failed", error?, ms}
 ```
+
+The PC can do the work for the phone.
+The user sets `encoder_url` (Settings) to `http(s)://host:port`, or `""` for none.
+`encoder_token` holds its key; the core trims both.
+Each of the two holds up to 500 signs.
+The PC runs `desktop/tunedeck_desktop/encoder.py` (`desktop/install_encoder.sh`).
+The core sends the key in `X-Tunedeck-Token` on each call.
+The core asks `GET /health` first and waits up to two seconds.
+With no word back, the phone does the work, as above.
+Else the phone sends the file to the PC in 4 MB parts.
+Then it waits, and then it gets the new file.
+The phone can pick up each step where it stopped.
+The PC tells the phone how much of the file it holds.
+The PC keeps each job on disk.
+It writes the sound in parts of ten minutes.
+So a stop costs one part at most.
+The phone gets the file with `Range` into `<file>.shrink.part`.
+The core makes the job's key from the size and the plan.
+The key takes in the first and last MB, too.
+So when the phone starts again, the next pass finds the same job.
+The phone does the job when the PC fails it.
+It does it too when the PC stops for two minutes.
+The phone checks the new file just as above.
+The core calls `shrink_hold(True)` while it waits on the PC, and then `False`.
+On Android, that call keeps `ShrinkService` up.
+The PC drops a job 7 days after its last use.
 
 On Android, MediaStore gets a copy of each new download in `Music/tunedeck/`.
 The core gives only the `path` that the app keeps for its own use.

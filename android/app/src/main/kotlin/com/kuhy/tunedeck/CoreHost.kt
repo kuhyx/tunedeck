@@ -50,6 +50,12 @@ object CoreHost {
         fun shrink(src: String, dst: String, bitrate: Int, sampleRate: Int, channels: Int): Boolean =
             AudioShrink.run(src, dst, bitrate, sampleRate, channels)
 
+        /** The PC encoder (remote_shrink.py) has a file: hold the foreground service meanwhile. */
+        @JvmStatic
+        fun shrinkHold(on: Boolean) {
+            if (on) ShrinkService.hold() else ShrinkService.release()
+        }
+
         @JvmStatic
         fun latency(line: String) {
             val app = appContext ?: return

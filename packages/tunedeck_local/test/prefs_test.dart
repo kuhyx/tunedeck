@@ -18,6 +18,8 @@ class _FailingSettings extends ScriptedBackend {
     bool? autoDownload,
     bool? sponsorblock,
     Map<SponsorCategory, bool>? categories,
+    String? encoderUrl,
+    String? encoderToken,
   }) async => throw netError;
 }
 

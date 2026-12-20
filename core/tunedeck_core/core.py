@@ -72,6 +72,9 @@ class Deps:
     # (src, dst, bitrate bps, sample rate Hz, channels) -> True on success, so
     # every download fits under shrink.LIMIT_BYTES. None: the host cannot (files stay as they are).
     shrink: Callable[[str, str, int, int, int], bool] | None = None
+    # Host hook: True while shrink.py waits on the PC encoder (remote_shrink.py),
+    # False after; Android holds its foreground service so it is not frozen meanwhile.
+    shrink_hold: Callable[[bool], None] = lambda _on: None
 
     def replace(self, **changes: Any) -> Deps:
         """Copy with some dependencies swapped."""

@@ -38,6 +38,7 @@ read-only method once.
 - Each `LocalTrack` also holds `shrunk_from?: int` and `shrink_error?: str` (see `downloads_shrink`).
 - **Segment** `{category, action_type: "skip"|"mute"|"full"|"poi"|"chapter", start_s, end_s, uuid, description?}` (SponsorBlock; `start_s`/`end_s` are float seconds; `category` one of `sponsor`, `selfpromo`, `interaction`, `intro`, `outro`, `preview`, `filler`, `music_offtopic`, `exclusive_access`, `poi_highlight`, `chapter`; `description` = chapter name)
 - **Settings** `{auto_download: bool, sponsorblock: bool, sponsor_categories: {<category>: bool}}` (all 11 categories always present; everything defaults to `true`)
+- `Settings` also holds `encoder_url: str` and `encoder_token: str` (see `downloads_shrink`).
 - **DownloadJob** `{job_id, state: "queued"|"running"|"done"|"failed", progress: 0..1, path?, error?}`
 
 `?` = may be `null`. `duration_s` is an integer number of seconds.

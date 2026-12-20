@@ -31,12 +31,16 @@ class SettingsController extends ChangeNotifier {
     bool? autoDownload,
     bool? sponsorblock,
     Map<SponsorCategory, bool>? categories,
+    String? encoderUrl,
+    String? encoderToken,
   }) async {
     final before = value;
     value = value.copyWith(
       autoDownload: autoDownload,
       sponsorblock: sponsorblock,
       categories: categories,
+      encoderUrl: encoderUrl,
+      encoderToken: encoderToken,
     );
     notifyListeners();
     try {
@@ -44,6 +48,8 @@ class SettingsController extends ChangeNotifier {
         autoDownload: autoDownload,
         sponsorblock: sponsorblock,
         categories: categories,
+        encoderUrl: encoderUrl,
+        encoderToken: encoderToken,
       );
     } on Object {
       value = before;
