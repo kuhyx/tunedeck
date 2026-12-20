@@ -8,8 +8,7 @@ Living document. Agreed with kuhy 2026-10-16 (Q1–Q15, then `override`).
   runs the newest yt-dlp `master` build so YouTube-side breakage is fixed the
   day upstream fixes it. Music + audio-only playback of ANY YouTube video +
   RSS podcasts, streamed or downloaded, with a real YouTube Music login.
-- **Done when (Android, Pixel 23181JEGR08034, during a workout window —
-  googlevideo is blocked outside workouts by design):**
+- **The phone must pass all of these checks:**
   1. Log in to YouTube Music; Liked songs list loads.
   2. Liking a track in tunedeck shows as liked on music.youtube.com.
   3. A non-podcast YouTube video (search tab "YouTube") plays audio-only with
