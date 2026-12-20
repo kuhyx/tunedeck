@@ -52,7 +52,24 @@ stage_done() {
     tree_is_clean || return 1
     local path
     path="$(ledger_path)"
-    [[ -f "$path" ]] && grep -qxF "$(git rev-parse 'HEAD^{tree}') $1" "$path"
+    [[ -f "$path" ]] || return 1
+    grep -qxF "$(git rev-parse 'HEAD^{tree}') $1" "$path" && return 0
+    docs_only_carry "$1" "$path"
+}
+
+# A stage that passed on a recent ancestor still holds when everything since
+# then is Markdown: no stage reads a .md file (no asset, test or build input
+# does), so a one-line spec edit no longer reruns the minutes-long mirror.
+# Any non-.md path in the diff, or no ancestor in the last 50, means rerun.
+docs_only_carry() {
+    local stage="$1" path="$2" commit changed
+    for commit in $(git rev-list --max-count=50 HEAD); do
+        grep -qxF "$(git rev-parse "$commit^{tree}") $stage" "$path" || continue
+        changed="$(git diff --name-only "$commit" HEAD)"
+        [[ -n $changed ]] && ! grep -qv '\.md$' <<<"$changed" && return 0
+        return 1
+    done
+    return 1
 }
 
 record_stage() {
