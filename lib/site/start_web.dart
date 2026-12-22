@@ -15,9 +15,10 @@ import 'package:tunedeck_backend/tunedeck_backend.dart';
 import 'package:tunedeck_player/tunedeck_player.dart';
 import 'package:web/web.dart' as web;
 
-// The sandbox script prefixes both names with `app:tunedeck:`.
-const _stateKey = 'tunedeck.library';
+// The sandbox script prefixes database names with `app:tunedeck:`.
 const _database = 'tunedeck';
+const _stateStore = 'state';
+const _stateKey = 'library';
 
 /// Builds the app on this browser's own storage.
 Future<Widget> startSite() async {
@@ -42,33 +43,48 @@ Future<Widget> startSite() async {
   );
 }
 
-/// State in `localStorage`, audio files in IndexedDB.
+/// The state text and the audio files, each in its own IndexedDB database.
 class BrowserStorage implements SiteStorage {
-  new _(this._files);
+  new _(this._files, this._stateDb, this._state);
 
-  /// Opens both stores.
-  static Future<BrowserStorage> open({String database = _database}) async =>
-      BrowserStorage._(
-        await BlobStore.open(
-          idbFactoryBrowser,
-          database: database,
-          makeUrl: (bytes, mimeType) => web.URL.createObjectURL(
-            web.Blob([bytes.toJS].toJS, web.BlobPropertyBag(type: mimeType)),
-          ),
-          // A JS interop member cannot be torn off.
-          // ignore: unnecessary_lambdas
-          revokeUrl: (url) => web.URL.revokeObjectURL(url),
-        ),
-      );
+  /// Opens both databases and reads the saved state.
+  static Future<BrowserStorage> open({String database = _database}) async {
+    final files = await BlobStore.open(
+      idbFactoryBrowser,
+      database: database,
+      makeUrl: (bytes, mimeType) => web.URL.createObjectURL(
+        web.Blob([bytes.toJS].toJS, web.BlobPropertyBag(type: mimeType)),
+      ),
+      // A JS interop member cannot be torn off.
+      // ignore: unnecessary_lambdas
+      revokeUrl: (url) => web.URL.revokeObjectURL(url),
+    );
+    final stateDb = await idbFactoryBrowser.open(
+      '$database.state',
+      version: 1,
+      onUpgradeNeeded: (event) => event.database.createObjectStore(_stateStore),
+    );
+    final txn = stateDb.transaction(_stateStore, idbModeReadOnly);
+    final saved = await txn.objectStore(_stateStore).getObject(_stateKey);
+    await txn.completed;
+    return BrowserStorage._(files, stateDb, saved as String?);
+  }
 
   final BlobStore _files;
+  final Database _stateDb;
+
+  // Held in memory so [readState] can answer at once.
+  String? _state;
 
   @override
-  String? readState() => web.window.localStorage.getItem(_stateKey);
+  String? readState() => _state;
 
   @override
-  void writeState(String state) =>
-      web.window.localStorage.setItem(_stateKey, state);
+  void writeState(String state) {
+    _state = state;
+    final txn = _stateDb.transaction(_stateStore, idbModeReadWrite);
+    unawaited(txn.objectStore(_stateStore).put(state, _stateKey));
+  }
 
   @override
   Future<void> putFile(String key, Uint8List bytes) => _files.put(key, bytes);

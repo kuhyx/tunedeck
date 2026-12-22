@@ -103,7 +103,7 @@ class SiteLibrary implements Transport {
       'artist': tags.artist ?? artist,
       'album': tags.album,
       'duration_s': seconds,
-      'source': TrackSource.rss.name,
+      'source': TrackSource.local.name,
       'added_at': DateTime.now().millisecondsSinceEpoch ~/ 1000,
       'size_bytes': bytes.length,
     };

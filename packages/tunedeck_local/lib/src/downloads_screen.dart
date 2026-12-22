@@ -14,6 +14,7 @@ import 'package:tunedeck_local/src/downloads_jobs.dart';
 import 'package:tunedeck_local/src/downloads_query.dart';
 import 'package:tunedeck_local/src/downloads_toolbar.dart';
 import 'package:tunedeck_local/src/downloads_view.dart';
+import 'package:tunedeck_local/src/query_values.dart';
 import 'package:tunedeck_local/src/settings_controller.dart';
 import 'package:tunedeck_local/src/sponsor_settings.dart';
 
@@ -29,8 +30,12 @@ class DownloadsScreen extends StatefulWidget {
     this.settings,
     this.trackBadge,
     this.extraActions = const [],
+    this.kindChips = DownloadKind.values,
     super.key,
   });
+
+  /// The kinds offered as filter chips.
+  final List<DownloadKind> kindChips;
 
   /// App bar actions before the screen's own.
   final List<Widget> extraActions;
@@ -167,6 +172,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
       errors: errors,
       onChanged: _setView,
       leading: jobs ? JobsChip(downloads: widget.downloads) : null,
+      kindChips: widget.kindChips,
     );
     if (!_selecting) return toolbar;
     final picked = [

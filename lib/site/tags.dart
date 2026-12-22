@@ -55,10 +55,7 @@ String _decode(int encoding, Uint8List data) {
     }
     text = String.fromCharCodes([
       for (var i = start; i + 1 < data.length; i += 2)
-        if (little)
-          data[i] | data[i + 1] << 8
-        else
-          data[i] << 8 | data[i + 1],
+        if (little) data[i] | data[i + 1] << 8 else data[i] << 8 | data[i + 1],
     ]);
   } else if (encoding == 3) {
     text = utf8.decode(data, allowMalformed: true);

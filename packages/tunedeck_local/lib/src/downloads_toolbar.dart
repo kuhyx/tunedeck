@@ -17,11 +17,15 @@ class DownloadsToolbar extends StatelessWidget {
     required this.errors,
     required this.onChanged,
     this.leading,
+    this.kindChips = DownloadKind.values,
     super.key,
   });
 
   /// Leads the kind chips (the in-progress chip), when set.
   final Widget? leading;
+
+  /// The kinds offered as filter chips.
+  final List<DownloadKind> kindChips;
 
   /// The search box (owned by the screen so a restored view can fill it).
   final TextEditingController controller;
@@ -114,7 +118,7 @@ class DownloadsToolbar extends StatelessWidget {
                   padding: const EdgeInsets.only(right: AppSpacing.sm),
                   child: chip,
                 ),
-              for (final k in DownloadKind.values)
+              for (final k in kindChips)
                 Padding(
                   padding: const EdgeInsets.only(right: AppSpacing.sm),
                   child: FilterChip(

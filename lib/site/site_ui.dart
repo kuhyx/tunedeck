@@ -140,6 +140,8 @@ class _HomeState extends State<_Home> {
     backend: widget.app.backend,
     downloads: _downloads,
     onPlayLocal: _play,
+    // Every file here is the visitor's own: nothing to filter by source.
+    kindChips: const [],
     extraActions: [
       if (_adding)
         const Padding(
