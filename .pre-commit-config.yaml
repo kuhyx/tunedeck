@@ -71,10 +71,41 @@ repos:
           |Cargo\.(toml|lock)|go\.(mod|sum)
           |\.fvmrc|\.nvmrc|\.python-version)$
 
-      # Minutes-long, so manual rather than per-commit.
+      # Minutes-long (~2 min warm), so manual rather than per-commit, and split in
+      # four in stage order: the gate cuts any one step at 60 s (nolimit-gate
+      # slow-step ci-mirror), and timed alone they take 2 s, 48 s, 38 s, 30 s.
+      # `check_gate_stamp.sh step <id>` runs them one call each, in this order;
+      # `ci_mirror.sh` without --stage still runs all eleven stages in one go.
       - id: ci-mirror
-        name: CI mirror (clean, format, test, apk)
-        entry: bash scripts/ci_mirror.sh
+        name: "CI mirror 1/4 (clean, pub get, format)"
+        entry: bash scripts/ci_mirror.sh --stage clean pub-get format
+        language: system
+        pass_filenames: false
+        always_run: true
+        require_serial: true
+        stages: [manual]
+
+      - id: ci-mirror-test
+        name: "CI mirror 2/4 (flutter test)"
+        entry: bash scripts/ci_mirror.sh --stage test
+        language: system
+        pass_filenames: false
+        always_run: true
+        require_serial: true
+        stages: [manual]
+
+      - id: ci-mirror-apk-dart
+        name: "CI mirror 3/4 (release APK: prep, dart)"
+        entry: bash scripts/ci_mirror.sh --stage apk-prep apk-dart
+        language: system
+        pass_filenames: false
+        always_run: true
+        require_serial: true
+        stages: [manual]
+
+      - id: ci-mirror-apk-pack
+        name: "CI mirror 4/4 (release APK: kotlin, r8, native, assets, assemble)"
+        entry: bash scripts/ci_mirror.sh --stage apk-kotlin apk-r8 apk-native apk-assets apk-assemble
         language: system
         pass_filenames: false
         always_run: true

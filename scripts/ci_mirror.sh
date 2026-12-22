@@ -36,7 +36,7 @@ log() { printf '==> %s\n' "$1"; }
 # Stage ledger: "<HEAD tree> <stage>" lines in $GIT_DIR/ci-mirror-stages.
 #
 # The whole mirror is minutes long and a Claude Code action may not exceed 60 s,
-# so each stage can run alone (`ci_mirror.sh --stage <name>`) and a full run
+# so each stage can run alone (`ci_mirror.sh --stage <name>...`) and a full run
 # skips stages that already passed, in order, on the SAME committed tree. The
 # ledger is only trusted while tracked files match HEAD; a dirty tree neither
 # records nor skips. `--fresh` forgets the ledger, so the next full run starts
@@ -112,6 +112,7 @@ do_stage() {
 }
 
 main() {
+    local name
     cd "$REPO_DIR"
 
     if [[ "${1:-}" == "--fresh" ]]; then
@@ -121,14 +122,18 @@ main() {
 
     if [[ "${1:-}" == "--stage" ]]; then
         [[ -n "${2:-}" ]] || {
-            echo "usage: ci_mirror.sh --stage <${STAGES[*]}>" >&2
+            echo "usage: ci_mirror.sh --stage <${STAGES[*]}>..." >&2
             exit 2
         }
-        do_stage "$2"
+        shift
+        # Several names run in the order given, so the manual-stage hooks in
+        # .pre-commit-config.yaml can each take a slice of the mirror.
+        for name in "$@"; do
+            do_stage "$name"
+        done
         return
     fi
 
-    local name
     for name in "${STAGES[@]}"; do
         do_stage "$name"
     done
