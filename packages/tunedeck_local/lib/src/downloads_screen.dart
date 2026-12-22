@@ -28,8 +28,12 @@ class DownloadsScreen extends StatefulWidget {
     required this.onPlayLocal,
     this.settings,
     this.trackBadge,
+    this.extraActions = const [],
     super.key,
   });
+
+  /// App bar actions before the screen's own.
+  final List<Widget> extraActions;
 
   /// Leads a file's title (the app's "AI dub" badge); null shows none.
   final Widget? Function(LocalTrack track)? trackBadge;
@@ -229,6 +233,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
       actions: [
+        ...widget.extraActions,
         if (widget.settings case final settings?)
           AutoDownloadAction(settings: settings),
         IconButton(

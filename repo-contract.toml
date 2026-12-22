@@ -1,0 +1,12 @@
+# Repo-contract settings, read by ~/src/utils/repo_contract.
+# [site_app]: the browser version served at kuhy.duckdns.org/apps
+# (rules: ~/src/utils/site_app/CLAUDE.md).
+
+[site_app]
+name = "tunedeck"
+title = "tunedeck"
+summary = "A player for your own audio files, with a queue, playlists and lyrics, kept in your browser."
+kind = "tool"
+build = "scripts/build_site_app.sh"
+dist = "build/site"
+limits = "No YouTube, podcasts or downloads, and no equalizer. Files stay on this device only."

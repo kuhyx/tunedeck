@@ -43,6 +43,7 @@ class NowPlayingScreen extends StatelessWidget {
     this.onOpenArtist,
     this.onStartRadio,
     this.onSaveQueue,
+    this.extraActions = const [],
     super.key,
   });
 
@@ -55,6 +56,9 @@ class NowPlayingScreen extends StatelessWidget {
 
   /// "Start radio" from the playing YouTube track; `null` hides it.
   final StartRadioFrom? onStartRadio;
+
+  /// App bar actions before the screen's own.
+  final List<Widget> extraActions;
 
   /// "Save queue as playlist"; `null` hides it.
   final SaveQueue? onSaveQueue;
@@ -88,6 +92,7 @@ class NowPlayingScreen extends StatelessWidget {
           // textgate: no title; the artwork and controls say where you are.
           appBar: AppBar(
             actions: [
+              ...extraActions,
               NowPlayingActions(
                 controller: controller,
                 onStartRadio: onStartRadio,

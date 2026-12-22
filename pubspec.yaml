@@ -25,6 +25,8 @@ dependencies:
     sdk: flutter
   # Web build: HttpTransport -> the desktop wrapper's POST /api/call.
   http: 1.7.0
+  # Public browser build: the visitor's audio files in IndexedDB.
+  idb_shim: 2.11.6
   # kuhy's logo credit, shown at the end of Settings.
   kuhy_credit:
     git:
