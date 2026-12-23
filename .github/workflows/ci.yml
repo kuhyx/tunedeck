@@ -21,6 +21,7 @@ jobs:
           # it.
           flutter-version: 3.50.3
           channel: stable
+          cache: true
       # Chaquopy's buildPython must match the app's Python (3.15) exactly.
       - uses: actions/setup-python@v5
         with:
@@ -30,7 +31,9 @@ jobs:
       - run: flutter test
 
       # No --flavor: the artefact is app-release.apk.
+      # Not on main: the release job below builds the same APK there (264 s twice).
       - run: flutter build apk --release
+        if: github.ref != 'refs/heads/main'
 
   # Builds the phone APK, signs it with the shared release key, and publishes
   # it to Releases. Gated on `app` so a commit that fails analyze/tests/the
@@ -79,6 +82,7 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+          cache: gradle
 
       - uses: subosito/flutter-action@v2
         with:
