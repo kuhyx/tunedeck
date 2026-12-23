@@ -46,17 +46,30 @@ def test_http_get_ok_and_error(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_http_post_json_ok_and_failures(monkeypatch: pytest.MonkeyPatch) -> None:
     session = _Session(b'{"a": 1}')
-    monkeypatch.setattr(http, "_SESSION", session)
+    monkeypatch.setattr(http, "_API", session)
     assert http.http_post_json("https://x", {"q": 1}, {"H": "v"}) == {"a": 1}
     assert session.calls[0][1]["json"] == {"q": 1}
     assert session.calls[0][1]["headers"] == {"H": "v"}
-    monkeypatch.setattr(http, "_SESSION", _Session(b"", status=429))
+    monkeypatch.setattr(http, "_API", _Session(b"", status=429))
     with pytest.raises(NetworkError, match="429") as err:
         http.http_post_json("https://x", {}, {})
     assert err.value.status == 429
-    monkeypatch.setattr(http, "_SESSION", _Session(b"<html>"))
+    monkeypatch.setattr(http, "_API", _Session(b"<html>"))
     with pytest.raises(NetworkError):
         http.http_post_json("https://x", {}, {})
+
+
+def test_http_status_is_a_two_byte_get_and_never_raises(monkeypatch: pytest.MonkeyPatch) -> None:
+    session = _Session(b"", status=403)
+    monkeypatch.setattr(http, "_SESSION", session)
+    assert http.http_status("https://x", {"User-Agent": "UA"}) == 403
+    assert session.calls[0][1]["headers"] == {"User-Agent": "UA", "Range": "bytes=0-1"}
+
+    def offline(*_args: Any, **_kwargs: Any) -> requests.Response:
+        raise requests.ConnectionError
+
+    monkeypatch.setattr(session, "get", offline)
+    assert http.http_status("https://x", {}) is None
 
 
 def test_http_download_progress_and_atomic(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:

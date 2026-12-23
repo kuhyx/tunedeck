@@ -66,7 +66,7 @@ def _extract(core: Core, video_id: str, mode: str) -> JsonDict:
     """Run the extraction itself: InnerTube, then yt-dlp, then a held AI dub."""
 
     def fast() -> JsonDict:
-        return core.innertube.extract(video_id)
+        return core.innertube.extract(video_id, playable=True)
 
     def slow() -> JsonDict:
         with core.ytdlp_lock.shared():

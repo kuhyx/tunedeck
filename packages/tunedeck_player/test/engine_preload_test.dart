@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:just_audio_platform_interface/just_audio_platform_interface.dart';
@@ -100,6 +102,27 @@ void main() {
     expect(opened('bad').loads, hasLength(1));
     expect(platform.players, hasLength(2));
   });
+
+  for (final fails in [true, false]) {
+    test('a tap during a slow open keeps the player (fails: $fails)', () async {
+      await engine.setSource(uri('now'));
+      final slow = Completer<void>();
+      platform.nextPlayerWaitsFor = slow.future;
+      if (fails) platform.nextPlayerFailsWith = PlayerException(403, 'x', 0);
+      engine.preload(uri('stuck'));
+      await pumpEventQueue();
+      final stuck = engine.setSource(uri('stuck'));
+      await engine.setSource(uri('tapped')); // the user picked another song
+      slow.complete();
+      expect(await stuck, isNull);
+      await pumpEventQueue();
+      final playing = platform.players.first;
+      expect(playing.loads, hasLength(2)); // now, tapped; never "stuck"
+      expect(playing.loads.last, contains('tapped'));
+      expect(disposed(playing), isFalse);
+      expect(disposed(platform.players.last), isTrue);
+    });
+  }
 
   test('only the newest few are kept; dispose releases them all', () async {
     for (var i = 0; i < JustAudioEngine.maxPrepared + 2; i++) {

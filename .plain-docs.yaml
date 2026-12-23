@@ -60,6 +60,8 @@ terms:
   title:
     forms: [title, titles]
     means: The title names a song or a clip.
+  visitor:
+    means: A visitor is the name that YouTube gives to one run of the app.
   cooldown:
     means: A cooldown is a wait in which the core sends no request.
   audit:

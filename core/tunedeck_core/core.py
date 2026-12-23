@@ -17,8 +17,8 @@ from tunedeck_core import params as p
 from tunedeck_core.backup import restore
 from tunedeck_core.downloads import DownloadManager, Spawn, spawn_thread
 from tunedeck_core.errors import YoutubeUnavailable
-from tunedeck_core.http import http_download, http_get, http_post_json
-from tunedeck_core.innertube import HttpPost, Innertube
+from tunedeck_core.http import http_download, http_get, http_post_json, http_status
+from tunedeck_core.innertube import HttpPost, HttpStatus, Innertube
 from tunedeck_core.latency import LatencySink, emit
 from tunedeck_core.oembed import Original
 from tunedeck_core.rss_store import RssStore
@@ -54,6 +54,7 @@ class Deps:
     http_get: HttpGet = http_get
     http_download: HttpDownload = http_download
     http_post_json: HttpPost = http_post_json
+    http_status: HttpStatus = http_status
     # Host hook for latency records (Android: logcat + capped file); None = off.
     latency_sink: LatencySink | None = None
     load_ytdlp: Callable[[str | None], ModuleType] = load_ytdlp
@@ -155,7 +156,7 @@ class Core:
         self.downloads = DownloadManager(config.state_dir, config.downloads_dir, deps.spawn)
         self.sponsor = SponsorBlock(deps.http_get, config.downloads_dir)
         self.settings = SettingsStore(config.state_dir)
-        self.innertube = Innertube(deps.http_post_json)
+        self.innertube = Innertube(deps.http_post_json, probe=deps.http_status)
         # get_artist answers, shared by `artist` and the `artist_section` calls after it.
         self.artist_cache: TtlCache[dict[str, Any]] = TtlCache(ARTIST_CACHE_TTL_S)
         # oEmbed answers per video id (original_title.py).

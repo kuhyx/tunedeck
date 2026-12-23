@@ -66,6 +66,11 @@ class JustAudioEngine implements AudioEngine {
   List<StreamSubscription<Object?>> _subs = const [];
   double _volume = 1;
   final Map<String, _Prepared> _prepared = {};
+
+  /// Bumped per [setSource]: an older one still waiting for its prepared
+  /// player must not take the player back from the newer source.
+  int _opening = 0;
+
   // First listener gets the current value, as just_audio's own streams do.
   late final StreamController<EngineState> _state = StreamController.broadcast(
     sync: true,
@@ -88,11 +93,10 @@ class JustAudioEngine implements AudioEngine {
     ];
   }
 
-  Future<void> _unbind() async {
-    for (final s in _subs) {
-      await s.cancel();
-    }
+  Future<void> _unbind() {
+    final subs = _subs;
     _subs = const [];
+    return Future.wait([for (final s in subs) s.cancel()]);
   }
 
   @override
@@ -147,15 +151,22 @@ class JustAudioEngine implements AudioEngine {
     Map<String, String> headers = const {},
     Duration? at,
   }) async {
+    final opening = ++_opening;
     if (_prepared.remove('$uri') case final _Prepared prepared) {
       try {
         final length = await prepared.loaded;
         // Still paused: moving its playhead first is silent.
         if (at != null) await prepared.player.seek(at);
+        if (opening != _opening) {
+          unawaited(prepared.player.dispose());
+          return null;
+        }
         await _swapTo(prepared.player);
         return length;
       } on Object {
-        // The prepared copy failed after all: open it the normal way.
+        // The prepared copy failed after all: open it the normal way,
+        // unless another source was asked for meanwhile.
+        if (opening != _opening) return null;
       }
     }
     return await _player.setAudioSource(
@@ -165,12 +176,14 @@ class JustAudioEngine implements AudioEngine {
   }
 
   Future<void> _swapTo(AudioPlayer next) async {
+    // No await before the switch: a source opened meanwhile would land on the
+    // outgoing player.
     final old = _player;
-    await _unbind();
+    unawaited(_unbind());
     _player = next;
-    if (_volume != 1) await next.setVolume(_volume);
     _bind();
     unawaited(old.dispose());
+    if (_volume != 1) await next.setVolume(_volume);
   }
 
   @override

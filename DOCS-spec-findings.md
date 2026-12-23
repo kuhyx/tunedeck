@@ -125,6 +125,18 @@ to hold it under the line cap. Newest last.
   as that visitor is accepted. The core serialises the first request and
   retries it once with the visitor id; a second bot check or HTTP 429 pauses
   InnerTube for 5 minutes (prefetch then fails at once, a tap goes to yt-dlp).
+
+YouTube can block one visitor. InnerTube still gives that visitor each stream.
+But the server sends back a 403 for the stream. The phone logs show this in 6
+of 31 runs of the app. In one run, 15 taps in a row gave no sound. We think the
+visitor is the cause, but we have no proof.
+
+The core now tests each stream. A 403 makes the core ask for a new visitor. The
+core gets one new visitor per minute at most.
+
+The player had a bug too. A slow song could push out the song you tapped next.
+Now the player keeps the song you tapped last.
+
 - **ExoPlayer, not the network, was the floor.** The default load control
   waits for 2.5 s of audio before it starts; 250 ms (`JustAudioEngine.fastStart`)
   cut the open from ~1.4 s to ~0.5 s. Prefetched streams are additionally

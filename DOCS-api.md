@@ -117,6 +117,8 @@ bot check pauses InnerTube for 5 minutes (`fast` answers `extract_failed`
 is timed and handed to the host's latency sink (`{side:"core", event:"extract",
 video_id, path, mode, ms, ok|error}`).
 
+The core tests each stream. A bad one gets a new visitor.
+
 Audio track (both paths and downloads share `tunedeck_core/audiotrack.py`):
 every audio format's `acont` xtag (googlevideo URL `xtags=` or the InnerTube
 `xtags` protobuf) decides; `audioIsDefault` is ignored (the AI dub is often

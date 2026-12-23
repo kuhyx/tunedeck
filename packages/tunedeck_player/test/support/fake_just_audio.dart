@@ -16,11 +16,16 @@ class FakeJustAudioPlatform extends JustAudioPlatform {
   /// The next player created fails its first load with this.
   Object? nextPlayerFailsWith;
 
+  /// The next player created finishes its loads only after this.
+  Future<void>? nextPlayerWaitsFor;
+
   @override
   Future<AudioPlayerPlatform> init(InitRequest request) async {
     player = FakeAudioPlayerPlatform(request.id)
-      ..failNextLoad = nextPlayerFailsWith;
+      ..failNextLoad = nextPlayerFailsWith
+      ..loadsAfter = nextPlayerWaitsFor;
     nextPlayerFailsWith = null;
+    nextPlayerWaitsFor = null;
     players.add(player);
     return player;
   }
@@ -58,6 +63,9 @@ class FakeAudioPlayerPlatform extends AudioPlayerPlatform {
   /// Throw this from the next load.
   Object? failNextLoad;
 
+  /// Loads wait for this first.
+  Future<void>? loadsAfter;
+
   @override
   Stream<PlaybackEventMessage> get playbackEventMessageStream => _events.stream;
 
@@ -85,6 +93,7 @@ class FakeAudioPlayerPlatform extends AudioPlayerPlatform {
   Future<LoadResponse> load(LoadRequest request) async {
     loads.add(request.audioSourceMessage.toMap().toString());
     initialPositions.add(request.initialPosition);
+    await loadsAfter;
     final fail = failNextLoad;
     failNextLoad = null;
     if (fail != null) throw fail;

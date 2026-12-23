@@ -94,6 +94,7 @@ class FakeHttp:
     # InnerTube POSTs: an unrouted URL fails like an offline host, so tests
     # that do not care fall straight through to the (fake) yt-dlp.
     post_routes: dict[str, Any] = field(default_factory=dict)
+    statuses: dict[str, int | None] = field(default_factory=dict)
     posts: list[tuple[str, dict[str, Any], dict[str, str]]] = field(default_factory=list)
 
     def get(self, url: str, params: Mapping[str, str] | None = None) -> bytes:
@@ -177,6 +178,7 @@ class World:
             http_get=self.http.get,
             http_download=self.http.download,
             http_post_json=self.http.post,
+            http_status=lambda url, _headers: self.http.statuses.get(url, 206),
             latency_sink=self.latency.append,
             load_ytdlp=load,
             ytmusic_factory=ytm_factory,

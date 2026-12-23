@@ -30,11 +30,14 @@ from tunedeck_core.innertube_parse import (
     text,
     thumbnail,
 )
+from tunedeck_core.innertube_visitor import Visitor
 
 PLAYER_URL = "https://www.youtube.com/youtubei/v1/player?prettyPrint=false"
 COOLDOWN_S = 300.0
+FORBIDDEN = 403
 
 HttpPost = Callable[[str, Mapping[str, Any], Mapping[str, str]], Mapping[str, Any]]
+HttpStatus = Callable[[str, Mapping[str, str]], int | None]
 
 
 class FastPathMiss(ExtractFailed):
@@ -76,12 +79,14 @@ class Innertube:
         post: HttpPost,
         clients: tuple[str, ...] = DEFAULT_CLIENTS,
         clock: Callable[[], float] = time.monotonic,
+        probe: HttpStatus = lambda _url, _headers: None,
     ) -> None:
-        """Bind the POST transport; `clients` are tried in order."""
+        """Bind the transport; `clients` are tried in order; `probe` GETs a stream's status."""
+        self._probe = probe
         self._post = post
         self._clients = clients
         self._clock = clock
-        self._visitor: str | None = None
+        self._visitor = Visitor(clock)
         self._warmup = threading.Lock()
         self._pause_until = 0.0
 
@@ -94,8 +99,13 @@ class Innertube:
         msg = f"rate limited by YouTube ({why}); innertube paused {COOLDOWN_S:.0f}s"
         return RateLimited(msg)
 
-    def extract(self, video_id: str, clients: tuple[str, ...] | None = None) -> dict[str, Any]:
-        """StreamInfo for `video_id`; FastPathMiss or RateLimited when there is none."""
+    def extract(
+        self, video_id: str, clients: tuple[str, ...] | None = None, *, playable: bool = False
+    ) -> dict[str, Any]:
+        """StreamInfo for `video_id`; FastPathMiss or RateLimited when there is none.
+
+        `playable` also checks that the stream server accepts the URL.
+        """
         if self.cooling_down():
             msg = "rate limited: innertube is cooling down"
             raise RateLimited(msg)
@@ -103,6 +113,8 @@ class Innertube:
         dub: OnlyAiDub | None = None
         for name in self._clients if clients is None else clients:
             try:
+                if playable:
+                    return self._playable(client_for(name), video_id)
                 return self._extract_with(client_for(name), video_id)
             except OnlyAiDub as only:  # another client may still have the original
                 dub = dub or only
@@ -122,7 +134,7 @@ class Innertube:
             msg = "innertube is cooling down"
             raise FastPathMiss(msg)
         client = client_for(self._clients[0])
-        visitor = self._visitor
+        visitor = self._visitor.id
         try:
             body = player_body(client, video_id, visitor, hl=None)
             data = self._post(PLAYER_URL, body, player_headers(client, visitor))
@@ -141,23 +153,43 @@ class Innertube:
             raise FastPathMiss(msg)
         return found
 
+    def _playable(self, client: Client, video_id: str) -> dict[str, Any]:
+        """Extract with a URL the stream server serves, as a new visitor if it must.
+
+        The player would retry a 403 for seconds and then wait for yt-dlp.
+        """
+        info = self._extract_with(client, video_id)
+        used = self._visitor.id
+        if not self._forbidden(info):
+            return info
+        if self._visitor.replace(used):
+            info = self._extract_with(client, video_id)
+            if not self._forbidden(info):
+                return info
+        msg = f"innertube {client.name}: stream URL for {video_id} answers HTTP {FORBIDDEN}"
+        raise FastPathMiss(msg)
+
+    def _forbidden(self, info: Mapping[str, Any]) -> bool:
+        return not info["live"] and self._probe(info["url"], info["headers"]) == FORBIDDEN
+
     def _extract_with(self, client: Client, video_id: str) -> dict[str, Any]:
-        if self._visitor is not None:
+        if self._visitor.id is not None:
             return self._attempt(client, video_id)
         with self._warmup:  # concurrent first requests would all be identity-less
             return self._attempt(client, video_id)
 
     def _attempt(self, client: Client, video_id: str) -> dict[str, Any]:
-        had_visitor = self._visitor is not None
+        had_visitor = self._visitor.id is not None
         data = self._request(client, video_id)
-        if not had_visitor and self._visitor and is_bot_check(data.get("playabilityStatus") or {}):
+        status = data.get("playabilityStatus") or {}
+        if not had_visitor and self._visitor.id and is_bot_check(status):
             # A request with no visitor id is bot-checked, but its answer
             # hands us one: ask again as that visitor (what a browser does).
             data = self._request(client, video_id)
         return self._parse(client, video_id, data)
 
     def _request(self, client: Client, video_id: str) -> Mapping[str, Any]:
-        visitor = self._visitor
+        visitor = self._visitor.id
         body = player_body(client, video_id, visitor, hl="en")
         headers = player_headers(client, visitor)
         try:
@@ -167,9 +199,7 @@ class Innertube:
                 raise self._cool_down("HTTP 429") from exc  # noqa: TRY003, EM101
             msg = f"innertube {client.name}: {exc}"
             raise FastPathMiss(msg) from exc
-        learned = (data.get("responseContext") or {}).get("visitorData")
-        if isinstance(learned, str) and learned:
-            self._visitor = learned
+        self._visitor.learn(visitor, data)
         return data
 
     def _parse(self, client: Client, video_id: str, data: Mapping[str, Any]) -> dict[str, Any]:
