@@ -44,6 +44,11 @@ log() { printf '==> %s\n' "$1"; }
 readonly APK_STAGE_HELPER="${CI_APK_STAGE:-$HOME/.claude/scripts/ci_apk_stage.sh}"
 readonly STAGES=(clean pub-get format test apk-prep apk-dart apk-kotlin apk-r8 apk-native apk-assets apk-assemble)
 
+# Paths no stage reads (extended regex): Markdown, the GitHub workflows, and the
+# PC-side log inbox, which has its own pytest suite. ci.yml skips the same set,
+# but for the workflows: a changed workflow must run.
+readonly NOT_APP_INPUT='\.md$|^\.github/|^tools/log_inbox/'
+
 ledger_path() { echo "$(git rev-parse --git-dir)/ci-mirror-stages"; }
 
 tree_is_clean() { [[ -z "$(git status --porcelain --untracked-files=no)" ]]; }
@@ -54,19 +59,19 @@ stage_done() {
     path="$(ledger_path)"
     [[ -f "$path" ]] || return 1
     grep -qxF "$(git rev-parse 'HEAD^{tree}') $1" "$path" && return 0
-    docs_only_carry "$1" "$path"
+    untouched_app_carry "$1" "$path"
 }
 
 # A stage that passed on a recent ancestor still holds when everything since
-# then is Markdown: no stage reads a .md file (no asset, test or build input
-# does), so a one-line spec edit no longer reruns the minutes-long mirror.
-# Any non-.md path in the diff, or no ancestor in the last 50, means rerun.
-docs_only_carry() {
+# then is outside the app (NOT_APP_INPUT: no asset, test or build input), so a
+# one-line spec edit no longer reruns the minutes-long mirror. Any other path
+# in the diff, or no ancestor in the last 50, means rerun.
+untouched_app_carry() {
     local stage="$1" path="$2" commit changed
     for commit in $(git rev-list --max-count=50 HEAD); do
         grep -qxF "$(git rev-parse "$commit^{tree}") $stage" "$path" || continue
         changed="$(git diff --name-only "$commit" HEAD)"
-        [[ -n $changed ]] && ! grep -qv '\.md$' <<<"$changed" && return 0
+        [[ -n $changed ]] && ! grep -qvE "$NOT_APP_INPUT" <<<"$changed" && return 0
         return 1
     done
     return 1

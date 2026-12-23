@@ -3,6 +3,11 @@ name: CI
 on:
   push:
     branches: [main]
+    # Not part of the app: no test or APK reads them (NOT_APP_INPUT in
+    # scripts/ci_mirror.sh), so such a push needs no build and no release.
+    paths-ignore:
+      - "**.md"
+      - "tools/log_inbox/**"
   pull_request:
   # Lets a release be rebuilt from the current main without a dummy commit.
   workflow_dispatch:
