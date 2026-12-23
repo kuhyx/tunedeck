@@ -93,6 +93,17 @@ class _HomeState extends State<_Home> {
     _player.playItems([for (final t in queue) LocalItem(t)], start: index),
   );
 
+  // From the end, so the song after a deleted current one is a kept one.
+  Future<void> _dropFromQueue(List<LocalTrack> gone) async {
+    final paths = {for (final t in gone) t.path};
+    for (var i = _player.items.length - 1; i >= 0; i--) {
+      if (_player.items[_player.playOrder[i]] case LocalItem(:final track)
+          when paths.contains(track.path)) {
+        await _player.removeAt(i);
+      }
+    }
+  }
+
   void _say(String message) =>
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(message)));
@@ -140,6 +151,7 @@ class _HomeState extends State<_Home> {
     backend: widget.app.backend,
     downloads: _downloads,
     onPlayLocal: _play,
+    onDeleted: (gone) => unawaited(_dropFromQueue(gone)),
     // Every file here is the visitor's own: nothing to filter by source.
     kindChips: const [],
     extraActions: [

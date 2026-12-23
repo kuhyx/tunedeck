@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:tunedeck/site/library.dart';
 import 'package:tunedeck/site/site_ui.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
+import 'package:tunedeck_player/tunedeck_player.dart';
 
 import '../support/rig.dart';
 import 'memory_storage.dart';
@@ -76,5 +77,39 @@ void main() {
     await tester.tap(find.byTooltip('Add folder'));
     await tester.pumpAndSettle();
     expect(find.byType(SnackBar), findsOneWidget);
+  });
+
+  testWidgets('a deleted file leaves the queue', (tester) async {
+    final library = await SiteLibrary.open(MemoryStorage());
+    final backend = JsonBackend(library);
+    final player = fakePlayer(backend, youtube: false);
+    await tester.pumpWidget(
+      SiteApp(
+        library: library,
+        backend: backend,
+        player: player,
+        pickFiles: ({required folder}) async => const [],
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Kettle Song'));
+    await tester.pumpAndSettle();
+    expect(player.items, hasLength(3));
+    await player.toggleShuffle();
+    await tester.pumpAndSettle();
+
+    await tester.longPress(find.text('Night Tram'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Delete'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Confirm'));
+    await tester.pumpAndSettle();
+
+    expect([
+      for (final t in library.tracks) t.title,
+    ], isNot(contains('Night Tram')));
+    expect([
+      for (final i in player.items) (i as LocalItem).track.title,
+    ], unorderedEquals(['Kettle Song', 'Paper Boats']));
   });
 }

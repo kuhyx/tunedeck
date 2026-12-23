@@ -29,6 +29,7 @@ class DownloadsScreen extends StatefulWidget {
     required this.onPlayLocal,
     this.settings,
     this.trackBadge,
+    this.onDeleted,
     this.extraActions = const [],
     this.kindChips = DownloadKind.values,
     super.key,
@@ -42,6 +43,9 @@ class DownloadsScreen extends StatefulWidget {
 
   /// Leads a file's title (the app's "AI dub" badge); null shows none.
   final Widget? Function(LocalTrack track)? trackBadge;
+
+  /// Told which files were deleted.
+  final ValueChanged<List<LocalTrack>>? onDeleted;
 
   /// App settings; "Download everything I play" sits on top when set.
   final SettingsController? settings;
@@ -146,6 +150,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
 
   Future<void> _delete(List<LocalTrack> files) async {
     if (await deleteDownloads(context, widget.backend, files)) {
+      widget.onDeleted?.call(files);
       _endSelection();
       _reload();
     }
