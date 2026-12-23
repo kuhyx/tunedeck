@@ -14,10 +14,10 @@ main() {
 	mkdir -p "${SHARE}" "${UNITS}" "${HOME}/data/cloud/tunedeck-logs/errors"
 	# A copy, not the checkout: the branch checked out must never be the
 	# running config.
-	install -m 0644 "${HERE}/log_inbox.py" "${HERE}/filing.py" "${SHARE}/"
+	install -m 0644 "${HERE}/log_inbox.py" "${HERE}/filing.py" "${HERE}/playback.py" "${SHARE}/"
 	install -m 0644 "${HERE}"/systemd/tunedeck-* "${UNITS}/"
 	systemctl --user daemon-reload
-	systemctl --user enable --now tunedeck-errors.path tunedeck-logs-prune.timer
+	systemctl --user enable --now tunedeck-errors.path tunedeck-errors.timer tunedeck-logs-prune.timer
 	# One scan now: PathChanged only fires on the next upload, and the scan
 	# migrates the legacy TODO-fix files at deploy time. A failed scan is
 	# logged to the journal and must not fail the install.

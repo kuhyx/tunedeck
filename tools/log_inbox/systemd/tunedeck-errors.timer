@@ -1,0 +1,10 @@
+[Unit]
+Description=Hourly look through the tunedeck logs for songs YouTube refuses
+
+[Timer]
+# The .path unit sees new error reports, not the logs (one folder per day).
+OnCalendar=hourly
+Persistent=true
+
+[Install]
+WantedBy=timers.target

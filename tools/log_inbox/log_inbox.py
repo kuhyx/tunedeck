@@ -7,7 +7,8 @@ Each new report becomes one line in the shared app-errors spool
 ingest`` timer groups the lines by signature and files a ticket per open one
 (kuhyx/utils ``DOCS-app-errors.md``). The full report is also copied into the
 git-ignored ``<repo>/.error-reports/`` for the session that fixes it, and
-``latest-error.md`` keeps pointing at the newest report. Each scan deletes the
+``latest-error.md`` keeps pointing at the newest report. Each scan also reads
+the uploaded logs for songs YouTube refuses to serve (``playback.py``). Each scan deletes the
 ``TODO-fix-<signature>.md`` files older versions of this inbox wrote.
 
 Usage: ``python3 log_inbox.py scan|prune [--root DIR] [--state FILE] [--repo DIR]``
@@ -21,7 +22,8 @@ import sys
 import time
 from pathlib import Path
 
-from filing import Report, copy_report, legacy_copy, legacy_todos, parse_report, spool
+from filing import Report, copy_report, iso, legacy_copy, legacy_todos, parse_report, spool
+from playback import entry, refused_processes
 
 DEFAULT_ROOT = Path.home() / "data" / "cloud" / "tunedeck-logs"
 DEFAULT_STATE = Path.home() / ".local" / "state" / "tunedeck-log-inbox" / "state.json"
@@ -35,12 +37,12 @@ State = dict[str, dict[str, str]]
 
 
 def _load(state_path: Path) -> State:
-    """Return the reports already spooled; tolerates the old ``filed`` key."""
+    """Return what was already spooled; tolerates the old ``filed`` key."""
     try:
         data = json.loads(state_path.read_text())
     except OSError, ValueError:
         data = {}
-    return {"seen": data.get("seen", {})}
+    return {"seen": data.get("seen", {}), "refused": data.get("refused", {})}
 
 
 def _save(state_path: Path, state: State) -> None:
@@ -59,6 +61,7 @@ def scan(root: Path, state_path: Path, *, now: float, repo: Path) -> int:
     """Spool every new settled report once; returns reports left unsettled."""
     if repo.is_dir():
         _migrate_legacy(repo)
+    _spool_refused(root / "logs", state_path)
     errors = root / "errors"
     if not errors.is_dir():
         return 0
@@ -79,6 +82,24 @@ def scan(root: Path, state_path: Path, *, now: float, repo: Path) -> int:
         # Saved per report: a crash later in the loop must not spool it twice.
         _save(state_path, state)
     return unsettled
+
+
+def _spool_refused(logs: Path, state_path: Path) -> None:
+    """Spool one entry per app process whose songs YouTube refused to serve."""
+    state = _load(state_path)
+    known = state["refused"]
+    found = refused_processes(logs)
+    # Only processes still in the logs are remembered: pids come round again.
+    state["refused"] = {process: at for process, at in known.items() if process in found}
+    for process in sorted(found.keys() - known.keys()):
+        try:
+            spool(entry(found[process]))
+        except OSError as exc:
+            _log(f"could not spool the refused songs of {process}: {exc}")
+            continue
+        state["refused"][process] = iso(found[process])
+    if state["refused"] != known:
+        _save(state_path, state)
 
 
 def _migrate_legacy(repo: Path) -> None:

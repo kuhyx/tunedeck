@@ -101,7 +101,7 @@ class Report:
     def entry(self, fallback_at: float) -> dict[str, object]:
         """Return the spool entry; ``fallback_at`` is used when ``created`` is unusable."""
         created = self.header.get("created", "")
-        at = created if _ISO_Z.match(created) else _iso(fallback_at)
+        at = created if _ISO_Z.match(created) else iso(fallback_at)
         entry: dict[str, object] = {
             "at": at,
             "build": 0,
@@ -118,7 +118,8 @@ class Report:
         return entry
 
 
-def _iso(epoch: float) -> str:
+def iso(epoch: float) -> str:
+    """Return ``epoch`` seconds as the UTC time stamp app-errors reads."""
     return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(epoch))
 
 

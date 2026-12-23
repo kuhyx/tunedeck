@@ -32,6 +32,12 @@ the dufs WebDAV server into `~/data/cloud/tunedeck-logs/errors/*.md`.
     deleted and its signature logged.
   It also points `~/data/cloud/tunedeck-logs/latest-error.md` at the newest
   report.
+- `tunedeck-errors.timer` starts the same scan each hour.
+  The scan then reads the new logs in `logs/`.
+  It finds the text `answers HTTP 403` there.
+  The app writes this when YouTube blocks a song twice.
+  The scan then adds one line for that run of the app.
+  The board shows all these lines as one task.
 - `tunedeck-logs-prune.timer` runs daily and deletes logs and reports older
   than 14 days under `~/data/cloud/tunedeck-logs` only; repo copies stay.
 
@@ -54,6 +60,8 @@ either. It then runs one scan, so a deploy migrates the legacy
 TODO files at once instead of on the next phone upload. State (reports already spooled) lives in
 `~/.local/state/tunedeck-log-inbox/state.json`; errors go to
 `journalctl --user -u tunedeck-errors`.
+
+The script also puts the file `playback.py` in that folder.
 
 ## Test
 
