@@ -21,7 +21,9 @@ void main() {
     final library = await SiteLibrary.open(MemoryStorage());
     final backend = JsonBackend(library);
     final player = fakePlayer(backend, youtube: false);
-    var picks = [picked('Zed.mp3', 'x'), picked('Zed.lrc', 'zed words')];
+    // Files added within one second sort by name and only the first ones are on
+    // screen, so this name comes before the samples.
+    var picks = [picked('Ace.mp3', 'x'), picked('Ace.lrc', 'ace words')];
     await tester.pumpWidget(
       SiteApp(
         library: library,
@@ -36,9 +38,9 @@ void main() {
     await tester.tap(find.byTooltip('Add files'));
     await tester.pumpAndSettle();
     final added = library.tracks.last;
-    expect(library.lyricsOf(added.path), 'zed words');
+    expect(library.lyricsOf(added.path), 'ace words');
 
-    await tester.tap(find.text('Zed').first);
+    await tester.tap(find.text('Ace').first);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('mini-player')));
     await tester.pumpAndSettle();

@@ -82,7 +82,7 @@ class SiteLibrary implements Transport {
   /// Every file, as the core would list it.
   List<LocalTrack> get tracks => LocalTrack.listFrom(_tracks.values.toList());
 
-  /// Stores an audio file; null when [name] is not one.
+  /// Stores an audio file once; null when [name] is not one.
   Future<String?> addFile(
     String name,
     Uint8List bytes, {
@@ -91,6 +91,13 @@ class SiteLibrary implements Transport {
   }) async {
     final extension = name.split('.').last.toLowerCase();
     if (!audioExtensions.contains(extension)) return null;
+    // Picking a folder again must not list its songs twice.
+    for (final MapEntry(key: path, value: track) in _tracks.entries) {
+      if ((track! as Map)['file'] == name &&
+          _storage.sizeOf(path) == bytes.length) {
+        return path;
+      }
+    }
     final next = (_state['next'] as int? ?? 0) + 1;
     _state['next'] = next;
     final path = 'audio/$next.$extension';

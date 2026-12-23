@@ -40,6 +40,8 @@ void main() {
 
     expect(await library.addFile('notes.pdf', Uint8List(1)), isNull);
     final path = await library.addFile('Ana - Tide.mp3', Uint8List(7));
+    expect(await library.addFile('Ana - Tide.mp3', Uint8List(7)), path);
+    expect(await library.addFile('Ana - Tide.mp3', Uint8List(8)), isNot(path));
     final added = library.tracks.last;
     expect((added.title, added.artist), ('Tide', 'Ana'));
     expect(library.matchLyrics('ana - tide.lrc', 'la'), isTrue);
