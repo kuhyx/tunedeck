@@ -53,6 +53,9 @@ to hold it under the line cap. Newest last.
   `scripts/build_qjs_android.sh` builds v0.17.0 statically against Bionic
   with the NDK instead (no INTERP, no DT_NEEDED; `file` still says
   "dynamically linked" because upstream links with `--export-dynamic`).
+  Since 2026-12-24 the script links Bionic dynamically with the free NDK, which
+  has no static `libc.a` (v0.19.0 ran from `adb shell` on the Pixel); the
+  committed `libqjs.so` files are still the static ones.
 - yt-dlp option is `js_runtimes={"quickjs": {"path": <nativeLibraryDir>/libqjs.so}}`;
   the master zipapp already contains `yt_dlp_ejs`, so no remote components.
 - `adb shell` on the emulator has no curl/TLS client, so the "first bytes"
