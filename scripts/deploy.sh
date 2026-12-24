@@ -1,27 +1,24 @@
 #!/bin/bash
 
 # ============================================================================
-# deploy.sh — build the release APK and install it on the Pixel, for real.
+# deploy.sh — build the release APK and put it on kuhy's app store; the phone
+# installs it from there on its own (phone_deploy.sh, kuhy 2026-12-22).
 #
-# Stages, in order (each callable alone: `deploy.sh --stage <name>`):
-#   device        pinned phone attached, else exit 30 at once
-#   prep|dart|kotlin|assemble   phone_deploy's staged release build on the
-#                 warm gradle daemon (`build` runs all four)
-#   shrink-check  aapt2: the APK still has drawable/audio_service_* (exit 50)
-#   install       adb install -r via phone_deploy (never uninstall / pm clear)
-#   health        package listed, versionCode = built, launches and stays up
-#                 5 s with no crash/ANR, Library tab renders (exit 51)
-#
-# A full run skips prep..install when the phone already runs these clean build
-# inputs (stamp in ~/.local/state/tunedeck: hash of lib, android, core,
-# packages, assets, pubspec), and always runs health. Never installs
-# or relaunches while tunedeck is playing (exit 52); health then runs
-# passively (no relaunch, no Library tap).
+# A full run: icons-kept, publish, shrink-check. No phone has to be attached
+# and nothing is installed over adb, so it checks no phone state.
+# Stages (each callable alone: `deploy.sh --stage <name>`):
+#   icons-kept    keep.xml still keeps drawable/audio_service_* (exit 50):
+#                 publish builds and serves in one go, so this comes first
+#   publish       release build onto the store's shelf, through phone_deploy
+#   shrink-check  aapt2: the built APK has drawable/audio_service_* (exit 50)
+#   health        by hand, once the phone has taken the build: package listed,
+#                 launches and stays up 5 s with no crash/ANR, Library tab
+#                 renders (exit 51); passive while tunedeck plays
 #
 # Env: ANDROID_SERIAL (default 23181JEGR08034; emulators refused),
-#      AAPT2, DEPLOY_APK (shrink-check input), DEPLOY_STAMP.
-# Exit: 0 ok | 2 usage | 30 no phone | 50 shrink | 51 health | 52 playing |
-#       other phone_deploy.sh codes pass through (34 build, 35 install, ...)
+#      AAPT2, DEPLOY_APK (shrink-check input), PHONE_DEPLOY.
+# Exit: 0 ok | 2 usage | 30 no phone (health) | 50 icons | 51 health |
+#       other phone_deploy.sh codes pass through (34 build, 48 store, ...)
 # ============================================================================
 
 set -euo pipefail
@@ -40,8 +37,7 @@ export PHONE_LEASE_OWNER="deploy:tunedeck"
 export JAVA_HOME=/usr/lib/jvm/java-21-openjdk
 # Ship and systemd-run jobs start without the login env: apksigner lives here.
 export ANDROID_HOME="${ANDROID_HOME:-$HOME/sdk/foss-android-sdk}"
-readonly BUILD_STAGES=(prep dart kotlin assemble)
-readonly ALL_STAGES="device ${BUILD_STAGES[*]} build shrink-check install health"
+readonly ALL_STAGES="icons-kept publish shrink-check health"
 WORK="$(mktemp -d)"
 readonly WORK
 
@@ -57,30 +53,10 @@ trap cleanup EXIT
 # already print, and exit from inside a function, so they never reach here).
 trap 'echo "deploy: unexpected failure (exit $?) at ${BASH_SOURCE[0]##*/}:$LINENO: $BASH_COMMAND" >&2' ERR
 
-build_stage() {
-    log "$1"
-    local -a cmd=("$PHONE_DEPLOY" "$ROOT" --release --stage "$1")
-    # prep's `flutter build --config-only` is the one uncapped step; the
-    # gradle stages cap their own clients (the daemon lives in its own unit).
-    if [[ $1 == prep ]]; then
-        CAP_MEM=4G CAP_CPU_PCT=20 "$HOME/.claude/scripts/capped.sh" "${cmd[@]}"
-    else
-        "${cmd[@]}"
-    fi
-}
-
-install_stage() {
-    require_device
-    refuse_if_playing
-    local apk version
-    apk="$(stage_apk)"
-    version="$(apk_version "$apk")"
-    log "install versionCode $version"
-    INSTALL_SINCE="$(phone_time)"
-    "$PHONE_DEPLOY" "$ROOT" --release --stage install
-    : >"$WORK/vd.log"  # phone_deploy left a virtual display open
-    INSTALL_LAUNCHED=1  # health reuses that fresh launch (same lease owner)
-    write_stamp "$version"
+publish_stage() {
+    ensure_signing
+    log publish
+    "$PHONE_DEPLOY" "$ROOT" --release
 }
 
 health_stage() {
@@ -90,11 +66,9 @@ health_stage() {
 
 run_stage() {
     case "$1" in
-        device) require_device ;;
-        prep | dart | kotlin | assemble) require_device; ensure_signing; build_stage "$1" ;;
-        build) require_device; ensure_signing; for s in "${BUILD_STAGES[@]}"; do build_stage "$s"; done ;;
-        shrink-check) shrink_check "$(stage_apk)" ;;
-        install) install_stage ;;
+        icons-kept) icons_kept ;;
+        publish) publish_stage ;;
+        shrink-check) shrink_check "$BUILT_APK" ;;
         health) health_stage ;;
         *) die 2 "unknown stage '$1' (one of: $ALL_STAGES)" ;;
     esac
@@ -107,16 +81,10 @@ main() {
         return
     fi
     [[ $# == 0 ]] || die 2 "usage: deploy.sh [--stage <$ALL_STAGES>]"
-    require_device
-    if up_to_date; then
-        log "phone already runs these build inputs: build skipped"
-    else
-        refuse_if_playing  # before minutes of build, not only before install
-        run_stage build
-        run_stage shrink-check
-        run_stage install
-    fi
-    run_stage health
+    run_stage icons-kept
+    run_stage publish
+    run_stage shrink-check
+    log "on the app store"
 }
 
 main "$@"

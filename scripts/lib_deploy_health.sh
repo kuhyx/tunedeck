@@ -14,7 +14,7 @@ health_package() {
 
 health_version() {
     local want got
-    want="$(stamp_version)"
+    want="$(apk_version "$BUILT_APK")"
     got="$(installed_version)"
     [[ -n $want && $got == "$want" ]] || health_fail 2/version "installed $got, built ${want:-none}"
 }
@@ -31,18 +31,11 @@ phone_time() { adbs shell "date +'%m-%d %H:%M:%S.000'" | tr -d '\r'; }
 
 health_launch() {
     HEALTH_PID="$(app_pid)"
-    # Right after install, phone_deploy has just launched the new build on
-    # this owner's virtual display: reuse it (logs since before install)
-    # instead of a second stop + start (~5 s).
-    if [[ ${INSTALL_LAUNCHED:-0} == 1 && -n $HEALTH_PID ]] && "$PHONE_VD" id >/dev/null 2>&1; then
-        HEALTH_SINCE="$INSTALL_SINCE"
-    else
-        HEALTH_SINCE="$(phone_time)"
-        adbs shell am force-stop "$PKG"
-        "$PHONE_VD" start "$PKG" >"$WORK/vd.log" 2>&1 \
-            || health_fail 3/launch "phone_vd start: $(tail -n 2 "$WORK/vd.log")"
-        HEALTH_PID="$(app_pid)"
-    fi
+    HEALTH_SINCE="$(phone_time)"
+    adbs shell am force-stop "$PKG"
+    "$PHONE_VD" start "$PKG" >"$WORK/vd.log" 2>&1 \
+        || health_fail 3/launch "phone_vd start: $(tail -n 2 "$WORK/vd.log")"
+    HEALTH_PID="$(app_pid)"
     HEALTH_T0=$SECONDS
     [[ -n $HEALTH_PID ]] || health_fail 3/launch "no $PKG process after start"
 }
@@ -100,7 +93,6 @@ health_library() {
     if [[ ${LIBRARY_RETRIED:-0} == 0 ]]; then
         LIBRARY_RETRIED=1
         log "library not shown (${stats:-no frame}): retrying on a fresh display"
-        INSTALL_LAUNCHED=0
         health_launch
         health_library
         return

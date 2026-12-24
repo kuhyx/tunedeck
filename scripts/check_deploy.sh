@@ -1,12 +1,13 @@
 #!/bin/bash
 
 # ============================================================================
-# Offline checks of scripts/deploy.sh: the two guards that must stop a deploy
-# before anything touches the phone. Needs no device and builds nothing.
+# Offline checks of scripts/deploy.sh: its guards, its order and its health
+# check. Needs no device and builds nothing.
 #
-#   C1  an absent serial exits 30 at once (< 3 s), before any build
+#   C1  an absent serial fails the health check at once (30, < 3 s)
 #   C7  a release APK whose audio_service icons were shrunk away fails the
-#       shrink-check (exit 50) and never reaches install
+#       shrink-check (exit 50); without the keep rule nothing is published
+#   --  a full run publishes once, with no phone attached
 #   --  an emulator serial is refused (exit 2)
 #
 # Usage: scripts/check_deploy.sh   Exit: 0 pass | 1 a check failed
@@ -35,7 +36,7 @@ expect() {
 
 check_absent_phone() {
     local start=$SECONDS
-    expect "C1 absent serial exits 30" 30 env ANDROID_SERIAL=NOSUCHSERIAL0 "$DEPLOY"
+    expect "C1 absent serial exits 30" 30 env ANDROID_SERIAL=NOSUCHSERIAL0 "$DEPLOY" --stage health
     (( SECONDS - start < 3 )) || fail "C1 took $((SECONDS - start)) s"
 }
 
@@ -46,8 +47,6 @@ check_shrunk_apk() {
     : >"$TMP/app-release.apk"
     expect "C7 stripped icons abort (50)" 50 env AAPT2="$TMP/aapt2" \
         DEPLOY_APK="$TMP/app-release.apk" "$DEPLOY" --stage shrink-check
-    grep -q '== deploy: install' "$TMP/out" \
-        && fail "C7 reached install"
     # The same stub with the icons present passes.
     printf '#!/bin/bash\necho "      resource 0x7f080002 drawable/audio_service_play_arrow"\n' >"$TMP/aapt2"
     expect "C7 icons present pass" 0 env AAPT2="$TMP/aapt2" \
@@ -63,32 +62,10 @@ check_emulator_refused() {
     expect "emulator serial refused" 2 env ANDROID_SERIAL=emulator-5554 "$DEPLOY"
 }
 
-# The skip key follows the APK's inputs, not HEAD: a scripts-only commit must
-# not force a rebuild, a lib/ commit must, and a dirty lib/ never skips.
-check_skip_key() {
-    local repo="$TMP/repo" k1 k2 k3 k4
-    mkdir -p "$repo/lib" "$repo/scripts"
-    git -C "$repo" init -q && echo a >"$repo/lib/a.dart" && echo s >"$repo/scripts/s.sh"
-    git -C "$repo" add -A && git -C "$repo" -c user.name=t -c user.email=t@t commit -qm 1
-    # A fresh bash: this script's ROOT is readonly.
-    # shellcheck disable=SC2016  # $1 expands in the inner bash
-    key() { env ROOT="$repo" ADB_SERIAL=X bash -c 'source "$1" && build_key' _ "$ROOT/scripts/lib_deploy.sh"; }
-    k1="$(key)"
-    echo s2 >"$repo/scripts/s.sh" && git -C "$repo" -c user.name=t -c user.email=t@t commit -qam 2
-    k2="$(key)"
-    echo a2 >"$repo/lib/a.dart"
-    k3="$(key)"
-    git -C "$repo" -c user.name=t -c user.email=t@t commit -qam 3
-    k4="$(key)"
-    if [[ -n $k1 && $k1 == "$k2" ]]; then pass "C8 scripts-only commit keeps the key"; else fail "C8 key changed on scripts commit ($k1 / $k2)"; fi
-    if [[ -z $k3 ]]; then pass "dirty lib/ never skips"; else fail "dirty lib/ gave key $k3"; fi
-    if [[ -n $k4 && $k4 != "$k1" ]]; then pass "lib/ commit changes the key"; else fail "lib/ commit kept key $k4"; fi
-}
-
-# refuse_if_playing against dumpsys media_session fixtures (no phone).
+# is_playing against dumpsys media_session fixtures (no phone).
 check_playing_guard() {
     local name state want got
-    for case in "tunedeck PLAYING(3) 52" "tunedeck 3 52" "tunedeck PAUSED(2) 0" "other PLAYING(3) 0"; do
+    for case in "tunedeck PLAYING(3) 0" "tunedeck 3 0" "tunedeck PAUSED(2) 1" "other PLAYING(3) 1"; do
         read -r name state want <<<"$case"
         {
             printf '  tunedeck com.kuhy.tunedeck/media\n    package=com.kuhy.tunedeck\n'
@@ -101,7 +78,7 @@ check_playing_guard() {
         got=0
         # shellcheck disable=SC2016  # expands in the inner bash
         env ROOT="$ROOT" ADB_SERIAL=X F="$TMP/media.txt" bash -c \
-            'source "$1"; adbs() { cat "$F"; }; refuse_if_playing' _ "$ROOT/scripts/lib_deploy.sh" \
+            'source "$1"; adbs() { cat "$F"; }; is_playing' _ "$ROOT/scripts/lib_deploy.sh" \
             >/dev/null 2>&1 || got=$?
         if [[ $got == "$want" ]]; then pass "playing guard: $name $state -> $want"
         else fail "playing guard: $name $state -> $got, want $want"; fi
@@ -119,13 +96,25 @@ check_no_per_commit_resources() {
     fi
 }
 
-# The Library proof on real screenshots (test/fixtures/deploy): a signed-in
-# Library grid passes; the signed-out sign-in gate (what an account-less slot
-# shows) and an untapped Home screen fail.
+# Draws a phone screenshot: the Library tab lit or not, over a grid of covers
+# or the nearly blank sign-in gate.
+draw_shot() {
+    local -a body=(-fill '#1c1c1c' -draw 'rectangle 200,900 880,1000')
+    [[ $3 != covers ]] || body=(-fill '#d0d0d0' -draw 'rectangle 40,300 520,1000'
+        -fill '#808080' -draw 'rectangle 560,1040 1040,1740')
+    magick -size 1080x2400 'xc:#101010' "${body[@]}" -fill "$2" -draw 'circle 449,2294 449,2324' "$1"
+}
+
+# The Library proof on drawn screenshots: a signed-in Library grid passes; the
+# signed-out sign-in gate (what an account-less slot shows) and an untapped
+# Home screen fail.
 check_library_classifier() {
-    local fx="$ROOT/test/fixtures/deploy" name home lib want got
-    for case in "signed-in home.jpg library.jpg 0" "sign-in-gate gate_home.jpg gate_library.jpg 1" \
-        "tab-not-switched home.jpg home.jpg 1"; do
+    local fx="$TMP" name home lib want got
+    draw_shot "$fx/home.png" '#505050' covers
+    draw_shot "$fx/library.png" '#ffffff' covers
+    draw_shot "$fx/gate.png" '#ffffff' gate
+    for case in "signed-in home.png library.png 0" "sign-in-gate home.png gate.png 1" \
+        "tab-not-switched home.png home.png 1"; do
         read -r name home lib want <<<"$case"
         got=0
         # shellcheck disable=SC2016  # expands in the inner bash
@@ -148,7 +137,6 @@ check_health_launch_not_running() {
         set -euo pipefail
         source "$1"; WORK="$TMP"
         adbs() { case "$1$2" in shellpidof) [[ -f $TMP/started ]] && echo 4242 || return 1 ;; *) echo "01-01 00:00:00.000" ;; esac; }
-        INSTALL_LAUNCHED=0
         health_launch
         echo "pid=$HEALTH_PID"' _ "$ROOT/scripts/lib_deploy.sh" 2>&1)" || got=$?
     if [[ $got == 0 && $out == *pid=4242* ]]; then pass "health_launch starts a stopped app"
@@ -169,20 +157,18 @@ check_resource_shrinking_off() {
     else fail "C9 release build still shrinks resources"; fi
 }
 
-# The skip path ("phone already runs these build inputs") while kuhy plays
-# music: health must pass passively (package, version, same pid, no crash or
-# ANR) and never force-stop or relaunch the app (exit 52 blocked every deploy
-# of a scripts-only commit while tunedeck played, 2026-11-19).
+# Health while kuhy plays music must pass passively (package, version, same
+# pid, no crash or ANR) and never force-stop or relaunch the app.
 check_health_while_playing() {
     local got=0 out
     local vd="$TMP/vd_play.sh"
     rm -f "$TMP/stopped" "$TMP/vd_used"
     printf '#!/bin/bash\ntouch %s/vd_used\n' "$TMP" >"$vd" && chmod +x "$vd"
-    printf 'h X 42\n' >"$TMP/stamp"
+    printf '#!/bin/bash\necho "package: name=x versionCode=%s"\n' "'42'" >"$TMP/aapt2_v" && chmod +x "$TMP/aapt2_v"
     printf '    package=com.kuhy.tunedeck\n    state=PlaybackState {state=PLAYING(3), position=9}\n' \
         >"$TMP/media_play.txt"
     # shellcheck disable=SC2016  # expands in the inner bash
-    out="$(env ROOT="$ROOT" ADB_SERIAL=X PHONE_VD="$vd" TMP="$TMP" DEPLOY_STAMP="$TMP/stamp" bash -c '
+    out="$(env ROOT="$ROOT" ADB_SERIAL=X PHONE_VD="$vd" TMP="$TMP" AAPT2="$TMP/aapt2_v" bash -c '
         set -euo pipefail
         source "$1"; WORK="$TMP"
         adbs() {
@@ -204,7 +190,28 @@ check_health_while_playing() {
     fi
 }
 
+# A full run with stubs for the installer and aapt2, and no phone: it publishes
+# once, then reads the built APK. Without the keep rule it never publishes.
+check_full_run() {
+    printf '#!/bin/bash\necho "$*" >>%s/published\n' "$TMP" >"$TMP/pd.sh"
+    printf '#!/bin/bash\necho "drawable/audio_service_pause"\n' >"$TMP/aapt2"
+    chmod +x "$TMP/pd.sh" "$TMP/aapt2"
+    : >"$TMP/app-release.apk"
+    local -a run=(env ANDROID_SERIAL=NOSUCHSERIAL0 PHONE_DEPLOY="$TMP/pd.sh" AAPT2="$TMP/aapt2"
+        DEPLOY_APK="$TMP/app-release.apk" DEPLOY_KEY_PROPS="$TMP/app-release.apk"
+        DEPLOY_PROPS_LINK="$TMP/key.properties")
+    rm -f "$TMP/published"
+    expect "full run without a phone" 0 "${run[@]}" "$DEPLOY"
+    if [[ $(cat "$TMP/published" 2>/dev/null) == "$ROOT --release" ]]; then pass "it publishes once"
+    else fail "published: $(cat "$TMP/published" 2>&1)"; fi
+    rm -f "$TMP/published"
+    echo '<resources />' >"$TMP/keep.xml"
+    expect "no keep rule aborts (50)" 50 "${run[@]}" DEPLOY_KEEP_XML="$TMP/keep.xml" "$DEPLOY"
+    [[ ! -e $TMP/published ]] || fail "published without the keep rule"
+}
+
 check_absent_phone
+check_full_run
 check_resource_shrinking_off
 check_no_silent_exit
 check_health_launch_not_running
@@ -212,7 +219,6 @@ check_library_classifier
 check_no_per_commit_resources
 check_playing_guard
 check_health_while_playing
-check_skip_key
 check_shrunk_apk
 check_emulator_refused
 exit "$failed"
