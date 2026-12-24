@@ -134,7 +134,7 @@ packages:
     description:
       path: design_system
       ref: "design_system-v0.5.3"
-      resolved-ref: fd7c25c598f861d56e94a2aa5c877b4f994c2fb6
+      resolved-ref: "93994789ce9ce6752df47f817b8d71093346844c"
       url: "https://github.com/kuhyx/utils"
     source: git
     version: "0.5.3"
@@ -219,7 +219,7 @@ packages:
     description:
       path: fuzzy_search
       ref: "fuzzy_search-v0.1.0"
-      resolved-ref: "5ec5c47b6330b6725b0fdb2ad05bfb7a49d6aaec"
+      resolved-ref: "203562f9c9dcb4cd95a28d2647ab1b79d714b4e5"
       url: "https://github.com/kuhyx/utils"
     source: git
     version: "0.1.0"
@@ -340,7 +340,7 @@ packages:
     description:
       path: "kuhy_credit/flutter"
       ref: "kuhy-credit-v0.3.7"
-      resolved-ref: f540f21862ff52e79ae9a8163eacafa04fa866e5
+      resolved-ref: "3b3759a117d3b5d2d93a81660e0f2b006447e7b2"
       url: "https://github.com/kuhyx/utils"
     source: git
     version: "0.3.7"
