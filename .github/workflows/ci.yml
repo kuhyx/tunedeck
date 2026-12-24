@@ -16,6 +16,7 @@ jobs:
   app:
     name: app (Flutter)
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
@@ -54,6 +55,7 @@ jobs:
     # Publishes on a push to main, or on a manual rebuild. Never on a PR.
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: write
     steps:
