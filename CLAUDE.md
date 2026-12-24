@@ -24,6 +24,7 @@ newest yt-dlp `master` build. Remote: `github.com/kuhyx/tunedeck` (public).
 
 - run: `flutter run -d 23181JEGR08034`
 - test: `flutter test --reporter=compact`
+- nightly: `fvm dart format --output=none --set-exit-if-changed lib test && fvm flutter test --reporter=compact -j 4`
 - test-changed: `scripts/test_changed.sh`
 - lint: n/a: dropped (kuhy, 2026-11-27)
 - coverage: n/a: dropped (kuhy, 2026-11-27)

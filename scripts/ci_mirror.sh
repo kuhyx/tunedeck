@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # ============================================================================
-# CI mirror: reproduce what CI runs, locally, before push.
+# CI mirror (the name is historical): the full checks, locally, before push.
 #
 # `flutter clean` first, for the same reason the Python repos build a throwaway
 # venv: a stale incremental build can hide a real failure, and a pre-push gate
