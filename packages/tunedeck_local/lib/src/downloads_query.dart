@@ -12,12 +12,18 @@
 /// - a leading `-` negates any term.
 /// A term that does not parse is reported in [DownloadQuery.errors] and
 /// skipped; the rest still filters. Parsing never throws.
+/// When no file holds the typed text, [DownloadQuery.pick] gives the closest
+/// ones that pass every other term: a search for a name is never empty.
 library;
 
+import 'package:fuzzy_search/fuzzy_search.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
 import 'package:tunedeck_local/src/query_values.dart';
 
 typedef _Test = bool Function(LocalTrack t);
+
+_Test _not(_Test test) =>
+    (t) => !test(t);
 
 final _keyed = RegExp(r'^([a-zA-Z]+)(<=|>=|:|=|<|>)(.*)$', dotAll: true);
 
@@ -45,24 +51,39 @@ const _keys = {
   'is': 'is',
 };
 
-/// A parsed query: [matches] applies every valid term.
+/// A parsed query: [matches] applies every valid term, [pick] searches a list.
 class DownloadQuery {
-  const new _(this._tests, this.errors);
+  const new _(this._tests, this._strict, this._typed, this.errors);
 
   /// Parses [text]; ages and dates are relative to [now].
   factory parse(String text, {required DateTime now}) {
     final tests = <_Test>[];
+    final strict = <_Test>[];
+    final typed = <_Typed>[];
     final errors = <String>[];
     for (final raw in _split(text, errors)) {
       final negate = raw.length > 1 && raw.startsWith('-');
       final body = negate ? raw.substring(1) : raw;
       final test = _term(body, now, errors);
-      if (test != null) tests.add(negate ? (t) => !test(t) : test);
+      if (test == null) continue;
+      final signed = negate ? _not(test) : test;
+      tests.add(signed);
+      if (_typedIn(body) case final words? when !negate) {
+        typed.add(words);
+      } else {
+        strict.add(signed);
+      }
     }
-    return DownloadQuery._(tests, errors);
+    return DownloadQuery._(tests, strict, typed, errors);
   }
 
   final List<_Test> _tests;
+
+  /// The terms a slip of the finger does not explain: numbers, kinds, `=`, `-`.
+  final List<_Test> _strict;
+
+  /// The text to look for, which may hold a slip.
+  final List<_Typed> _typed;
 
   /// One message per term that did not parse.
   final List<String> errors;
@@ -72,6 +93,33 @@ class DownloadQuery {
 
   /// Whether [t] passes every valid term.
   bool matches(LocalTrack t) => _tests.every((test) => test(t));
+
+  /// The [files] that pass every valid term, in their order. When the text
+  /// fits none, the closest of those that pass the other terms.
+  List<LocalTrack> pick(Iterable<LocalTrack> files) {
+    final found = files.where(matches).toList();
+    if (found.isNotEmpty || _typed.isEmpty) return found;
+    final byPath = _typed.any((term) => term.key == 'path');
+    return fuzzyFilter(
+      _typed.map((term) => term.text).join(' '),
+      files.where((t) => _strict.every((test) => test(t))),
+      (t) => [t.title, t.artist, t.album, if (byPath) t.path],
+    );
+  }
+}
+
+/// Text to look for, and the field it was typed for, if any.
+typedef _Typed = ({String? key, String text});
+
+/// The text of a term that looks for text, or null for any other term.
+_Typed? _typedIn(String body) {
+  final m = _keyed.firstMatch(body);
+  if (m == null || body.startsWith('"')) {
+    return (key: null, text: _unquote(body));
+  }
+  final key = _keys[m[1]!.toLowerCase()];
+  final isText = const {'title', 'artist', 'album', 'path'}.contains(key);
+  return isText && m[2] == ':' ? (key: key, text: _unquote(m[3]!)) : null;
 }
 
 /// Splits on whitespace outside double quotes; quotes stay in the token.

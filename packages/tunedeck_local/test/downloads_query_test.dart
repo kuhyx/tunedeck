@@ -64,6 +64,39 @@ void main() {
     });
   });
 
+  group('a search for a name is never empty', () {
+    final files = [
+      t('Blue Monday', artist: 'New Order', size: 5),
+      t('Talk', artist: 'Pod Folk', source: TrackSource.rss, size: 500),
+      t('Other', size: 50),
+    ];
+    List<String> picked(String text) => [
+      for (final f in q(text).pick(files)) f.title,
+    ];
+    test('what fits as typed is all there is', () {
+      expect(picked('blue'), ['Blue Monday']);
+      expect(picked(''), ['Blue Monday', 'Talk', 'Other']);
+    });
+    test('a slip of the finger still finds it', () {
+      expect(picked('bleu'), ['Blue Monday']);
+      expect(picked('title:tlak'), ['Talk']);
+      expect(picked('artist:"nwe order"'), ['Blue Monday']);
+      expect(picked('path:othre'), ['Other']);
+    });
+    test('nonsense gives the closest', () {
+      expect(picked('xqzwxqzw'), isNotEmpty);
+      expect(picked('blue talk'), isNotEmpty);
+    });
+    test('the other terms stay strict', () {
+      expect(picked('bleu size>10'), isNot(contains('Blue Monday')));
+      expect(picked('bleu size>10'), isNotEmpty);
+      expect(picked('xqzw -talk size>10'), ['Other']);
+      expect(picked('size>900'), isEmpty);
+      expect(picked('bleu size>900'), isEmpty);
+      expect(picked('title=blu'), isEmpty);
+    });
+  });
+
   group('text keys', () {
     final files = [
       t('Song A', artist: 'Foo Fighters', album: 'Echoes'),

@@ -108,20 +108,18 @@ int _tieBreak(LocalTrack a, LocalTrack b) {
   return byTitle != 0 ? byTitle : a.path.compareTo(b.path);
 }
 
-/// [files] passing the kind filter and [query], ordered by [view]: unknown
-/// values (no size, no date, ...) last in both directions, ties by title
-/// then path.
+/// [files] passing the kind filter that [query] picks, ordered by [view]:
+/// unknown values (no size, no date, ...) last in both directions, ties by
+/// title then path.
 List<LocalTrack> applyView(
   List<LocalTrack> files,
   DownloadsView view,
   DownloadQuery query,
 ) {
-  return [
+  return query.pick([
     for (final f in files)
-      if ((view.kinds.isEmpty || view.kinds.contains(kindOf(f))) &&
-          query.matches(f))
-        f,
-  ]..sort((a, b) {
+      if (view.kinds.isEmpty || view.kinds.contains(kindOf(f))) f,
+  ])..sort((a, b) {
     final (ka, kb) = (_key(a, view.sort), _key(b, view.sort));
     if (ka == null || kb == null) {
       return ka == kb ? _tieBreak(a, b) : (ka == null ? 1 : -1);

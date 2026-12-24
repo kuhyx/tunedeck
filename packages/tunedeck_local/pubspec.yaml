@@ -17,6 +17,11 @@ dependencies:
       path: design_system
   flutter:
     sdk: flutter
+  fuzzy_search:
+    git:
+      url: https://github.com/kuhyx/utils
+      ref: fuzzy_search-v0.1.0
+      path: fuzzy_search
   material_ui: 1.14.0
   tunedeck_backend:
     path: ../tunedeck_backend

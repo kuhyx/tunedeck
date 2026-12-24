@@ -134,6 +134,8 @@ void main() {
     expect(find.textContaining('size: expected a size'), findsOneWidget);
     expect(shown(tester), ['Clip']);
     await search(tester, 'nothing-matches-this');
+    expect(shown(tester), hasLength(1));
+    await search(tester, 'size>900G');
     expect(find.bySemanticsLabel('No downloads match'), findsOneWidget);
     expect(find.text('0 files · 0 B'), findsOneWidget);
   });
