@@ -47,7 +47,6 @@ class QueueSliver extends StatelessWidget {
           onDismissed: (_) => controller.removeAt(row),
           child: ListTile(
             selected: isCurrent,
-            selectedColor: scheme.primary,
             leading: Artwork(url: item.artwork, size: AppSpacing.xxl),
             title: BadgedTitle(item.title, aiDub: controller.isAiDub(item)),
             subtitle: Text(

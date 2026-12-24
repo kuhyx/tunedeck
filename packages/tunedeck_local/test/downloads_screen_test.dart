@@ -104,7 +104,8 @@ void main() {
     await tester.pump(tick);
     b.script = [failedJob];
     await tester.pump(tick);
-    await tester.tap(find.bySemanticsLabel('Dismiss'));
+    // The sheet's drag handle is also labelled "Dismiss".
+    await tester.tap(find.byTooltip('Dismiss'));
     await tester.pump();
     expect(find.text('Clip'), findsNothing);
     c.dispose();

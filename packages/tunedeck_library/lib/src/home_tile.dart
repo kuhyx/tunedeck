@@ -82,6 +82,7 @@ class HomeTile extends StatelessWidget {
                   Positioned.fill(
                     child: Material(
                       type: MaterialType.transparency,
+                      // one-look: a tap on the cover picture, not a drawn button
                       child: InkWell(
                         borderRadius: BorderRadius.circular(AppRadius.sm),
                         onTap: onPlay,
@@ -149,6 +150,7 @@ class HomeCollectionTile extends StatelessWidget {
           alignment: Alignment.topCenter,
           child: SizedBox(
             width: cover,
+            // one-look: a tap on the cover picture, not a drawn button
             child: InkWell(
               borderRadius: BorderRadius.circular(AppRadius.sm),
               onTap: onOpen,

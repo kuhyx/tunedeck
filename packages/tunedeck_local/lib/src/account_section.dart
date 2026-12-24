@@ -120,7 +120,7 @@ class _AccountSectionState extends State<AccountSection> {
               onPressed: () => unawaited(_logout()),
               icon: const Icon(Icons.logout, semanticLabel: 'Log out'),
             )
-          : IconButton.filled(
+          : IconButton(
               tooltip: 'Login',
               onPressed: () => unawaited(_login()),
               icon: const Icon(Icons.login, semanticLabel: 'Log in'),

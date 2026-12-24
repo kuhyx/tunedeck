@@ -55,20 +55,25 @@ class OptionMenu<T> extends StatelessWidget {
           for (final (i, (_, text)) in options.indexed)
             PopupMenuItem(value: i, child: Text(text)),
         ],
-        child: Chip(
-          label: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 18, semanticLabel: semanticLabel),
-              const SizedBox(width: AppSpacing.xs),
-              Text(options[current].$2),
-              const Icon(Icons.arrow_drop_down, size: 18),
-            ],
+        // The menu button takes the tap and the focus; the chip only shows
+        // the choice, "on" like a selected filter chip when not the default.
+        child: ExcludeFocus(
+          child: IgnorePointer(
+            child: FilterChip(
+              showCheckmark: false,
+              selected: current != 0,
+              onSelected: (_) {},
+              label: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(icon, size: 18, semanticLabel: semanticLabel),
+                  const SizedBox(width: AppSpacing.xs),
+                  Text(options[current].$2),
+                  const Icon(Icons.arrow_drop_down, size: 18),
+                ],
+              ),
+            ),
           ),
-          // A non-default choice stands out, like a selected filter chip.
-          backgroundColor: current == 0
-              ? null
-              : Theme.of(context).colorScheme.secondaryContainer,
         ),
       ),
     );

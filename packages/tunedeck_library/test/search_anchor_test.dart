@@ -62,7 +62,7 @@ void main() {
       tester,
     ) async {
       await sortedByViews(tester);
-      await tester.drag(list(), const Offset(0, -1700));
+      await tester.drag(list(), const Offset(0, -900));
       // Page 1 waits: its spinner never settles, so pump past the fling.
       await tester.pump(const Duration(seconds: 2));
       expect(b.calls, contains('searchYoutube:Fake/videos/p1/sort=viewCount'));
@@ -84,7 +84,7 @@ void main() {
     ) async {
       await sortedByViews(tester);
       final drag = await tester.startGesture(tester.getCenter(list()));
-      for (var i = 0; i < 17; i++) {
+      for (var i = 0; i < 9; i++) {
         await drag.moveBy(const Offset(0, -100));
         await tester.pump();
       }

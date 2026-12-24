@@ -4,7 +4,7 @@ publish_to: "none"
 
 # X.Y.Z only. The +build suffix is set at build time from the commit
 # count, so a hand-written one here would only be wrong.
-version: 0.1.0+1
+version: 0.1.1+2
 
 environment:
   # Flutter itself is pinned in .fvmrc.
@@ -19,7 +19,7 @@ dependencies:
   design_system:
     git:
       url: https://github.com/kuhyx/utils
-      ref: design_system-v0.5.3
+      ref: design_system-v0.6.5
       path: design_system
   flutter:
     sdk: flutter

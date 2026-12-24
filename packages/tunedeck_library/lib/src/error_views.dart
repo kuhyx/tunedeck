@@ -28,26 +28,22 @@ class LoggedOutBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Card(
+    return AppCard(
       margin: const EdgeInsets.all(AppSpacing.md),
-      color: scheme.surfaceContainerHigh,
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Row(
-          children: [
-            Icon(
-              Icons.lock_outline,
-              color: scheme.onSurfaceVariant,
-              semanticLabel: message,
-            ),
-            const Spacer(),
-            IconButton.filled(
-              tooltip: 'Login',
-              onPressed: onLogin,
-              icon: const Icon(Icons.login, semanticLabel: 'Log in'),
-            ),
-          ],
-        ),
+      child: Row(
+        children: [
+          Icon(
+            Icons.lock_outline,
+            color: scheme.onSurfaceVariant,
+            semanticLabel: message,
+          ),
+          const Spacer(),
+          IconButton.filled(
+            tooltip: 'Login',
+            onPressed: onLogin,
+            icon: const Icon(Icons.login, semanticLabel: 'Log in'),
+          ),
+        ],
       ),
     );
   }
@@ -131,7 +127,7 @@ class BackendErrorView extends StatelessWidget {
               spacing: AppSpacing.sm,
               runSpacing: AppSpacing.sm,
               children: [
-                IconButton.outlined(
+                IconButton(
                   tooltip: 'Retry',
                   onPressed: onRetry,
                   icon: const Icon(Icons.refresh, semanticLabel: 'Retry'),

@@ -59,6 +59,7 @@ class TrackHeading extends StatelessWidget {
             button: true,
             label: artistSemanticLabel,
             excludeSemantics: true,
+            // one-look: the artist line itself is the link to the artist
             child: InkWell(
               key: const ValueKey('now-playing-artist'),
               onTap: open,

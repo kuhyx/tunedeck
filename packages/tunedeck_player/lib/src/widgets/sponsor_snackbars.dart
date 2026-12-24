@@ -3,6 +3,7 @@ library;
 
 import 'dart:async';
 
+import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tunedeck_player/src/player_controller.dart';
 import 'package:tunedeck_player/src/sponsor_skipper.dart';
@@ -35,38 +36,31 @@ class _SponsorSkipSnackbarsState extends State<SponsorSkipSnackbars> {
 
   void _show(SkipEvent e) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          // An action makes SnackBars persist by default; a skip notice
-          // must go away on its own.
-          persist: false,
-          // textgate: fast-forward icon in the category's SponsorBlock
-          // colour, and an undo icon button (one-word tooltip); the
-          // sentence is spoken-only.
-          content: Row(
-            children: [
-              Icon(
-                Icons.fast_forward,
-                key: const ValueKey('sponsor-skip-notice'),
-                color: segmentColor(e.segment.category),
-                semanticLabel: 'Skipped ${e.segment.category.label}',
-              ),
-              const Spacer(),
-              IconButton(
-                key: const ValueKey('sponsor-skip-undo'),
-                tooltip: 'Undo',
-                onPressed: () {
-                  ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                  unawaited(widget.controller.sponsor.undo(e));
-                },
-                icon: const Icon(Icons.undo, semanticLabel: 'Undo'),
-              ),
-            ],
+    // textgate: fast-forward icon in the category's SponsorBlock colour, and
+    // an undo icon button (one-word tooltip); the sentence is spoken-only.
+    showMark(
+      context,
+      Row(
+        children: [
+          Icon(
+            Icons.fast_forward,
+            key: const ValueKey('sponsor-skip-notice'),
+            color: segmentColor(e.segment.category),
+            semanticLabel: 'Skipped ${e.segment.category.label}',
           ),
-        ),
-      );
+          const Spacer(),
+          IconButton(
+            key: const ValueKey('sponsor-skip-undo'),
+            tooltip: 'Undo',
+            onPressed: () {
+              ScaffoldMessenger.of(context).hideCurrentSnackBar();
+              unawaited(widget.controller.sponsor.undo(e));
+            },
+            icon: const Icon(Icons.undo, semanticLabel: 'Undo'),
+          ),
+        ],
+      ),
+    );
   }
 
   @override

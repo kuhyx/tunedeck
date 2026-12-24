@@ -33,7 +33,7 @@ void main() {
     expect(shown.first, 'v0');
     expect(shown, isNot(contains('v39')));
     expect(shown, orderedEquals(shown.toSet().toList()));
-    // 600 px of 56 px rows: the cache extent builds more rows than show.
+    // 600 px of ~47 px rows: the cache extent builds more rows than show.
     expect(shown.length, lessThan(16));
   });
 
@@ -45,7 +45,7 @@ void main() {
     final gesture = await tester.startGesture(const Offset(200, 300));
     await gesture.moveBy(const Offset(0, -40));
     await tester.pump();
-    await gesture.moveBy(const Offset(0, -1500));
+    await gesture.moveBy(const Offset(0, -900));
     await tester.pump();
     expect(shown.length, before); // nothing is requested mid-scroll
     await gesture.up();

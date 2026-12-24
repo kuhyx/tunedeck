@@ -218,7 +218,7 @@ class _YtdlpSectionState extends State<YtdlpSection> {
             children: [
               Tooltip(
                 message: 'Update',
-                child: FilledButton.tonal(
+                child: OutlinedButton(
                   onPressed: _updating ? null : () => unawaited(_update()),
                   child: const Icon(
                     Icons.system_update,

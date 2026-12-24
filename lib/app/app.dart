@@ -70,7 +70,8 @@ class TunedeckApp extends StatelessWidget {
   Widget _app() => MaterialApp(
     navigatorKey: navigatorKey,
     title: 'tunedeck',
-    theme: buildDarkTheme(),
+    theme: buildLightTheme(),
+    darkTheme: buildDarkTheme(),
     // Above every route, below the ScaffoldMessenger MaterialApp provides.
     builder: (context, child) => TrackShownScope(
       // Any TrackTile on any route warms its stream (a tap then starts fast).

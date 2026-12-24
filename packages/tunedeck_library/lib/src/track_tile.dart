@@ -151,19 +151,9 @@ class LiveBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      margin: const EdgeInsets.only(right: AppSpacing.sm),
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-      decoration: BoxDecoration(
-        color: scheme.error,
-        borderRadius: BorderRadius.circular(AppRadius.sm),
-      ),
-      child: Text(
-        'LIVE',
-        style: Theme.of(context).textTheme.labelSmall
-            ?.copyWith(color: scheme.onError),
-      ),
+    return const Padding(
+      padding: EdgeInsets.only(right: AppSpacing.sm),
+      child: AppPill('LIVE', tone: AppPillTone.danger),
     );
   }
 }

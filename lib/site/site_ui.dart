@@ -60,7 +60,8 @@ class SiteApp extends StatelessWidget {
   Widget build(BuildContext context) => MaterialApp(
     title: 'tunedeck',
     debugShowCheckedModeBanner: false,
-    theme: buildDarkTheme(),
+    theme: buildLightTheme(),
+    darkTheme: buildDarkTheme(),
     home: _Home(app: this),
   );
 }
@@ -104,9 +105,7 @@ class _HomeState extends State<_Home> {
     }
   }
 
-  void _say(String message) =>
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(message)));
+  void _say(String message) => showToast(context, message);
 
   Future<void> _add({required bool folder}) async {
     final picked = await widget.app.pickFiles(folder: folder);

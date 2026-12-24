@@ -29,7 +29,7 @@ class SponsorRow extends StatelessWidget {
         spacing: AppSpacing.sm,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          for (final l in labels) Chip(label: Text(l)),
+          for (final l in labels) AppPill(l),
           if (highlight != null)
             // textgate: the star alone, in the highlight's SponsorBlock pink.
             IconButton(

@@ -188,7 +188,8 @@ void main() {
     );
     await tester.pumpAndSettle();
     final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
-    expect(app.theme?.brightness, Brightness.dark);
+    expect(app.theme?.brightness, Brightness.light);
+    expect(app.darkTheme?.brightness, Brightness.dark);
     expect(find.byType(AppShell), findsOneWidget);
 
     // Library "Download" goes through the root controller (Downloads tab).

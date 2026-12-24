@@ -48,55 +48,55 @@ class MiniPlayer extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             _Progress(controller: controller),
-            InkWell(
+            ListTile(
               key: const ValueKey('mini-player'),
               onTap: () => _open(context),
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.sm),
-                child: Row(
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.sm,
+              ),
+              // The bar keeps its old height; the home grid above fits to it.
+              minTileHeight: AppSpacing.xxl + 2 * AppSpacing.sm,
+              leading: Artwork(url: item.artwork, size: AppSpacing.xxl),
+              // A stable handle for device checks: the title text changes
+              // (row title -> resolved original title).
+              title: Semantics(
+                label: _openSemanticLabel,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Artwork(url: item.artwork, size: AppSpacing.xxl),
-                    const SizedBox(width: AppSpacing.md),
-                    Expanded(
-                      // A stable handle for device checks: the title text
-                      // changes (row title -> resolved original title).
-                      child: Semantics(
-                        label: _openSemanticLabel,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            BadgedTitle(
-                              item.title,
-                              aiDub: controller.isAiDub(item),
-                              style: theme.textTheme.bodyLarge,
-                            ),
-                            Text(
-                              item.artists.join(', '),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.labelMedium?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+                    BadgedTitle(
+                      item.title,
+                      aiDub: controller.isAiDub(item),
+                      style: theme.textTheme.bodyLarge,
                     ),
-                    IconButton(
-                      tooltip: controller.playing ? 'Pause' : 'Play',
-                      icon: Icon(
-                        controller.playing ? Icons.pause : Icons.play_arrow,
-                        semanticLabel: controller.playing ? 'Pause' : 'Play',
+                    Text(
+                      item.artists.join(', '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
                       ),
-                      onPressed: controller.togglePlay,
-                    ),
-                    IconButton(
-                      tooltip: 'Next',
-                      icon: const Icon(Icons.skip_next, semanticLabel: 'Next'),
-                      onPressed: controller.next,
                     ),
                   ],
                 ),
+              ),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    tooltip: controller.playing ? 'Pause' : 'Play',
+                    icon: Icon(
+                      controller.playing ? Icons.pause : Icons.play_arrow,
+                      semanticLabel: controller.playing ? 'Pause' : 'Play',
+                    ),
+                    onPressed: controller.togglePlay,
+                  ),
+                  IconButton(
+                    tooltip: 'Next',
+                    icon: const Icon(Icons.skip_next, semanticLabel: 'Next'),
+                    onPressed: controller.next,
+                  ),
+                ],
               ),
             ),
           ],

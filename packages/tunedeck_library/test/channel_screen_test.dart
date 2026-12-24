@@ -52,7 +52,7 @@ void main() {
     tester,
   ) async {
     tester.view
-      ..physicalSize = const Size(400, 300)
+      ..physicalSize = const Size(400, 200)
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final b = FlakyBackend();

@@ -138,19 +138,15 @@ void main() {
       expect(find.byType(AiDubBadge), findsNothing);
     });
 
-    testWidgets('uses the warning status fill from the design system', (
-      tester,
-    ) async {
+    testWidgets('is a shared pill in the warning tone', (tester) async {
       await tester.pumpWidget(app(const AiDubBadge()));
-      final box = tester.widget<Container>(
+      final pill = tester.widget<AppPill>(
         find.descendant(
           of: find.byType(AiDubBadge),
-          matching: find.byType(Container),
+          matching: find.byType(AppPill),
         ),
       );
-      final deco = box.decoration! as BoxDecoration;
-      final ctx = tester.element(find.byType(AiDubBadge));
-      expect(deco.color, ctx.statusColors.warning);
+      expect(pill.tone, AppPillTone.warning);
     });
   });
 }

@@ -38,7 +38,7 @@ class PlayerControls extends StatelessWidget {
         ),
         IconButton.filled(
           tooltip: c.playing ? 'Pause' : 'Play',
-          iconSize: AppSpacing.xxl,
+          style: AppButton.big,
           icon: Icon(
             c.playing ? Icons.pause : Icons.play_arrow,
             semanticLabel: c.playing ? 'Pause' : 'Play',
