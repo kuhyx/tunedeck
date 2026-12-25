@@ -29,8 +29,7 @@ class TrackThumb extends StatelessWidget {
       child: const Icon(Icons.music_note),
     );
     final u = url;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(AppRadius.sm),
+    return AppPhoto(
       child: u == null
           ? fallback
           : Image.network(

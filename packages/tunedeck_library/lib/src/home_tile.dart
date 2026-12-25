@@ -80,14 +80,10 @@ class HomeTile extends StatelessWidget {
                     ],
                   ),
                   Positioned.fill(
-                    child: Material(
-                      type: MaterialType.transparency,
-                      // one-look: a tap on the cover picture, not a drawn button
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(AppRadius.sm),
-                        onTap: onPlay,
-                        onLongPress: onActions,
-                      ),
+                    child: AppTap(
+                      onTap: onPlay,
+                      onLongPress: onActions,
+                      child: const SizedBox.expand(),
                     ),
                   ),
                 ],
@@ -150,9 +146,7 @@ class HomeCollectionTile extends StatelessWidget {
           alignment: Alignment.topCenter,
           child: SizedBox(
             width: cover,
-            // one-look: a tap on the cover picture, not a drawn button
-            child: InkWell(
-              borderRadius: BorderRadius.circular(AppRadius.sm),
+            child: AppTap(
               onTap: onOpen,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -192,8 +186,7 @@ class _Cover extends StatelessWidget {
       child: const Center(child: Icon(Icons.music_note)),
     );
     final u = url;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(AppRadius.sm),
+    return AppPhoto(
       child: u == null
           ? fallback
           : Image.network(

@@ -25,8 +25,7 @@ class QueueSliver extends StatelessWidget {
       itemCount: entries.length,
       // onReorderItem already gives the final position moveItem takes.
       onReorderItem: controller.moveItem,
-      proxyDecorator: (child, _, _) =>
-          Material(color: scheme.surfaceContainerHigh, child: child),
+      proxyDecorator: (child, _, _) => AppPanel(child: child),
       itemBuilder: (context, row) {
         final entry = entries[row];
         final item = entry.item;

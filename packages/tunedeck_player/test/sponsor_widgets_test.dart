@@ -1,3 +1,4 @@
+import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
@@ -51,6 +52,19 @@ void main() {
     final marks = tester.widget<SegmentMarks>(find.byType(SegmentMarks));
     expect(marks.segments.map((s) => s.uuid), ['', 's', 'h']);
     expect(marks.total, const Duration(minutes: 3));
+    // The chapter is a label; the highlight is a point.
+    expect(tester.widget<AppSliderMarks>(find.byType(AppSliderMarks)).marks, [
+      (
+        start: 10 / 180,
+        end: 40 / 180,
+        color: segmentColor(SponsorCategory.sponsor)!,
+      ),
+      (
+        start: 0.5,
+        end: 0.5,
+        color: segmentColor(SponsorCategory.poiHighlight)!,
+      ),
+    ]);
     expect(find.text('Chapter'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('sponsor-jump-highlight')));
     await tester.pump();

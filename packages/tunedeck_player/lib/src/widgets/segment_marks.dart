@@ -1,6 +1,7 @@
-/// Coloured SponsorBlock marks painted into the seek bar's track.
+/// Coloured SponsorBlock marks in the seek bar's track.
 library;
 
+import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
 
@@ -20,8 +21,8 @@ Color? segmentColor(SponsorCategory c) => switch (c) {
   SponsorCategory.chapter => null,
 };
 
-/// Gives the [Slider] in [child] a track that also paints [segments],
-/// positioned against [total], exactly inside the slider's own track rect.
+/// Marks [segments] in the track of the [Slider] in [child], each at its share
+/// of [total].
 class SegmentMarks extends StatelessWidget {
   /// Creates the marks.
   const new({
@@ -41,70 +42,22 @@ class SegmentMarks extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => SliderTheme(
-    data: SliderTheme.of(context)
-        .copyWith(trackShape: _MarkedTrack(segments, total)),
-    child: child,
-  );
-}
-
-class _MarkedTrack extends RoundedRectSliderTrackShape {
-  const new(this.segments, this.total);
-
-  final List<SponsorSegment> segments;
-  final Duration total;
-
-  static const double _pointWidth = 3;
-
-  @override
-  void paint(
-    PaintingContext context,
-    Offset offset, {
-    required RenderBox parentBox,
-    required SliderThemeData sliderTheme,
-    required Animation<double> enableAnimation,
-    required TextDirection textDirection,
-    required Offset thumbCenter,
-    Offset? secondaryOffset,
-    bool isDiscrete = false,
-    bool isEnabled = false,
-    double additionalActiveTrackHeight = 2,
-  }) {
-    super.paint(
-      context,
-      offset,
-      parentBox: parentBox,
-      sliderTheme: sliderTheme,
-      enableAnimation: enableAnimation,
-      textDirection: textDirection,
-      thumbCenter: thumbCenter,
-      secondaryOffset: secondaryOffset,
-      isDiscrete: isDiscrete,
-      isEnabled: isEnabled,
-      additionalActiveTrackHeight: additionalActiveTrackHeight,
-    );
+  Widget build(BuildContext context) {
     final ms = total.inMilliseconds;
-    if (ms <= 0) return;
-    final track = getPreferredRect(
-      parentBox: parentBox,
-      offset: offset,
-      sliderTheme: sliderTheme,
-      isEnabled: isEnabled,
-      isDiscrete: isDiscrete,
+    double share(Duration d) => (d.inMilliseconds / ms).clamp(0, 1);
+    return AppSliderMarks(
+      marks: [
+        if (ms > 0)
+          for (final s in segments)
+            if (segmentColor(s.category) case final Color color)
+              (
+                start: share(s.start),
+                // A point has no length: the part keeps it in sight.
+                end: share(s.action == SegmentAction.poi ? s.start : s.end),
+                color: color,
+              ),
+      ],
+      child: child,
     );
-    double x(Duration d) =>
-        track.left + track.width * (d.inMilliseconds / ms).clamp(0, 1);
-    for (final s in segments) {
-      final color = segmentColor(s.category);
-      if (color == null) continue;
-      final left = x(s.start);
-      final right = s.action == SegmentAction.poi
-          ? left + _pointWidth
-          : x(s.end);
-      context.canvas.drawRect(
-        Rect.fromLTRB(left, track.top, right, track.bottom),
-        Paint()..color = color,
-      );
-    }
   }
 }

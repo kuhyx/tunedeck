@@ -230,8 +230,7 @@ class FeedArtwork extends StatelessWidget {
     );
     final src = url;
     if (src == null) return fallback;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(AppRadius.sm),
+    return AppPhoto(
       child: Image.network(
         src,
         width: _size,

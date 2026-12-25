@@ -1,6 +1,7 @@
 /// Title and artist line of the now-playing panel; the artist line can link.
 library;
 
+import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
 import 'package:tunedeck_player/src/widgets/ai_dub_badge.dart';
@@ -59,8 +60,7 @@ class TrackHeading extends StatelessWidget {
             button: true,
             label: artistSemanticLabel,
             excludeSemantics: true,
-            // one-look: the artist line itself is the link to the artist
-            child: InkWell(
+            child: AppTap(
               key: const ValueKey('now-playing-artist'),
               onTap: open,
               child: line,

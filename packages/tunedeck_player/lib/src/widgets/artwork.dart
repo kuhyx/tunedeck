@@ -7,17 +7,13 @@ import 'package:material_ui/material_ui.dart';
 /// Rounded cover art; falls back to a music-note tile.
 class Artwork extends StatelessWidget {
   /// Shows [url] at [size] (or filling the parent when `null`).
-  const new({required this.url, this.size, this.radius, super.key});
+  const new({required this.url, this.size, super.key});
 
   /// Image URL.
   final String? url;
 
   /// Edge length.
   final double? size;
-
-  /// Corner radius, defaults to [AppRadius.sm].
-  final double? radius;
-
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -28,8 +24,7 @@ class Artwork extends StatelessWidget {
       ),
     );
     final url = this.url;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(radius ?? AppRadius.sm),
+    return AppPhoto(
       child: SizedBox.square(
         dimension: size,
         child: url == null

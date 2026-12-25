@@ -192,7 +192,6 @@ class _NowPlayingPanel extends StatelessWidget {
             child: Artwork(
               url: item?.artwork,
               size: short ? _artSmall : _artLarge,
-              radius: AppRadius.md,
             ),
           ),
           const SizedBox(height: AppSpacing.lg),

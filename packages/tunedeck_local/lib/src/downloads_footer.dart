@@ -19,8 +19,7 @@ class DownloadsFooter extends StatelessWidget {
   final int bytes;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: Theme.of(context).colorScheme.surfaceContainer,
+  Widget build(BuildContext context) => AppPanel(
     child: Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.md,
@@ -57,8 +56,7 @@ class SelectionBar extends StatelessWidget {
       below,
       Positioned.fill(
         child: Builder(
-          builder: (context) => Material(
-            color: Theme.of(context).colorScheme.surface,
+          builder: (context) => AppPanel(
             child: Align(alignment: Alignment.topCenter, child: bar),
           ),
         ),

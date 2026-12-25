@@ -86,14 +86,10 @@ class CoverTile extends StatelessWidget {
               ],
             ),
             Positioned.fill(
-              child: Material(
-                type: MaterialType.transparency,
-                // one-look: a tap on the cover picture, not a drawn button
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(AppRadius.sm),
-                  onTap: onTap,
-                  onLongPress: onLongPress,
-                ),
+              child: AppTap(
+                onTap: onTap,
+                onLongPress: onLongPress,
+                child: const SizedBox.expand(),
               ),
             ),
           ],
@@ -104,8 +100,7 @@ class CoverTile extends StatelessWidget {
 
   Widget _cover(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(AppRadius.sm),
+    return AppPhoto(
       child: Stack(
         fit: StackFit.expand,
         children: [

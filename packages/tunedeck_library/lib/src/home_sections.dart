@@ -112,7 +112,9 @@ class _HomeSectionsState extends State<HomeSections> {
             key: ValueKey(section.title),
             itemCount: section.items.length + section.collections.length,
             labelHeight: labelHeight,
-            minSquare: 0.8,
+            // Lower adds a row on some screens and covers get too narrow for
+            // their two-line titles.
+            minSquare: 0.85,
             itemBuilder: (context, i) => i >= section.items.length
                 ? _collectionTile(
                     context,

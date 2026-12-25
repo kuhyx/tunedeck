@@ -97,14 +97,10 @@ class LibraryTile extends StatelessWidget {
               ],
             ),
             Positioned.fill(
-              child: Material(
-                type: MaterialType.transparency,
-                // one-look: a tap on the cover picture, not a drawn button
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(AppRadius.sm),
-                  onTap: onOpen,
-                  onLongPress: () => _details(context),
-                ),
+              child: AppTap(
+                onTap: onOpen,
+                onLongPress: () => _details(context),
+                child: const SizedBox.expand(),
               ),
             ),
           ],
@@ -121,8 +117,7 @@ class LibraryTile extends StatelessWidget {
         child: Center(child: Icon(icon, color: scheme.onSurfaceVariant)),
       );
       final url = thumbnail;
-      return ClipRRect(
-        borderRadius: BorderRadius.circular(AppRadius.sm),
+      return AppPhoto(
         child: url == null
             ? fallback
             : Image.network(

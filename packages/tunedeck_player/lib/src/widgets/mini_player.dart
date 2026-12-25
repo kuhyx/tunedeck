@@ -42,8 +42,7 @@ class MiniPlayer extends StatelessWidget {
       final item = controller.current;
       if (item == null) return const SizedBox.shrink();
       final theme = Theme.of(context);
-      return Material(
-        color: theme.colorScheme.surfaceContainerHighest,
+      return AppPanel(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -54,10 +53,6 @@ class MiniPlayer extends StatelessWidget {
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.sm,
               ),
-              // A player bar, not a list row: the home grid above fits to its
-              // height, and 56 px adds a row there that cuts two-line titles.
-              // one-look: player bar height the home grid is fitted to
-              minTileHeight: AppSpacing.xxl + 2 * AppSpacing.sm,
               leading: Artwork(url: item.artwork, size: AppSpacing.xxl),
               // A stable handle for device checks: the title text changes
               // (row title -> resolved original title).
