@@ -4,7 +4,7 @@ publish_to: "none"
 
 # X.Y.Z only. The +build suffix is set at build time from the commit
 # count, so a hand-written one here would only be wrong.
-version: 0.1.2+3
+version: 0.1.3+4
 
 environment:
   # Flutter itself is pinned in .fvmrc.

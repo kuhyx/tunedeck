@@ -54,7 +54,9 @@ class MiniPlayer extends StatelessWidget {
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.sm,
               ),
-              // The bar keeps its old height; the home grid above fits to it.
+              // A player bar, not a list row: the home grid above fits to its
+              // height, and 56 px adds a row there that cuts two-line titles.
+              // one-look: player bar height the home grid is fitted to
               minTileHeight: AppSpacing.xxl + 2 * AppSpacing.sm,
               leading: Artwork(url: item.artwork, size: AppSpacing.xxl),
               // A stable handle for device checks: the title text changes
@@ -117,7 +119,6 @@ class _Progress extends StatelessWidget {
     builder: (context, pos, _) {
       final total = controller.duration?.inMilliseconds ?? 0;
       return LinearProgressIndicator(
-        minHeight: 2,
         value: total == 0 ? 0 : (pos.inMilliseconds / total).clamp(0, 1),
       );
     },

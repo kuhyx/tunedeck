@@ -63,7 +63,6 @@ class DownloadsToolbar extends StatelessWidget {
                 controller: controller,
                 onChanged: (q) => onChanged(view.copyWith(query: q)),
                 decoration: InputDecoration(
-                  isDense: true,
                   prefixIcon: const Icon(Icons.search),
                   hintText: _hint,
                   errorText: errors.isEmpty ? null : errors.join('\n'),
