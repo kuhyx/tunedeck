@@ -20,7 +20,9 @@ Interruption? interruptionOf(AudioInterruptionEvent e) =>
     };
 
 /// Focus changes and headphone unplugs of the app's audio session.
-// coverage:ignore-start -- needs the platform audio session
+// It needs the platform audio session. (The marker stands alone on its line: with text
+// after it `flutter test --coverage` does not see it, and hangs at the end marker.)
+// coverage:ignore-start
 Stream<Interruption> sessionInterruptions() {
   final subs = <StreamSubscription<Object?>>[];
   late final StreamController<Interruption> out;
