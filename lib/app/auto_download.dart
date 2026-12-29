@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:tunedeck_backend/tunedeck_backend.dart';
 import 'package:tunedeck_local/tunedeck_local.dart';
 import 'package:tunedeck_player/tunedeck_player.dart';
 
@@ -11,6 +12,30 @@ LocalCopyFor localCopyFor(LocalLibrary library) =>
       EpisodeItem(:final episode) => library.copyFor(guid: episode.guid),
       LocalItem() => Future.value(),
     };
+
+/// "Download everything I play", one song ahead: the next track is fetched
+/// once, as the file that then plays, and not a second time as a stream. That
+/// halves what a phone loads for a queue, and its radio can sleep in between.
+DownloadAhead downloadAhead(
+  DownloadsController downloads,
+  LocalLibrary library,
+  SettingsController settings,
+) => (track) {
+  if (!settings.value.autoDownload || track.live) return false;
+  unawaited(_download(downloads, library, track));
+  return true;
+};
+
+// Waits for the library's first load, so a track downloaded in an earlier
+// session is not fetched again right after start-up.
+Future<void> _download(
+  DownloadsController downloads,
+  LocalLibrary library,
+  Track track,
+) async {
+  if (await library.copyFor(videoId: track.videoId) != null) return;
+  await downloads.startTrack(track.videoId, title: track.title);
+}
 
 /// "Download everything I play": when a YouTube track or RSS episode starts
 /// playing, download it in the background through the root
@@ -54,14 +79,11 @@ class AutoDownloader {
     if (settings.value.autoDownload) unawaited(_start(item));
   }
 
-  // Waits for the library's first load, so a track downloaded in an
-  // earlier session is not fetched again right after start-up.
   Future<void> _start(QueueItem item) async {
     switch (item) {
       // A live stream has no end to download.
       case YoutubeItem(:final track) when youtubeAvailable && !track.live:
-        if (await library.copyFor(videoId: track.videoId) != null) return;
-        await downloads.startTrack(track.videoId, title: track.title);
+        await _download(downloads, library, track);
       case EpisodeItem(:final episode):
         if (await library.copyFor(guid: episode.guid) != null) return;
         await downloads.startEpisode(episode);

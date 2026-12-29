@@ -158,6 +158,9 @@ Now the player keeps the song you tapped last.
   <= 15 starts per 5 min, each id once per 5 h, a failed id rests 10 min,
   every speculative start pauses 5 min after 429 / bot check; the next queue
   item is prefetched with the full (yt-dlp fallback) path as before.
+- With `autoDownload` on, the app gets the next song as a file.
+  It does not load the stream of that song too.
+  The app plays the stream if the file comes too late.
 - `latency.jsonl` lives in `files/` (read with `run-as`, debug builds) and in
   `/sdcard/Android/data/<pkg>/files/` (readable on release builds too).
 - **SponsorBlock notice spam, root cause:** `_load` does not stop the engine,

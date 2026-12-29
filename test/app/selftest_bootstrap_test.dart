@@ -149,6 +149,7 @@ void main() {
               required localUrlFor,
               youtubeAvailable,
               localCopyFor,
+              downloadAhead,
               sponsorPrefs,
               latency,
               store,
@@ -156,6 +157,7 @@ void main() {
               expect(localUrlFor(localTrack), Uri.file('/music/a.m4a'));
               expect(sponsorPrefs!().autoDownload, isTrue);
               expect(await localCopyFor!(const LocalItem(localTrack)), isNull);
+              expect(downloadAhead != null, youtubeAvailable);
               return made = fakePlayer(
                 backend,
                 youtube: youtubeAvailable ?? true,

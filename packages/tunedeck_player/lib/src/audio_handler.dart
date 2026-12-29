@@ -55,6 +55,7 @@ class TunedeckAudioHandler extends _HandlerCore
     super.engine, {
     required super.localUrlFor,
     super.localCopyFor,
+    super.downloadAhead,
     super.latency,
     super.random,
     super.historyThreshold,

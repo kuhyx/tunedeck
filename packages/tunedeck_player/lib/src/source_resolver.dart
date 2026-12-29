@@ -15,6 +15,10 @@ typedef LocalUrlFor = Uri Function(LocalTrack track);
 /// The downloaded copy of a YouTube track / RSS episode, if there is one.
 typedef LocalCopyFor = Future<LocalTrack?> Function(QueueItem item);
 
+/// Downloads the next track ahead of its turn, if the host wants that. True
+/// means it will be a file, so that its stream need not be loaded as well.
+typedef DownloadAhead = bool Function(Track track);
+
 /// A playable URI, the headers its server requires, where it came from, and
 /// whether its audio is an AI dub (the only track YouTube had), and the
 /// untranslated title a stream resolved to (null for files and episodes).
@@ -61,12 +65,14 @@ typedef Preload = void Function(
 /// waits for an extraction. See [StreamPrefetcher] for the rate-limit budget.
 class SourceResolver {
   /// Creates a resolver; [now] is the clock the TTL is measured on;
-  /// `localCopyFor` finds downloads to play instead of streaming.
+  /// `localCopyFor` finds downloads to play instead of streaming, and
+  /// `downloadAhead` makes one of the next track.
   new(
     this._backend,
     this._localUrlFor, {
     DateTime Function()? now,
     this._localCopyFor,
+    this._downloadAhead,
     Duration debounce = const Duration(milliseconds: 250),
     Preload? preload,
   }) {
@@ -77,11 +83,11 @@ class SourceResolver {
       debounce: debounce,
       // A prefetched stream is also prepared in the engine, paused, so a tap
       // on it swaps in a player that already holds the first seconds.
-      onReady: preload == null
-          ? null
-          : (info, {required hint}) => info.live
-                ? null
-                : preload(Uri.parse(info.url), info.headers, isNext: !hint),
+      onReady: (info, {required hint}) {
+        if (info.live) return;
+        if (_next case final next? when !hint && _fetchAhead(next)) return;
+        preload?.call(Uri.parse(info.url), info.headers, isNext: !hint);
+      },
     );
   }
 
@@ -91,6 +97,9 @@ class SourceResolver {
   final Backend _backend;
   final LocalUrlFor _localUrlFor;
   final LocalCopyFor? _localCopyFor;
+  final DownloadAhead? _downloadAhead;
+  Track? _next;
+  String? _ahead;
   late final StreamPrefetcher _prefetcher;
   final Map<String, Uri> _resolved = {};
 
@@ -102,8 +111,14 @@ class SourceResolver {
   ///
   /// Never throws: a failed prefetch is dropped and [resolve] extracts anew.
   void prefetch(QueueItem item) {
-    if (item is! YoutubeItem || _prefetcher.has(item.videoId)) return;
-    final id = item.videoId;
+    if (item is! YoutubeItem) return;
+    final YoutubeItem(videoId: id, :track) = item;
+    _next = track;
+    // Its row was on screen, so the stream is known: only the file is missing.
+    if (_prefetcher.has(id)) {
+      _fetchAhead(track);
+      return;
+    }
     final copies = _localCopyFor;
     if (copies == null) return _prefetcher.request(id);
     unawaited(
@@ -112,6 +127,14 @@ class SourceResolver {
         onError: (Object _) => _prefetcher.request(id),
       ),
     );
+  }
+
+  // Once per next track: a queue edit asks again, a failed download does not.
+  bool _fetchAhead(Track track) {
+    if (track.videoId == _ahead) return true;
+    if (!(_downloadAhead?.call(track) ?? false)) return false;
+    _ahead = track.videoId;
+    return true;
   }
 
   /// A track row was shown: its stream may be warmed (fast path only, a few

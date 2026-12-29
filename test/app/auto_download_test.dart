@@ -34,6 +34,7 @@ void main() {
         engine,
         localUrlFor: (t) => Uri.file(t.path),
         localCopyFor: localCopyFor(library),
+        downloadAhead: downloadAhead(downloads, library, settings),
       ),
       backend,
       youtubeAvailable: youtube,
@@ -59,6 +60,58 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await tester.pump();
   }
+
+  testWidgets('the next track is fetched once, as a file, and plays from it', (
+    tester,
+  ) async {
+    await rig(tester);
+    final [first, second, ...] = backend.tracks;
+    await player.playItems([YoutubeItem(first), YoutubeItem(second)]);
+    await settle(tester);
+    await settle(tester);
+    expect(
+      {for (final file in await backend.downloadsList()) file.videoId},
+      {first.videoId, second.videoId},
+    );
+    expect(engine.preloads, isEmpty);
+    await player.handler.skipToNext();
+    await settle(tester);
+    expect(player.handler.resolvedUri(YoutubeItem(second))?.scheme, 'file');
+    expect(downloads.jobs, hasLength(2));
+  });
+
+  testWidgets('a next track whose row was shown is fetched as a file too', (
+    tester,
+  ) async {
+    await rig(tester);
+    final [first, second, third, ...] = backend.tracks;
+    player.handler.trackShown(second);
+    await settle(tester);
+    await player.playItems([
+      for (final t in [first, second]) YoutubeItem(t),
+    ]);
+    await settle(tester);
+    expect(
+      {for (final entry in downloads.jobs) entry.title},
+      {first.title, second.title},
+    );
+    // A queue edit asks for the next track again: nothing is fetched twice.
+    await player.enqueue([YoutubeItem(third)]);
+    await settle(tester);
+    expect(downloads.jobs, hasLength(2));
+  });
+
+  testWidgets('with downloads off the next track is loaded as a stream', (
+    tester,
+  ) async {
+    await rig(tester);
+    await settings.update(autoDownload: false);
+    final [first, second, ...] = backend.tracks;
+    await player.playItems([YoutubeItem(first), YoutubeItem(second)]);
+    await settle(tester);
+    expect(engine.preloads, hasLength(1));
+    expect(downloads.jobs, isEmpty);
+  });
 
   testWidgets('playing a track downloads it; the next play is local', (
     tester,

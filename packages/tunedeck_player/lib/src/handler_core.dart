@@ -14,6 +14,7 @@ abstract class _HandlerCore extends BaseAudioHandler {
     AudioEngine engine, {
     required LocalUrlFor localUrlFor,
     LocalCopyFor? localCopyFor,
+    DownloadAhead? downloadAhead,
     this._latency,
     Random? random,
     Duration historyThreshold = const Duration(seconds: 30),
@@ -23,6 +24,7 @@ abstract class _HandlerCore extends BaseAudioHandler {
          backend,
          localUrlFor,
          localCopyFor: localCopyFor,
+         downloadAhead: downloadAhead,
          preload: (uri, headers, {required isNext}) =>
              engine.preload(uri, headers: headers, isNext: isNext),
        ),

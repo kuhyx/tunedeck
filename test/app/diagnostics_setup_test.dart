@@ -132,6 +132,7 @@ void main() {
         required localUrlFor,
         youtubeAvailable,
         localCopyFor,
+        downloadAhead,
         sponsorPrefs,
         latency,
         store,

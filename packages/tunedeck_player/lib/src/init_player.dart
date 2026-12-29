@@ -43,6 +43,7 @@ Future<void> configureMusicSession() async {
 /// Starts audio_service and returns the controller the UI listens to.
 ///
 /// [localCopyFor] finds downloads to play instead of streaming;
+/// [downloadAhead] makes one of the next track;
 /// [sponsorPrefs] reads the SponsorBlock switches; [latency] receives one
 /// record per play (tap -> audible); [store] persists the queue.
 /// [youtubeAvailable] defaults to `backend.capabilities()`; a failing
@@ -52,6 +53,7 @@ Future<PlayerController> initPlayer(
   required LocalUrlFor localUrlFor,
   bool? youtubeAvailable,
   LocalCopyFor? localCopyFor,
+  DownloadAhead? downloadAhead,
   SponsorPrefs? sponsorPrefs,
   LatencySink? latency,
   QueueStore? store,
@@ -67,6 +69,7 @@ Future<PlayerController> initPlayer(
       engine?.call() ?? JustAudioEngine(),
       localUrlFor: localUrlFor,
       localCopyFor: localCopyFor,
+      downloadAhead: downloadAhead,
       latency: latency,
       store: store,
     ),
