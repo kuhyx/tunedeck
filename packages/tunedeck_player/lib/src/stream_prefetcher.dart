@@ -12,8 +12,9 @@ final RegExp _rateLimited = RegExp(
 );
 
 /// Called with every successful speculative extraction (the Android host
-/// pre-connects to the stream's server so the tap skips DNS + TLS).
-typedef StreamReady = void Function(StreamInfo info);
+/// pre-connects to the stream's server so the tap skips DNS + TLS); `hint` is
+/// true for a row on screen, false for the next queue item.
+typedef StreamReady = void Function(StreamInfo info, {required bool hint});
 
 /// A started extraction and when it started.
 typedef _Entry = ({Future<StreamInfo> info, DateTime at});
@@ -189,7 +190,7 @@ class StreamPrefetcher {
     unawaited(
       entry.info
           .then<void>(
-            (info) => onReady?.call(info),
+            (info) => onReady?.call(info, hint: want.hint),
             onError: (Object e) {
               if (identical(_cache[id], entry)) _cache.remove(id);
               _failedAt[id] = _now();

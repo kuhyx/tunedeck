@@ -33,34 +33,55 @@ class JustAudioEngine implements AudioEngine {
   /// interruption handling is off, the handler reacts to them instead.
   new({
     AudioPlayer? player,
-    AudioPlayer Function()? newPlayer,
+    AudioPlayer Function(AudioLoadConfiguration load)? newPlayer,
     this._interruptions,
   }) : _newPlayer = newPlayer ?? _fastPlayer,
-       _player = player ?? (newPlayer ?? _fastPlayer)() {
+       _player = player ?? (newPlayer ?? _fastPlayer)(wholeSong) {
     _bind();
   }
 
   /// Prepared players kept at once (each holds a decoder and a buffer).
   static const int maxPrepared = 3;
 
-  /// Start-up-first buffering: ExoPlayer starts after 250 ms of audio instead
-  /// of its 2.5 s default; a stall still refills 3 s before resuming.
-  static const AudioLoadConfiguration fastStart = AudioLoadConfiguration(
+  /// Buffering of what plays now or next: a song is loaded in one go, a long
+  /// episode in blocks of about 9 minutes, so that the phone's radio can sleep
+  /// in between (each packet keeps it on for some 10 s; topping up 30 s at a
+  /// time kept it on for as long as music played).
+  static const AudioLoadConfiguration wholeSong = AudioLoadConfiguration(
     androidLoadControl: AndroidLoadControl(
-      minBufferDuration: Duration(seconds: 30),
-      maxBufferDuration: Duration(seconds: 60),
-      bufferForPlaybackDuration: Duration(milliseconds: 250),
-      bufferForPlaybackAfterRebufferDuration: Duration(seconds: 3),
+      minBufferDuration: _reserve,
+      maxBufferDuration: Duration(minutes: 10),
+      bufferForPlaybackDuration: _start,
+      bufferForPlaybackAfterRebufferDuration: _restart,
     ),
   );
 
-  static AudioPlayer _fastPlayer() => AudioPlayer(
-    handleInterruptions: false,
-    useProxyForRequestHeaders: false,
-    audioLoadConfiguration: fastStart,
+  /// Buffering of a row that may be tapped: little is lost when it is not. A
+  /// player keeps its buffering for good, so this is also how it then plays.
+  static const AudioLoadConfiguration guess = AudioLoadConfiguration(
+    androidLoadControl: AndroidLoadControl(
+      minBufferDuration: _reserve,
+      maxBufferDuration: Duration(minutes: 2),
+      bufferForPlaybackDuration: _start,
+      bufferForPlaybackAfterRebufferDuration: _restart,
+    ),
   );
 
-  final AudioPlayer Function() _newPlayer;
+  /// More is loaded once only this much is left.
+  static const Duration _reserve = Duration(seconds: 30);
+
+  /// Start-up first: ExoPlayer starts after this much audio instead of its
+  /// 2.5 s default; a stall still refills [_restart] before resuming.
+  static const Duration _start = Duration(milliseconds: 250);
+  static const Duration _restart = Duration(seconds: 3);
+
+  static AudioPlayer _fastPlayer(AudioLoadConfiguration load) => AudioPlayer(
+    handleInterruptions: false,
+    useProxyForRequestHeaders: false,
+    audioLoadConfiguration: load,
+  );
+
+  final AudioPlayer Function(AudioLoadConfiguration load) _newPlayer;
   Stream<Interruption>? _interruptions;
   AudioPlayer _player;
   List<StreamSubscription<Object?>> _subs = const [];
@@ -125,10 +146,14 @@ class JustAudioEngine implements AudioEngine {
       AudioSource.uri(uri, headers: headers.isEmpty ? null : headers);
 
   @override
-  void preload(Uri uri, {Map<String, String> headers = const {}}) {
+  void preload(
+    Uri uri, {
+    Map<String, String> headers = const {},
+    bool isNext = false,
+  }) {
     final key = '$uri';
     if (_prepared.containsKey(key)) return;
-    final player = _newPlayer();
+    final player = _newPlayer(isNext ? wholeSong : guess);
     final loaded = player.setAudioSource(_source(uri, headers));
     _prepared[key] = (player: player, loaded: loaded);
     while (_prepared.length > maxPrepared) {

@@ -47,6 +47,13 @@ class PlayerError {
   String toString() => 'PlayerError(${item?.title}): $message';
 }
 
+/// Prepares a stream in the engine; `isNext` when the queue plays it next.
+typedef Preload = void Function(
+  Uri uri,
+  Map<String, String> headers, {
+  required bool isNext,
+});
+
 /// Resolves sources right before each play, from a small prefetch cache.
 ///
 /// The handler prefetches the next YouTube item while the current one plays,
@@ -61,7 +68,7 @@ class SourceResolver {
     DateTime Function()? now,
     this._localCopyFor,
     Duration debounce = const Duration(milliseconds: 250),
-    void Function(Uri uri, Map<String, String> headers)? preload,
+    Preload? preload,
   }) {
     _prefetcher = StreamPrefetcher(
       _backend,
@@ -72,8 +79,9 @@ class SourceResolver {
       // on it swaps in a player that already holds the first seconds.
       onReady: preload == null
           ? null
-          : (info) =>
-                info.live ? null : preload(Uri.parse(info.url), info.headers),
+          : (info, {required hint}) => info.live
+                ? null
+                : preload(Uri.parse(info.url), info.headers, isNext: !hint),
     );
   }
 

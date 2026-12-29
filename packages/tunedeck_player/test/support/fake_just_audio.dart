@@ -10,6 +10,9 @@ class FakeJustAudioPlatform extends JustAudioPlatform {
   /// Every player created, in order.
   final List<FakeAudioPlayerPlatform> players = [];
 
+  /// How much each player loads ahead at most, in order.
+  final List<Duration?> maxBuffers = [];
+
   /// Ids of players disposed through the platform (not their own channel).
   final List<String> disposedIds = [];
 
@@ -21,6 +24,9 @@ class FakeJustAudioPlatform extends JustAudioPlatform {
 
   @override
   Future<AudioPlayerPlatform> init(InitRequest request) async {
+    maxBuffers.add(
+      request.audioLoadConfiguration?.androidLoadControl?.maxBufferDuration,
+    );
     player = FakeAudioPlayerPlatform(request.id)
       ..failNextLoad = nextPlayerFailsWith
       ..loadsAfter = nextPlayerWaitsFor;

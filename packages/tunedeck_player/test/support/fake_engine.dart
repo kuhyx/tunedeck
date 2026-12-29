@@ -22,6 +22,9 @@ class FakeEngine implements AudioEngine {
   /// Every URI the handler asked to prepare in the background.
   final List<Uri> preloads = [];
 
+  /// Those of [preloads] that play next, so all of them may be loaded.
+  final List<Uri> wholePreloads = [];
+
   /// Errors to throw from the next `setSource` calls, consumed in order.
   final List<Object> loadFailures = [];
 
@@ -75,8 +78,14 @@ class FakeEngine implements AudioEngine {
   }
 
   @override
-  void preload(Uri uri, {Map<String, String> headers = const {}}) =>
-      preloads.add(uri);
+  void preload(
+    Uri uri, {
+    Map<String, String> headers = const {},
+    bool isNext = false,
+  }) {
+    preloads.add(uri);
+    if (isNext) wholePreloads.add(uri);
+  }
 
   @override
   Future<void> play() async {

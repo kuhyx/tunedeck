@@ -12,7 +12,8 @@ void main() {
   late FakeJustAudioPlatform platform;
   late JustAudioEngine engine;
 
-  AudioPlayer make() => AudioPlayer(
+  AudioPlayer make([AudioLoadConfiguration? load]) => AudioPlayer(
+    audioLoadConfiguration: load,
     handleInterruptions: false,
     handleAudioSessionActivation: false,
     useProxyForRequestHeaders: false,
@@ -84,6 +85,23 @@ void main() {
     expect(prepared.calls, contains('seek 323'));
     expect(prepared.calls, isNot(contains('play')));
   });
+
+  test(
+    'what plays is loaded whole, a row that is only a guess is not',
+    () async {
+      engine = JustAudioEngine(newPlayer: make);
+      await engine.setSource(uri('now'));
+      engine.preload(uri('next'), isNext: true);
+      await pumpEventQueue();
+      engine.preload(uri('row'));
+      await pumpEventQueue();
+      expect(platform.maxBuffers, const [
+        Duration(minutes: 10),
+        Duration(minutes: 10),
+        Duration(minutes: 2),
+      ]);
+    },
+  );
 
   test('a source that was not preloaded opens as before', () async {
     engine.preload(uri('a'));
