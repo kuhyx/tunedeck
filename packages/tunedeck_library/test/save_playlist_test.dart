@@ -58,10 +58,7 @@ void main() {
     expect(created.title, 'Road trip');
     final (_, tracks) = await backend.playlist(created.id);
     expect([for (final t in tracks) t.videoId], ['fake-1', 'fake-2']);
-    expect(
-      find.text('Saved 2 tracks to "Road trip" (skipped 2 not on YouTube)'),
-      findsOneWidget,
-    );
+    expect(find.text('Saved: "Road trip" · 2♪ · 2✗'), findsOneWidget);
   });
 
   testWidgets('cancel or an empty name saves nothing', (tester) async {
@@ -78,10 +75,7 @@ void main() {
   testWidgets('logged out: asks to log in first', (tester) async {
     await pump(tester, loggedIn: false);
     expect(find.bySemanticsLabel('New playlist'), findsNothing);
-    expect(
-      find.bySemanticsLabel('Log in to YouTube Music first'),
-      findsOneWidget,
-    );
+    expect(find.bySemanticsLabel('🔒 Login'), findsOneWidget);
     expect(find.byTooltip('Cancel'), findsOneWidget);
     expect(find.byTooltip('Login'), findsOneWidget);
     await tester.tap(find.bySemanticsLabel('Log in'));
@@ -99,7 +93,7 @@ void main() {
   ) async {
     await pump(tester, loggedIn: false, login: false);
     expect(find.byType(AlertDialog), findsNothing);
-    expect(find.text('Log in to YouTube Music first'), findsOneWidget);
+    expect(find.text('🔒 Login'), findsOneWidget);
   });
 
   testWidgets('no YouTube tracks: nothing to save', (tester) async {

@@ -52,9 +52,7 @@ void main() {
   });
 
   group('BackendErrorView', () {
-    testWidgets('shows "Copy for Claude" and reports once per error', (
-      tester,
-    ) async {
+    testWidgets('shows "Copy" and reports once per error', (tester) async {
       var error = StateError('boom');
       final stack = StackTrace.current;
       await pumpApp(
@@ -64,7 +62,7 @@ void main() {
               BackendErrorView(error: error, stack: stack, onRetry: () {}),
         ),
       );
-      expect(find.text('Copy for Claude'), findsOneWidget);
+      expect(find.text('Copy'), findsOneWidget);
       expect(d.reports.single, (error, stack, 'BackendErrorView'));
 
       final host = tester.state<_HostState>(find.byType(_Host));
@@ -96,7 +94,7 @@ void main() {
         final error = await make();
         await pumpApp(tester, BackendErrorView(error: error, onRetry: () {}));
         expect(d.reports, isEmpty);
-        expect(find.text('Copy for Claude'), findsNothing);
+        expect(find.text('Copy'), findsNothing);
       });
     }
   });

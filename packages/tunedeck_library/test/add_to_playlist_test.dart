@@ -40,7 +40,7 @@ void main() {
       await tester.tap(find.text('Fake playlist'));
       await tester.pumpAndSettle();
       expect(b.calls, contains('addPlaylistItems:PL1/fake-3'));
-      expect(find.text('Added to Fake playlist'), findsOneWidget);
+      expect(find.text('Added: Fake playlist'), findsOneWidget);
     });
 
     testWidgets('New playlist creates then adds', (tester) async {
@@ -54,7 +54,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(b.calls, contains('createPlaylist:Road trip'));
       expect(b.calls, contains('addPlaylistItems:PL2/fake-3'));
-      expect(find.text('Added to Road trip'), findsOneWidget);
+      expect(find.text('Added: Road trip'), findsOneWidget);
     });
 
     testWidgets('submitting from the keyboard works', (tester) async {

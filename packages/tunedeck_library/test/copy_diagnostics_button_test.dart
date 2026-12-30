@@ -43,23 +43,21 @@ void main() {
     ),
   );
 
-  testWidgets('with an error: "Copy for Claude" copies its report', (
-    tester,
-  ) async {
+  testWidgets('with an error: "Copy" copies its report', (tester) async {
     final d = _Fake();
     final error = StateError('boom');
     await pump(
       tester,
       CopyDiagnosticsButton(error: error, where: 'settings', diagnostics: d),
     );
-    await tester.tap(find.text('Copy for Claude'));
+    await tester.tap(find.text('Copy'));
     await tester.pumpAndSettle();
     expect(d.built.single, (error, 'settings'));
     expect(clipboard.single, 'R' * 2048);
-    expect(find.text('Copied 2 KB for Claude'), findsOneWidget);
+    expect(find.text('Copied: 2 KB'), findsOneWidget);
   });
 
-  testWidgets('without an error: "Copy diagnostics", from the instance', (
+  testWidgets('without an error: "Diagnostics", from the instance', (
     tester,
   ) async {
     final before = Diagnostics.instance;
@@ -67,7 +65,7 @@ void main() {
     final d = _Fake();
     Diagnostics.instance = d;
     await pump(tester, const CopyDiagnosticsButton());
-    await tester.tap(find.text('Copy diagnostics'));
+    await tester.tap(find.text('Diagnostics'));
     await tester.pumpAndSettle();
     expect(d.built.single.$1, isNull);
     expect(clipboard, hasLength(1));
@@ -77,7 +75,7 @@ void main() {
     tester,
   ) async {
     await pump(tester, CopyDiagnosticsButton(diagnostics: _Fake(fail: true)));
-    await tester.tap(find.text('Copy diagnostics'));
+    await tester.tap(find.text('Diagnostics'));
     await tester.pumpAndSettle();
     expect(clipboard, isEmpty);
     expect(find.textContaining('probe exploded'), findsOneWidget);
