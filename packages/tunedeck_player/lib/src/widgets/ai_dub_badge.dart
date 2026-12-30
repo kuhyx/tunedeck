@@ -13,7 +13,7 @@ class AiDubBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) => const Padding(
     padding: EdgeInsets.only(right: AppSpacing.sm),
-    child: AppPill('AI dub', tone: AppPillTone.warning),
+    child: AppPill('Dubbed', tone: AppPillTone.warning),
   );
 }
 

@@ -107,14 +107,11 @@ void main() {
     expect(rig.engine.seeks, isEmpty);
     expect(s.highlight?.start, const Duration(seconds: 50));
     expect(s.labelsAt(const Duration(seconds: 5)), [
-      'Exclusive access',
+      'Exclusive',
       'Filler',
       'Part one',
     ]);
-    expect(s.labelsAt(const Duration(seconds: 31)), [
-      'Exclusive access',
-      'Filler',
-    ]);
+    expect(s.labelsAt(const Duration(seconds: 31)), ['Exclusive', 'Filler']);
     await s.jumpToHighlight();
     expect(rig.engine.seeks.last, const Duration(seconds: 50));
     prefs = prefs.copyWith(categories: {SponsorCategory.poiHighlight: false});

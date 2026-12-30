@@ -41,7 +41,7 @@ void main() {
   });
 
   testWidgets('logged-out banner and paging footer', (tester) async {
-    await pumpApp(tester, LoggedOutBanner(onLogin: () {}, message: 'x'));
+    await pumpApp(tester, LoggedOutBanner(onLogin: () {}, semanticLabel: 'x'));
     expect(find.byTooltip('Login'), findsOneWidget);
     await pumpApp(
       tester,

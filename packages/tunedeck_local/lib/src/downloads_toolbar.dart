@@ -6,7 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:tunedeck_local/src/downloads_view.dart';
 import 'package:tunedeck_local/src/query_values.dart';
 
-const _hint = 'Search, or size>100M src:rss dur<10m added<7d artist:x';
+/// One query of each kind: a tap types it into the box.
+const _filters = ['size>100M', 'src:rss', 'dur<10m', 'added<7d', 'artist:'];
 
 /// Search field, sort controls and the kind chips over the list.
 class DownloadsToolbar extends StatelessWidget {
@@ -64,11 +65,25 @@ class DownloadsToolbar extends StatelessWidget {
                 onChanged: (q) => onChanged(view.copyWith(query: q)),
                 decoration: InputDecoration(
                   prefixIcon: const Icon(Icons.search),
-                  hintText: _hint,
+                  hintText: 'Search',
                   errorText: errors.isEmpty ? null : errors.join('\n'),
                   errorMaxLines: 4,
                   suffixIcon: controller.text.isEmpty
-                      ? null
+                      ? PopupMenuButton<String>(
+                          tooltip: 'Filters',
+                          icon: const Icon(
+                            Icons.filter_alt_outlined,
+                            semanticLabel: 'Query filters',
+                          ),
+                          onSelected: (q) {
+                            controller.text = q;
+                            onChanged(view.copyWith(query: q));
+                          },
+                          itemBuilder: (_) => [
+                            for (final q in _filters)
+                              PopupMenuItem(value: q, child: Text(q)),
+                          ],
+                        )
                       : IconButton(
                           tooltip: 'Clear',
                           icon: const Icon(

@@ -89,7 +89,7 @@ class _LyricsSheetState extends State<_LyricsSheet> {
                 Align(
                   alignment: Alignment.centerRight,
                   child: IconButton(
-                    tooltip: 'Open lyrics file',
+                    tooltip: 'Open',
                     icon: const Icon(
                       Icons.upload_file,
                       semanticLabel: 'Open lyrics file',

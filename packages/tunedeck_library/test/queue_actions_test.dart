@@ -68,7 +68,7 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Play next'));
     await tester.pumpAndSettle();
     expect(q.calls, ['next:fake-3']);
-    expect(find.text('Playing "Fake song 3" next'), findsOneWidget);
+    expect(find.text('Next: "Fake song 3"'), findsOneWidget);
     await tester.pump(const Duration(seconds: 10)); // toast gone
     await tester.pumpAndSettle();
     await openMenu(tester);
@@ -76,7 +76,7 @@ void main() {
     await tester.pump();
     await tester.pumpAndSettle();
     expect(q.calls.last, 'add:fake-3');
-    expect(find.text('Added "Fake song 3" to the queue'), findsOneWidget);
+    expect(find.text('Queued: "Fake song 3"'), findsOneWidget);
   });
 
   testWidgets('Start radio hands the screen context to the app', (

@@ -34,7 +34,7 @@ class LikedSongsScreen extends StatelessWidget {
       onLogin: onLogin,
       isEmpty: (t) => t.isEmpty,
       emptyIcon: Icons.favorite_border,
-      emptyLabel: 'No liked songs yet',
+      emptySemantics: 'No liked songs yet',
       builder: (_, tracks, _, _) => TrackListView(
         backend: backend,
         tracks: tracks,

@@ -12,7 +12,7 @@ enum SponsorCategory {
   selfpromo('selfpromo', 'Self-promotion'),
 
   /// "Like and subscribe" reminders.
-  interaction('interaction', 'Interaction reminder'),
+  interaction('interaction', 'Reminder'),
 
   /// Intro animation / intermission.
   intro('intro', 'Intro'),
@@ -27,10 +27,10 @@ enum SponsorCategory {
   filler('filler', 'Filler'),
 
   /// Non-music part of a music video.
-  musicOfftopic('music_offtopic', 'Non-music section'),
+  musicOfftopic('music_offtopic', 'Offtopic'),
 
   /// Whole video features something the creator gets for free.
-  exclusiveAccess('exclusive_access', 'Exclusive access'),
+  exclusiveAccess('exclusive_access', 'Exclusive'),
 
   /// The point most people came for.
   poiHighlight('poi_highlight', 'Highlight'),

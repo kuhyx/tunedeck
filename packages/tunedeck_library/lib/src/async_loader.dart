@@ -23,7 +23,7 @@ class AsyncLoader<T> extends StatefulWidget {
     required this.load,
     required this.builder,
     required this.isEmpty,
-    required this.emptyLabel,
+    required this.emptySemantics,
     this.emptyIcon = Icons.music_off,
     this.onLogin,
     super.key,
@@ -42,7 +42,7 @@ class AsyncLoader<T> extends StatefulWidget {
   final IconData emptyIcon;
 
   /// Empty-state wording, spoken only (the icon is all that is painted).
-  final String emptyLabel;
+  final String emptySemantics;
 
   /// Opens the login screen from the logged-out state.
   final VoidCallback? onLogin;
@@ -107,7 +107,7 @@ class _AsyncLoaderState<T> extends State<AsyncLoader<T>> {
     if (widget.isEmpty(data)) {
       return IconState(
         icon: widget.emptyIcon,
-        semanticLabel: widget.emptyLabel,
+        semanticLabel: widget.emptySemantics,
       );
     }
     return widget.builder(

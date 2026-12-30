@@ -58,19 +58,16 @@ class _PodcastsScreenState extends State<PodcastsScreen> {
           ?e,
       ];
       if (failures.isNotEmpty && mounted) {
-        final which = failures.length == feeds.length
-            ? ''
-            : ' for ${failures.length} of ${feeds.length} feeds';
-        showError(
-          context,
-          'Refresh failed$which: ${errorText(failures.first)}',
-        );
+        final what = failures.length == feeds.length
+            ? 'Failed'
+            : 'Failed ${failures.length}/${feeds.length}';
+        showError(context, '$what: ${errorText(failures.first)}');
       }
       if (mounted) _reload();
     } on Object catch (e, s) {
       // The list itself could not be read: keep the one on screen.
       reportBreak(e, s, where: 'podcasts: refresh');
-      if (mounted) showError(context, 'Refresh failed: ${errorText(e)}');
+      if (mounted) showError(context, 'Failed: ${errorText(e)}');
     }
   }
 

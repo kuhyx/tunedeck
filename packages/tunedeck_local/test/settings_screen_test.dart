@@ -25,10 +25,7 @@ void main() {
   testWidgets('desktop host hides yt-dlp and login', (tester) async {
     b = _Desktop();
     await pumpScreen(tester, screen());
-    expect(
-      find.text('YouTube disabled on this device (blocked by design)'),
-      findsOneWidget,
-    );
+    expect(find.bySemanticsLabel(RegExp('blocked by design')), findsOneWidget);
     expect(find.bySemanticsLabel('YouTube: disabled'), findsOneWidget);
     expect(find.bySemanticsLabel('Update yt-dlp (master)'), findsNothing);
     expect(find.bySemanticsLabel('Log in'), findsNothing);
@@ -47,7 +44,7 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Update yt-dlp (master)'));
     await tester.pump();
     expect(find.text('2026.10.15.000000'), findsOneWidget);
-    expect(find.text('Updated to 2026.10.15.000000'), findsOneWidget);
+    expect(find.text('Updated 2026.10.15.000000'), findsOneWidget);
   });
 
   testWidgets('update error is shown', (tester) async {
@@ -55,7 +52,7 @@ void main() {
     await pumpScreen(tester, screen());
     await tester.tap(find.bySemanticsLabel('Update yt-dlp (master)'));
     await tester.pump();
-    expect(find.text('Update failed: boom'), findsOneWidget);
+    expect(find.text('Failed: boom'), findsOneWidget);
   });
 
   testWidgets('log out, then log in via callback', (tester) async {
@@ -136,7 +133,7 @@ void main() {
     await tester.pump(versionPollInterval * versionPollLimit);
     final missing = find.byKey(const Key('ytdlp-missing'));
     expect(missing, findsOneWidget);
-    expect(tester.widget<Icon>(missing).semanticLabel, ytdlpMissingText);
+    expect(tester.widget<Icon>(missing).semanticLabel, ytdlpMissingSemantics);
     await tester.tap(find.bySemanticsLabel('Update yt-dlp (master)'));
     await tester.pump();
     expect(find.text('2026.10.15.000000'), findsOneWidget);

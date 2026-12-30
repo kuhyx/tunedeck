@@ -50,10 +50,7 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(b.refreshed, [z], reason: 'the failure does not stop the others');
-    expect(
-      find.text('Refresh failed for 1 of 2 feeds: $networkBlockedText'),
-      findsOneWidget,
-    );
+    expect(find.text('Failed 1/2: $networkBlockedText'), findsOneWidget);
     expect(find.text('Show at $a'), findsOneWidget);
     expect(find.text('Show at $z'), findsOneWidget);
   });
@@ -72,7 +69,7 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Refresh all feeds'));
     await tester.pump();
     await tester.pump();
-    expect(find.text('Refresh failed: $networkBlockedText'), findsOneWidget);
+    expect(find.text('Failed: $networkBlockedText'), findsOneWidget);
     expect(find.text('Show at $a'), findsOneWidget);
     expect(find.bySemanticsLabel('Retry'), findsNothing);
   });
@@ -96,7 +93,7 @@ void main() {
     await tester.pump();
     expect(find.text('Episode 1'), findsOneWidget);
     expect(find.bySemanticsLabel('Retry'), findsNothing);
-    expect(find.text('Refresh failed: $networkBlockedText'), findsOneWidget);
+    expect(find.text('Failed: $networkBlockedText'), findsOneWidget);
   });
 
   testWidgets('a failed local load retries when the app resumes', (

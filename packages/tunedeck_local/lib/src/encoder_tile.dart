@@ -70,7 +70,7 @@ class _EncoderTileState extends State<EncoderTile> {
         encoderUrl: _url.text.trim(),
         encoderToken: _token.text.trim(),
       );
-      if (mounted) showToast(context, 'PC encoder saved');
+      if (mounted) showToast(context, 'Saved');
     } on Object catch (e, s) {
       reportBreak(e, s, where: 'settings: pc encoder');
       if (mounted) showError(context, 'PC encoder: ${errorText(e)}');

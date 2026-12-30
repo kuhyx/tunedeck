@@ -69,7 +69,7 @@ class _FeedScreenState extends State<FeedScreen> {
         );
       } on Object catch (e, s) {
         reportBreak(e, s, where: 'podcast_feed: refresh');
-        if (mounted) showError(context, 'Refresh failed: ${errorText(e)}');
+        if (mounted) showError(context, 'Failed: ${errorText(e)}');
       }
     }
     return newestFirst(await widget.backend.rssEpisodes(url));

@@ -36,7 +36,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byTooltip('Add files'));
+    await tester.tap(find.byTooltip('Add'));
     await tester.pumpAndSettle();
     final added = library.tracks.last;
     expect(library.lyricsOf(added.path), 'ace words');
@@ -47,9 +47,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Lyrics'));
     await tester.pumpAndSettle();
-    expect(find.byTooltip('Open lyrics file'), findsOneWidget);
+    expect(find.byTooltip('Open'), findsOneWidget);
     picks = [picked('any.txt', 'new words')];
-    await tester.tap(find.byTooltip('Open lyrics file'));
+    await tester.tap(find.byTooltip('Open'));
     await tester.pumpAndSettle();
     expect(find.text('new words'), findsOneWidget);
     await tester.tapAt(const Offset(10, 10));
@@ -67,14 +67,14 @@ void main() {
     await tester.tap(find.byIcon(Icons.queue_music).last);
     await tester.pumpAndSettle();
     expect(find.text('Road'), findsOneWidget);
-    await tester.tap(find.byTooltip('Delete playlist').last);
+    await tester.tap(find.byTooltip('Delete').last);
     await tester.pumpAndSettle();
     expect(find.text('Road'), findsNothing);
 
     picks = [picked('cover.jpg', 'x')];
     await tester.tap(find.byIcon(Icons.library_music));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Add folder'));
+    await tester.tap(find.byTooltip('Folder'));
     await tester.pumpAndSettle();
     expect(find.byType(SnackBar), findsOneWidget);
   });

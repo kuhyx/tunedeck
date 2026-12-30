@@ -11,13 +11,13 @@ import 'package:tunedeck_local/src/common.dart';
 /// Null when [raw] is an http(s) URL with a host, else the error to show.
 String? validateFeedUrl(String raw) {
   final text = raw.trim();
-  if (text.isEmpty) return 'Paste a feed URL';
+  if (text.isEmpty) return 'URL?';
   final uri = Uri.tryParse(text);
   final ok =
       uri != null &&
       (uri.scheme == 'http' || uri.scheme == 'https') &&
       uri.host.isNotEmpty;
-  return ok ? null : 'Use an http(s) URL';
+  return ok ? null : 'http(s)://';
 }
 
 /// Opens [AddFeedSheet]; completes with the subscribed feed, or null.

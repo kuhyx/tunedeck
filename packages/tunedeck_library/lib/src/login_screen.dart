@@ -67,32 +67,34 @@ class _LoginScreenState extends State<LoginScreen> {
         'https://$_musicHost',
       );
       if (cookies == null || cookies.isEmpty) {
-        return _fail('No cookies were found after signing in.');
+        return _fail(spoken: 'No cookies were found after signing in.');
       }
       final status = await widget.backend.authSetCookies(cookies);
       if (!mounted) {
         return;
       }
       if (!status.loggedIn) {
-        return _fail('YouTube Music did not accept the login. Try again.');
+        return _fail(
+          spoken: 'YouTube Music did not accept the login. Try again.',
+        );
       }
       setState(() {
         _phase = _Phase.success;
-        _message = status.accountName ?? 'your account';
+        _message = status.accountName ?? '';
       });
       widget.onLoggedIn?.call(status);
     } on BackendException catch (e, s) {
       reportBreak(e, s, where: 'login');
       _unavailable = e.code == ErrorCode.youtubeUnavailable;
-      _fail(errorText(e));
+      _fail(spoken: errorText(e));
     }
   }
 
-  void _fail(String message) {
+  void _fail({required String spoken}) {
     if (mounted) {
       setState(() {
         _phase = _Phase.failed;
-        _message = message;
+        _message = spoken;
       });
     }
   }
@@ -106,19 +108,19 @@ class _LoginScreenState extends State<LoginScreen> {
         _Phase.success => _panel(
           Icons.check_circle,
           scheme.primary,
-          'Logged in as $_message',
+          spoken: _message.isEmpty ? 'Logged in' : 'Logged in as $_message',
           IconButton.filled(
             tooltip: 'Done',
             onPressed: () => Navigator.of(context).maybePop(),
             icon: const Icon(Icons.check, semanticLabel: 'Done'),
           ),
           // The account name is the user's own data, so it stays painted.
-          shown: _message,
+          shown: _message.isEmpty ? null : _message,
         ),
         _ => _panel(
           Icons.error_outline,
           scheme.error,
-          'Login failed: $_message',
+          spoken: 'Login failed: $_message',
           Wrap(
             spacing: AppSpacing.sm,
             children: [
@@ -146,8 +148,8 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget _panel(
     IconData icon,
     Color color,
-    String spoken,
     Widget action, {
+    required String spoken,
     String? shown,
   }) => Center(
     child: Padding(

@@ -12,10 +12,8 @@ import 'package:tunedeck_player/tunedeck_player.dart';
 
 import '../support/rig.dart';
 
-const _streamText =
-    'Only an AI-dubbed audio track was available for "Fake song 1"';
-const _downloadText =
-    'Downloaded "Fake song 2": only an AI-dubbed audio track was available';
+const _streamText = 'Dubbed: "Fake song 1"';
+const _downloadText = '⤓ Dubbed: "Fake song 2"';
 
 void main() {
   late FakeBackend backend;

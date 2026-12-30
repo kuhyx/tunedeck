@@ -102,7 +102,7 @@ class _CopyForClaudeButtonState extends State<CopyForClaudeButton> {
       await Clipboard.setData(ClipboardData(text: text));
       if (mounted) {
         final kb = (utf8.encode(text).length / 1024).ceil();
-        showToast(context, 'Copied $kb KB for Claude');
+        showToast(context, 'Copied: $kb KB');
       }
     } on Object catch (e) {
       if (mounted) showError(context, 'Could not build the report: $e');

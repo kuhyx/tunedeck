@@ -15,13 +15,14 @@ import 'package:tunedeck_local/src/settings_controller.dart';
 import 'package:tunedeck_local/src/sponsor_settings.dart';
 import 'package:tunedeck_local/src/ytdlp_section.dart';
 
-/// Shown instead of every YouTube row on hosts without YouTube access.
-const String youtubeDisabledText =
+/// Spoken in place of every YouTube row on hosts without YouTube access; the
+/// screen shows a "blocked" sign beside the name.
+const String youtubeDisabledSemantics =
     'YouTube disabled on this device (blocked by design)';
 
 /// yt-dlp version + "Update yt-dlp (master)", YouTube Music login state, and
 /// a capabilities row. With `youtube_available == false` the YouTube rows are
-/// replaced by [youtubeDisabledText] and the backend's YouTube methods are
+/// replaced by one blocked row and the backend's YouTube methods are
 /// never called.
 ///
 /// Every section loads and fails on its own, so a YouTube outage (Android
@@ -155,8 +156,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   _device(yt),
                   if (!yt)
                     const ListTile(
-                      leading: Icon(Icons.info_outline),
-                      title: Text(youtubeDisabledText),
+                      leading: Icon(
+                        Icons.block,
+                        semanticLabel: youtubeDisabledSemantics,
+                      ),
+                      title: Text('YouTube'),
                     ),
                   if (yt) YtdlpSection(backend: widget.backend),
                   if (yt) RecheckDownloadsTile(backend: widget.backend),

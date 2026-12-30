@@ -54,7 +54,7 @@ void main() {
     expect(find.text(networkBlockedText), findsOneWidget);
     await tester.tap(find.bySemanticsLabel('Update yt-dlp (master)'));
     await tester.pump();
-    expect(find.text('Updated to 2026.10.15.000000'), findsOneWidget);
+    expect(find.text('Updated 2026.10.15.000000'), findsOneWidget);
   });
 
   testWidgets('account Retry reloads only the account', (tester) async {
@@ -119,7 +119,7 @@ void main() {
     await pumpScreen(tester, screen());
     await tester.tap(find.bySemanticsLabel('Update yt-dlp (master)'));
     await tester.pump();
-    expect(find.text('Update failed: $networkBlockedText'), findsOneWidget);
+    expect(find.text('Failed: $networkBlockedText'), findsOneWidget);
     expect(b.updates, 1);
     await tester.pump(const Duration(seconds: 30));
     expect(b.updates, 1, reason: 'no retry without a resume');
@@ -130,7 +130,7 @@ void main() {
     resumeApp(tester);
     await tester.pump();
     expect(b.updates, 3);
-    expect(find.text('Updated to 2026.10.15.000000'), findsOneWidget);
+    expect(find.text('Updated 2026.10.15.000000'), findsOneWidget);
     resumeApp(tester);
     await tester.pump();
     expect(b.updates, 3, reason: 'a successful update is not repeated');

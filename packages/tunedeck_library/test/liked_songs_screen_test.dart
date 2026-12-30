@@ -139,7 +139,7 @@ void main() {
     var taps = 0;
     await pumpApp(
       tester,
-      LoggedOutBanner(onLogin: () => taps++, message: 'Sign in to like'),
+      LoggedOutBanner(onLogin: () => taps++, semanticLabel: 'Sign in to like'),
     );
     expect(find.bySemanticsLabel('Sign in to like'), findsOneWidget);
     await tester.tap(find.bySemanticsLabel('Log in'));

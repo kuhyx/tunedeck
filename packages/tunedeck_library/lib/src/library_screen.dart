@@ -42,7 +42,7 @@ class LibraryScreen extends StatelessWidget {
       load: backend.libraryPlaylists,
       onLogin: onLogin,
       isEmpty: (_) => false,
-      emptyLabel: '',
+      emptySemantics: '',
       builder: (ctx, playlists, _, reload) => RefreshIndicator(
         onRefresh: reload,
         child: LayoutBuilder(
@@ -64,7 +64,7 @@ class LibraryScreen extends StatelessWidget {
       LibraryTile(
         key: const ValueKey('liked'),
         title: '',
-        spokenTitle: 'Liked songs',
+        spoken: 'Liked songs',
         icon: Icons.favorite,
         labelHeight: label,
         onOpen: () => _open(

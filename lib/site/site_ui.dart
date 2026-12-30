@@ -139,9 +139,9 @@ class _HomeState extends State<_Home> {
       _revision++;
     });
     if (full) {
-      _say('This browser has no room for more files');
+      _say('💾 Full');
     } else if (added == 0 && matched == 0) {
-      _say('No audio files there');
+      _say('0 songs');
     }
   }
 
@@ -160,13 +160,13 @@ class _HomeState extends State<_Home> {
           child: AppProgress.small(semanticsLabel: 'Adding files'),
         ),
       IconButton(
-        tooltip: 'Add files',
+        tooltip: 'Add',
         icon: const Icon(Icons.add, semanticLabel: 'Add audio files'),
         onPressed: _adding ? null : () => unawaited(_add(folder: false)),
       ),
       if (widget.app.canPickFolder)
         IconButton(
-          tooltip: 'Add folder',
+          tooltip: 'Folder',
           icon: const Icon(
             Icons.create_new_folder_outlined,
             semanticLabel: 'Add a folder',
@@ -190,7 +190,7 @@ class _HomeState extends State<_Home> {
                 if (tracks.isNotEmpty) _play(tracks, 0);
               },
               trailing: IconButton(
-                tooltip: 'Delete playlist',
+                tooltip: 'Delete',
                 icon: Icon(
                   Icons.delete_outline,
                   semanticLabel: 'Delete playlist ${list.name}',
@@ -282,7 +282,7 @@ class _NameDialogState extends State<_NameDialog> {
     content: TextField(
       controller: _name,
       autofocus: true,
-      decoration: const InputDecoration(hintText: 'Playlist name'),
+      decoration: const InputDecoration(hintText: 'Name'),
       onSubmitted: (_) => _done(),
     ),
     actions: [

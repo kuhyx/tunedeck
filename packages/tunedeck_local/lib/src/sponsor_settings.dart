@@ -20,11 +20,31 @@ Future<void> _save(BuildContext context, Future<void> Function() change) async {
   }
 }
 
-String _what(SponsorCategory c) => switch (c) {
-  SponsorCategory.exclusiveAccess || SponsorCategory.chapter => 'Label only',
-  SponsorCategory.poiHighlight => '"Jump to highlight" on Now playing',
-  _ => 'Skipped automatically (or muted)',
-};
+/// What happens to a segment of [c]: a mark, its word, and the long form
+/// for a screen reader.
+Widget _what(SponsorCategory c) {
+  final does = switch (c) {
+    SponsorCategory.exclusiveAccess || SponsorCategory.chapter => (
+      icon: Icons.label_outline,
+      word: 'Label',
+      spoken: 'Label only',
+    ),
+    SponsorCategory.poiHighlight => (
+      icon: Icons.flag_outlined,
+      word: 'Jump',
+      spoken: '"Jump to highlight" on Now playing',
+    ),
+    _ => (
+      icon: Icons.skip_next,
+      word: 'Skip',
+      spoken: 'Skipped automatically (or muted)',
+    ),
+  };
+  return Tooltip(
+    message: does.word,
+    child: Icon(does.icon, semanticLabel: does.spoken),
+  );
+}
 
 /// Master switch plus one switch per category (all on by default).
 class SponsorBlockSettings extends StatelessWidget {
@@ -58,8 +78,8 @@ class SponsorBlockSettings extends StatelessWidget {
           ),
           for (final c in SponsorCategory.values)
             SwitchListTile(
+              secondary: _what(c),
               title: Text(c.label),
-              subtitle: Text(_what(c)),
               value: s.categories[c] ?? true,
               onChanged: s.sponsorblock
                   ? (on) => unawaited(

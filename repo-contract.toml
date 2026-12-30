@@ -10,3 +10,7 @@ kind = "tool"
 build = "scripts/build_site_app.sh"
 dist = "build/site"
 limits = "No YouTube, podcasts or downloads, and no equalizer. Files stay on this device only."
+
+[one_word]
+content = ["lib/diagnostics/app_diagnostics.dart", "lib/app/selftest.dart"]
+reason = "report and debug-bridge text, on no screen"

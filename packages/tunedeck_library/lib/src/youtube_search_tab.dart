@@ -13,17 +13,17 @@ import 'package:tunedeck_library/src/youtube_results.dart';
 
 const List<(YoutubeSort?, String)> _sortOptions = [
   (null, 'Relevance'),
-  (YoutubeSort.uploadDate, 'Upload date'),
-  (YoutubeSort.viewCount, 'View count'),
+  (YoutubeSort.uploadDate, 'Newest'),
+  (YoutubeSort.viewCount, 'Views'),
 ];
 
 const List<(YoutubeUploaded?, String)> _uploadedOptions = [
   (null, 'Any'),
-  (YoutubeUploaded.hour, 'Last hour'),
+  (YoutubeUploaded.hour, 'Hour'),
   (YoutubeUploaded.today, 'Today'),
-  (YoutubeUploaded.week, 'This week'),
-  (YoutubeUploaded.month, 'This month'),
-  (YoutubeUploaded.year, 'This year'),
+  (YoutubeUploaded.week, 'Week'),
+  (YoutubeUploaded.month, 'Month'),
+  (YoutubeUploaded.year, 'Year'),
 ];
 
 /// `backend.searchYoutube(query, ...)` behind filter chips; videos play

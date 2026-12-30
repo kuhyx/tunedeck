@@ -50,7 +50,7 @@ Future<bool> deleteDownloads(
     if (context.mounted) {
       showToast(
         context,
-        'Deleted ${fileCount(r.deleted)}, freed ${formatBytes(r.freedBytes)}',
+        'Deleted: ${r.deleted} · ${formatBytes(r.freedBytes)}',
       );
     }
     return true;

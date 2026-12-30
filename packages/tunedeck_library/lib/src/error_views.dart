@@ -15,15 +15,15 @@ class LoggedOutBanner extends StatelessWidget {
   /// Creates the banner; [onLogin] opens the login screen.
   const new({
     required this.onLogin,
-    this.message = 'Log in to YouTube Music to see your library.',
+    this.semanticLabel = 'Log in to YouTube Music to see your library.',
     super.key,
   });
 
   /// Called by the "Log in" button.
   final VoidCallback? onLogin;
 
-  /// Explanation shown beside the button.
-  final String message;
+  /// What a screen reader says for the lock; only the icon is painted.
+  final String semanticLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -35,7 +35,7 @@ class LoggedOutBanner extends StatelessWidget {
           Icon(
             Icons.lock_outline,
             color: scheme.onSurfaceVariant,
-            semanticLabel: message,
+            semanticLabel: semanticLabel,
           ),
           const Spacer(),
           IconButton.filled(
@@ -103,7 +103,6 @@ class BackendErrorView extends StatelessWidget {
       }
     }
     final offline = e is BackendException && e.code == ErrorCode.network;
-    final title = offline ? 'No connection' : 'Something went wrong';
     final extra = extraAction;
     final view = Center(
       child: Padding(
@@ -115,7 +114,7 @@ class BackendErrorView extends StatelessWidget {
               offline ? Icons.wifi_off : Icons.error_outline,
               size: AppSpacing.xxl,
               color: Theme.of(context).colorScheme.error,
-              semanticLabel: title,
+              semanticLabel: offline ? 'No connection' : 'Something went wrong',
             ),
             // The error detail is spoken, never painted (textgate).
             Semantics(

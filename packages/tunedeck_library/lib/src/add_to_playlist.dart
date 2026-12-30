@@ -52,7 +52,7 @@ class _AddToPlaylistSheet extends StatelessWidget {
     Navigator.of(context).pop();
     try {
       await backend.addPlaylistItems(id, [track.videoId]);
-      _say('Added to $name');
+      _say('Added: $name');
     } on BackendException catch (e, s) {
       reportBreak(e, s, where: 'add_to_playlist');
       _say(errorText(e), error: true);
@@ -69,7 +69,7 @@ class _AddToPlaylistSheet extends StatelessWidget {
     try {
       final id = await backend.createPlaylist(title);
       await backend.addPlaylistItems(id, [track.videoId]);
-      _say('Added to $title');
+      _say('Added: $title');
     } on BackendException catch (e, s) {
       reportBreak(e, s, where: 'add_to_playlist');
       _say(errorText(e), error: true);
@@ -86,7 +86,7 @@ class _AddToPlaylistSheet extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const SectionHeader('Add to playlist'),
+          const SectionHeader('Playlists'),
           ListTile(
             leading: const Icon(
               Icons.playlist_add,
@@ -100,7 +100,7 @@ class _AddToPlaylistSheet extends StatelessWidget {
               onLogin: onLogin,
               isEmpty: (l) => l.isEmpty,
               emptyIcon: Icons.queue_music,
-              emptyLabel: 'No playlists yet',
+              emptySemantics: 'No playlists yet',
               builder: (ctx, playlists, _, _) => ListView(
                 shrinkWrap: true,
                 children: [

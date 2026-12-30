@@ -94,7 +94,7 @@ void main() {
         'music_offtopic',
       ],
     );
-    expect(SponsorCategory.musicOfftopic.label, 'Non-music section');
+    expect(SponsorCategory.musicOfftopic.label, 'Offtopic');
   });
 
   test('settings_get / settings_set round trip', () async {

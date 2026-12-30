@@ -97,7 +97,7 @@ Future<void> showTrackActions(
                   ),
                   onTap: () => run(() {
                     unawaited(queue.playNext(track));
-                    showToast(context, 'Playing "${track.title}" next');
+                    showToast(context, 'Next: "${track.title}"');
                   }),
                 ),
                 ListTile(
@@ -107,7 +107,7 @@ Future<void> showTrackActions(
                   ),
                   onTap: () => run(() {
                     unawaited(queue.addToQueue(track));
-                    showToast(context, 'Added "${track.title}" to the queue');
+                    showToast(context, 'Queued: "${track.title}"');
                   }),
                 ),
               ],

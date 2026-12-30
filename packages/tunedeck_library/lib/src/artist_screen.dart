@@ -47,7 +47,7 @@ class ArtistScreen extends StatelessWidget {
       onLogin: onLogin,
       // Collabs always comes back (empty, `more`): never "empty" as a page.
       isEmpty: (_) => false,
-      emptyLabel: '',
+      emptySemantics: '',
       builder: (context, page, _, _) => page == null
           ? const SizedBox.shrink() // the channel page replaces this one
           : ListView(

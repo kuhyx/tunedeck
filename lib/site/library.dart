@@ -225,7 +225,7 @@ class SiteLibrary implements Transport {
         };
       default:
         return {
-          'error': {'code': 'bad_params', 'message': 'Not in the browser'},
+          'error': {'code': 'bad_params', 'message': 'Unsupported'},
         };
     }
     _save();

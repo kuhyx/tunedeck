@@ -18,7 +18,8 @@ const int versionPollLimit = 40;
 
 /// Spoken label of the "missing" icon shown when no yt-dlp appeared within
 /// the poll budget (never painted: textgate).
-const String ytdlpMissingText = 'Not installed: tap "Update yt-dlp (master)"';
+const String ytdlpMissingSemantics =
+    'Not installed: tap "Update yt-dlp (master)"';
 
 /// yt-dlp version and the update button. Loads on its own: a failed version
 /// read is an error row (Retry, and again on resume) while Update stays
@@ -119,10 +120,10 @@ class _YtdlpSectionState extends State<YtdlpSection> {
       _version = v;
       _versionError = null;
       _loaded = true;
-      _updateMessage = 'Updated to $v';
+      _updateMessage = 'Updated $v';
       _updateError = null;
     } on Object catch (e, s) {
-      _updateMessage = 'Update failed: ${errorText(e)}';
+      _updateMessage = 'Failed: ${errorText(e)}';
       _updateError = (e, s);
       final cause = unwrapError(e);
       _retryUpdate =
@@ -163,7 +164,7 @@ class _YtdlpSectionState extends State<YtdlpSection> {
                 Icons.warning_amber,
                 key: const Key('ytdlp-missing'),
                 color: Theme.of(context).colorScheme.error,
-                semanticLabel: ytdlpMissingText,
+                semanticLabel: ytdlpMissingSemantics,
               ),
             ),
     );

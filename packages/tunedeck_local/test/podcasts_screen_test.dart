@@ -64,7 +64,7 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Refresh all feeds'));
     await tester.pump();
     await tester.pump();
-    expect(find.text('Refresh failed: boom'), findsOneWidget);
+    expect(find.text('Failed: boom'), findsOneWidget);
   });
 
   testWidgets('opens a feed and reloads after unsubscribe', (tester) async {

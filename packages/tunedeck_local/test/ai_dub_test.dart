@@ -104,19 +104,12 @@ void main() {
       await tester.scrollUntilVisible(button, 100);
       await tester.tap(button);
       await tester.pump();
-      expect(find.text('Re-checking downloads…'), findsOneWidget);
       expect(find.byType(AppProgress), findsOneWidget);
       gate.complete();
       await tester.pump();
       await tester.pump();
       expect(b.auditModes, [false], reason: 'the button never sends once');
-      expect(
-        find.text(
-          'Checked 7 downloads: 2 re-downloaded, 3 re-tagged, '
-          '1 only as AI dub',
-        ),
-        findsOneWidget,
-      );
+      expect(find.text('Checked 7 · ↻ 2 · 🏷 3 · 🤖 1'), findsOneWidget);
       expect(find.byType(AppProgress), findsNothing);
     });
 
@@ -133,7 +126,7 @@ void main() {
       await tester.pump();
       await tester.pump();
       expect(
-        find.text("Re-check failed: unknown method 'audit_downloads'"),
+        find.text("Failed: unknown method 'audit_downloads'"),
         findsOneWidget,
       );
       expect(tester.takeException(), isNull);

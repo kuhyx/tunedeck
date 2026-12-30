@@ -61,7 +61,7 @@ class ShrinkService : Service() {
         val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val manager = getSystemService(NotificationManager::class.java)
             manager.createNotificationChannel(
-                NotificationChannel(CHANNEL, "Shrinking downloads", NotificationManager.IMPORTANCE_LOW),
+                NotificationChannel(CHANNEL, "Shrinking", NotificationManager.IMPORTANCE_LOW),
             )
             Notification.Builder(this, CHANNEL)
         } else {
@@ -70,8 +70,8 @@ class ShrinkService : Service() {
         }
         return builder
             .setSmallIcon(R.drawable.ic_launcher_monochrome)
-            .setContentTitle("Shrinking downloads")
-            .setContentText("Re-encoding files over 10 MB")
+            .setContentTitle("Shrinking")
+            .setContentText("> 10 MB")
             .setOngoing(true)
             .build()
     }

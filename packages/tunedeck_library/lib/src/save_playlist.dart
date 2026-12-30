@@ -31,9 +31,9 @@ Future<void> saveTracksAsPlaylist(
     if (title == null) return;
     final id = await backend.createPlaylist(title);
     await backend.addPlaylistItems(id, ids);
-    final note = skipped == 0 ? '' : ' (skipped $skipped not on YouTube)';
+    final note = skipped == 0 ? '' : ' · $skipped✗';
     if (context.mounted) {
-      showToast(context, 'Saved ${ids.length} tracks to "$title"$note');
+      showToast(context, 'Saved: "$title" · ${ids.length}♪$note');
     }
   } on BackendException catch (e, s) {
     reportBreak(e, s, where: 'save_playlist');
@@ -42,7 +42,7 @@ Future<void> saveTracksAsPlaylist(
 }
 
 Future<void> _needLogin(BuildContext context, VoidCallback? onLogin) async {
-  const message = 'Log in to YouTube Music first';
+  const message = '🔒 Login';
   if (onLogin == null) {
     showError(context, message);
     return;

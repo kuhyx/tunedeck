@@ -97,7 +97,7 @@ class _SearchScreenState extends State<SearchScreen> {
       onLogin: widget.onLogin,
       isEmpty: (t) => t.isEmpty,
       emptyIcon: Icons.search_off,
-      emptyLabel: 'No results',
+      emptySemantics: 'No results',
       builder: (_, tracks, _, _) {
         // Local only: YouTube Music search has no server-side sort.
         final shown = _local.apply(tracks);
@@ -133,7 +133,7 @@ class _SearchScreenState extends State<SearchScreen> {
       onLogin: widget.onLogin,
       isEmpty: (c) => c.isEmpty,
       emptyIcon: Icons.search_off,
-      emptyLabel: 'No results',
+      emptySemantics: 'No results',
       builder: (_, items, _, _) => ListView(
         children: [
           for (final c in items)

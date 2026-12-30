@@ -39,17 +39,8 @@ class _AiDubNoticesState extends State<AiDubNotices> {
   void initState() {
     super.initState();
     _subs = [
-      widget.player.aiDubs.listen(
-        (item) => _show(
-          'Only an AI-dubbed audio track was available for "${item.title}"',
-        ),
-      ),
-      widget.downloads.aiDubs.listen(
-        (t) => _show(
-          'Downloaded "${t.title}": only an AI-dubbed audio track was '
-          'available',
-        ),
-      ),
+      widget.player.aiDubs.listen((item) => _show('Dubbed: "${item.title}"')),
+      widget.downloads.aiDubs.listen((t) => _show('⤓ Dubbed: "${t.title}"')),
     ];
   }
 

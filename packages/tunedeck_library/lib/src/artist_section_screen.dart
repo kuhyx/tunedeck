@@ -42,7 +42,7 @@ class ArtistSectionScreen extends StatelessWidget {
       load: () => backend.artistSection(artistId, section.key),
       onLogin: onLogin,
       isEmpty: (l) => l.items.isEmpty && l.collections.isEmpty,
-      emptyLabel: 'Nothing here yet',
+      emptySemantics: 'Nothing here yet',
       builder: (_, listing, _, _) => ListingView(
         rows: ListingRows(
           backend: backend,

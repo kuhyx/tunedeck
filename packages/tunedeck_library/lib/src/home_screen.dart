@@ -33,7 +33,7 @@ class HomeScreen extends StatelessWidget {
       onLogin: onLogin,
       isEmpty: (s) => s.every((x) => x.isEmpty),
       emptyIcon: Icons.home_outlined,
-      emptyLabel: 'Nothing here yet',
+      emptySemantics: 'Nothing here yet',
       builder: (_, sections, _, reload) => HomeSections(
         backend: backend,
         sections: sections,

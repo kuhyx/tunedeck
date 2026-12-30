@@ -58,7 +58,7 @@ class _CopyDiagnosticsButtonState extends State<CopyDiagnosticsButton> {
       await Clipboard.setData(ClipboardData(text: text));
       if (mounted) {
         final kb = (utf8.encode(text).length / 1024).ceil();
-        showToast(context, 'Copied $kb KB for Claude');
+        showToast(context, 'Copied: $kb KB');
       }
     } on Object catch (e) {
       if (mounted) showError(context, 'Could not build the report: $e');
@@ -69,18 +69,21 @@ class _CopyDiagnosticsButtonState extends State<CopyDiagnosticsButton> {
 
   @override
   Widget build(BuildContext context) {
-    final label = widget.error == null ? 'Copy diagnostics' : 'Copy for Claude';
+    final error = widget.error != null;
     final onPressed = _busy ? null : () => unawaited(_copy());
     return widget.compact
         ? IconButton(
             onPressed: onPressed,
             tooltip: 'Copy',
-            icon: Icon(Icons.content_copy, semanticLabel: label),
+            icon: Icon(
+              Icons.content_copy,
+              semanticLabel: error ? 'Copy for Claude' : 'Copy diagnostics',
+            ),
           )
         : TextButton.icon(
             onPressed: onPressed,
             icon: const Icon(Icons.content_copy),
-            label: Text(label),
+            label: Text(error ? 'Copy' : 'Diagnostics'),
           );
   }
 }

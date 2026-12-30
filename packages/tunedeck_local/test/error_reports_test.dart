@@ -112,7 +112,7 @@ void main() {
     await pumpScreen(tester, Scaffold(body: YtdlpSection(backend: b)));
     await tester.tap(find.bySemanticsLabel('Update yt-dlp (master)'));
     await tester.pump();
-    expect(find.textContaining('Update failed'), findsOneWidget);
+    expect(find.textContaining('Failed: '), findsOneWidget);
     expect(find.bySemanticsLabel('Copy for Claude'), findsOneWidget);
     expect(d.reports.single.$2, 'settings: yt-dlp update');
   });

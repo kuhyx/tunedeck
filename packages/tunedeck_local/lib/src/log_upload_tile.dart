@@ -79,7 +79,7 @@ class _LogUploadTileState extends State<LogUploadTile> {
     );
     _password.clear();
     await _load();
-    if (mounted) showToast(context, 'Log upload saved');
+    if (mounted) showToast(context, 'Saved');
   });
 
   Future<void> _test() => _run(() async {
