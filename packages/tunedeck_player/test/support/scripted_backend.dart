@@ -1,4 +1,15 @@
+import 'package:flutter_test/flutter_test.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
+
+/// Waits until [backend] was asked for a stream, however busy the PC is, and
+/// then until every other call of the same batch had its chance to run too.
+Future<void> untilExtracted(ScriptedBackend backend) async {
+  final waited = Stopwatch()..start();
+  while (backend.extracted.isEmpty && waited.elapsed.inSeconds < 20) {
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+  }
+  await pumpEventQueue();
+}
 
 /// [FakeBackend] that records player-facing calls and can fail on demand.
 class ScriptedBackend extends FakeBackend {

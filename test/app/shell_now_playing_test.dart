@@ -65,10 +65,7 @@ void main() {
     final mix = (await backend.libraryPlaylists()).last;
     final (_, tracks) = await backend.playlist(mix.id);
     expect([for (final t in tracks) t.videoId], ['fake-2', 'fake-4']);
-    expect(
-      find.text('Saved 2 tracks to "Mix" (skipped 1 not on YouTube)'),
-      findsOneWidget,
-    );
+    expect(find.text('Saved: "Mix" · 2♪ · 1✗'), findsOneWidget);
   });
 
   testWidgets('logged out: Save queue offers the login screen', (tester) async {

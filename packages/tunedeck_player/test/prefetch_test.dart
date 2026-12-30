@@ -67,7 +67,7 @@ void main() {
     h
       ..trackShown(backend.tracks[0])
       ..trackShown(backend.tracks[1]);
-    await Future<void>.delayed(const Duration(milliseconds: 400));
+    await untilExtracted(backend);
     expect(backend.extracted, ['fake-1']);
     expect(backend.extractModes, [ExtractMode.fast]);
     await pumpEventQueue();

@@ -173,7 +173,7 @@ void main() {
     expect(b.deleteCalls, [
       ['/m/Clip'],
     ]);
-    expect(find.text('Deleted 1 file, freed 80.0 MB'), findsOneWidget);
+    expect(find.text('Deleted: 1 · 80.0 MB'), findsOneWidget);
     await search(tester, '');
     expect(shown(tester), ['Talk', 'Song']);
     expect(find.byKey(const Key('selected-count')), findsNothing);

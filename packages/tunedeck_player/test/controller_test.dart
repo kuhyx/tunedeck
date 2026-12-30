@@ -163,7 +163,7 @@ void main() {
 
   test('a shown row is handed to the player for prefetch', () async {
     c.trackShown(backend.tracks[3]);
-    await Future<void>.delayed(const Duration(milliseconds: 400));
+    await untilExtracted(backend);
     expect(backend.extracted, ['fake-4']);
   });
 }

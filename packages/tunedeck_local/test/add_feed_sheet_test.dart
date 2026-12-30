@@ -39,10 +39,10 @@ void main() {
   test('validateFeedUrl accepts only http(s) with a host', () {
     expect(validateFeedUrl('https://a.example/rss'), isNull);
     expect(validateFeedUrl(' http://a.example/rss '), isNull);
-    expect(validateFeedUrl(''), 'Paste a feed URL');
-    expect(validateFeedUrl('ftp://a.example/rss'), 'Use an http(s) URL');
-    expect(validateFeedUrl('https://'), 'Use an http(s) URL');
-    expect(validateFeedUrl('not a url'), 'Use an http(s) URL');
+    expect(validateFeedUrl(''), 'URL?');
+    expect(validateFeedUrl('ftp://a.example/rss'), 'http(s)://');
+    expect(validateFeedUrl('https://'), 'http(s)://');
+    expect(validateFeedUrl('not a url'), 'http(s)://');
   });
 
   testWidgets('invalid URL shows an error and stays open', (tester) async {
@@ -50,7 +50,7 @@ void main() {
     await tester.enterText(find.byType(TextField), 'ftp://x');
     await tester.tap(find.bySemanticsLabel('Subscribe'));
     await tester.pump();
-    expect(find.text('Use an http(s) URL'), findsOneWidget);
+    expect(find.text('http(s)://'), findsOneWidget);
     expect(closed, isFalse);
   });
 

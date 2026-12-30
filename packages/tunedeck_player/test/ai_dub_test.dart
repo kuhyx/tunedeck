@@ -98,7 +98,7 @@ void main() {
       await tester.pump();
     }
 
-    testWidgets('now playing heading and queue row carry "AI dub"', (
+    testWidgets('now playing heading and queue row carry "Dubbed"', (
       tester,
     ) async {
       rig = Rig();
@@ -111,7 +111,7 @@ void main() {
       await tester.pump();
       // Heading + queue entry 0; the other four tracks are originals.
       expect(find.byType(AiDubBadge), findsNWidgets(2));
-      expect(find.text('AI dub'), findsNWidgets(2));
+      expect(find.text('Dubbed'), findsNWidgets(2));
     });
 
     testWidgets('mini player carries it too', (tester) async {
