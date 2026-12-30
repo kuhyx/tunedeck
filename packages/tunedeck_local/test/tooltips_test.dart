@@ -1,3 +1,4 @@
+import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
@@ -8,15 +9,15 @@ import 'helpers.dart';
 /// textgate: a tooltip is one word (no whitespace or sentence punctuation).
 final _oneWord = RegExp(r'^[^\s.!?,;:]{1,20}$');
 
-/// Every icon button and popup menu on screen names its icon in one word.
+/// Every icon button and menu field on screen names its icon in one word.
 void _expectOneWordTooltips(WidgetTester tester) {
   final tips = [
     for (final b in tester.widgetList<IconButton>(find.byType(IconButton)))
       b.tooltip,
     for (final m in tester.widgetList(
-      find.byWidgetPredicate((w) => w is PopupMenuButton),
+      find.byWidgetPredicate((w) => w is AppMenuField),
     ))
-      (m as PopupMenuButton).tooltip,
+      (m as AppMenuField).tooltip,
   ];
   expect(tips, isNotEmpty);
   for (final t in tips) {

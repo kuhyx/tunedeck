@@ -36,8 +36,8 @@ class SeekBar extends StatelessWidget {
         final total = controller.duration ?? Duration.zero;
         final max = total.inMilliseconds.toDouble();
         final value = pos.inMilliseconds.clamp(0, max).toDouble();
-        final segments = controller.sponsor.segments;
-        final slider = Slider(
+        final slider = AppSlider(
+          marks: segmentMarks(controller.sponsor.segments, total),
           value: max == 0 ? 0 : value,
           max: max == 0 ? 1 : max,
           label: formatDuration(pos),
@@ -49,10 +49,7 @@ class SeekBar extends StatelessWidget {
         );
         return Column(
           children: [
-            if (segments.isEmpty)
-              slider
-            else
-              SegmentMarks(segments: segments, total: total, child: slider),
+            slider,
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [

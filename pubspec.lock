@@ -133,11 +133,11 @@ packages:
     dependency: "direct main"
     description:
       path: design_system
-      ref: "design_system-v0.7.6"
-      resolved-ref: "0bb4f3dacc7086d82742e3152b2b9e36231b516c"
+      ref: "design_system-v0.8.0"
+      resolved-ref: e5bf0578698171d1c2300aac66154e35b67ab867
       url: "https://github.com/kuhyx/utils"
     source: git
-    version: "0.7.6"
+    version: "0.8.0"
   fake_async:
     dependency: transitive
     description:
@@ -251,10 +251,10 @@ packages:
     dependency: "direct main"
     description:
       name: idb_shim
-      sha256: "9b6f2caa1509d540ae35ab1736a323349eb09fc6c782e15065c6718ed844ef29"
+      sha256: "27e5b4bbe15febb34db867e05a41326bbebc77c0e21e535e7e34144ebb17e6c8"
       url: "https://pub.dev"
     source: hosted
-    version: "2.11.7"
+    version: "2.11.8"
   image:
     dependency: transitive
     description:
@@ -339,11 +339,11 @@ packages:
     dependency: "direct main"
     description:
       path: "kuhy_credit/flutter"
-      ref: "kuhy-credit-v0.4.3"
-      resolved-ref: "46ac1d04b1e998db9ad943555963ef6161b740b1"
+      ref: "kuhy-credit-v0.4.5"
+      resolved-ref: "4f9f76286e4c744bc510a1730937f009244ee7cc"
       url: "https://github.com/kuhyx/utils"
     source: git
-    version: "0.4.3"
+    version: "0.4.5"
   leak_tracker:
     dependency: transitive
     description:

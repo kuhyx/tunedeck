@@ -42,39 +42,20 @@ class OptionMenu<T> extends StatelessWidget {
     return Padding(
       key: ValueKey('option-menu-$semanticLabel'),
       padding: const EdgeInsets.only(right: AppSpacing.sm),
-      child: PopupMenuButton<int>(
+      child: AppMenuField<int>.small(
         // textgate: the one-word setting name ("Sort") as the tooltip; the
-        // chip paints the current choice, never this word. Never null:
-        // Material's default would be the two-word "Show menu".
+        // field paints the current choice, never this word.
         tooltip: semanticLabel,
+        icon: Icon(icon, semanticLabel: semanticLabel),
+        on: current != 0,
         initialValue: current,
-        onSelected: (i) {
-          if (i != current) onChanged(options[i].$1);
-        },
-        itemBuilder: (_) => [
+        items: [
           for (final (i, (_, text)) in options.indexed)
-            PopupMenuItem(value: i, child: Text(text)),
+            DropdownMenuItem(value: i, child: Text(text)),
         ],
-        // The menu button takes the tap and the focus; the chip only shows
-        // the choice, "on" like a selected filter chip when not the default.
-        child: ExcludeFocus(
-          child: IgnorePointer(
-            child: FilterChip(
-              showCheckmark: false,
-              selected: current != 0,
-              onSelected: (_) {},
-              label: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(icon, size: 18, semanticLabel: semanticLabel),
-                  const SizedBox(width: AppSpacing.xs),
-                  Text(options[current].$2),
-                  const Icon(Icons.arrow_drop_down, size: 18),
-                ],
-              ),
-            ),
-          ),
-        ),
+        onChanged: (i) {
+          if (i != current) onChanged(options[i!].$1);
+        },
       ),
     );
   }

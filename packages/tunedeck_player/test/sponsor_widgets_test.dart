@@ -49,11 +49,8 @@ void main() {
     tester,
   ) async {
     await open(tester, [_chapter, _sponsor, _highlight]);
-    final marks = tester.widget<SegmentMarks>(find.byType(SegmentMarks));
-    expect(marks.segments.map((s) => s.uuid), ['', 's', 'h']);
-    expect(marks.total, const Duration(minutes: 3));
     // The chapter is a label; the highlight is a point.
-    expect(tester.widget<AppSliderMarks>(find.byType(AppSliderMarks)).marks, [
+    expect(tester.widget<AppSlider>(find.byType(AppSlider)).marks, [
       (
         start: 10 / 180,
         end: 40 / 180,
@@ -73,7 +70,7 @@ void main() {
 
   testWidgets('no segments: no marks, no highlight button', (tester) async {
     await open(tester, const []);
-    expect(find.byType(SegmentMarks), findsNothing);
+    expect(tester.widget<AppSlider>(find.byType(AppSlider)).marks, isEmpty);
     expect(find.byKey(const ValueKey('sponsor-jump-highlight')), findsNothing);
   });
 

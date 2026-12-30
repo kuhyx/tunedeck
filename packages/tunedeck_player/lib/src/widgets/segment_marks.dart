@@ -21,43 +21,22 @@ Color? segmentColor(SponsorCategory c) => switch (c) {
   SponsorCategory.chapter => null,
 };
 
-/// Marks [segments] in the track of the [Slider] in [child], each at its share
-/// of [total].
-class SegmentMarks extends StatelessWidget {
-  /// Creates the marks.
-  const new({
-    required this.segments,
-    required this.total,
-    required this.child,
-    super.key,
-  });
-
-  /// Segments to mark.
-  final List<SponsorSegment> segments;
-
-  /// Length of the item.
-  final Duration total;
-
-  /// The slider.
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final ms = total.inMilliseconds;
-    double share(Duration d) => (d.inMilliseconds / ms).clamp(0, 1);
-    return AppSliderMarks(
-      marks: [
-        if (ms > 0)
-          for (final s in segments)
-            if (segmentColor(s.category) case final Color color)
-              (
-                start: share(s.start),
-                // A point has no length: the part keeps it in sight.
-                end: share(s.action == SegmentAction.poi ? s.start : s.end),
-                color: color,
-              ),
-      ],
-      child: child,
-    );
-  }
+/// The marks of [segments] for an [AppSlider], each at its share of [total].
+List<AppSliderMark> segmentMarks(
+  List<SponsorSegment> segments,
+  Duration total,
+) {
+  final ms = total.inMilliseconds;
+  double share(Duration d) => (d.inMilliseconds / ms).clamp(0, 1);
+  return [
+    if (ms > 0)
+      for (final s in segments)
+        if (segmentColor(s.category) case final Color color)
+          (
+            start: share(s.start),
+            // A point has no length: the slider keeps it in sight.
+            end: share(s.action == SegmentAction.poi ? s.start : s.end),
+            color: color,
+          ),
+  ];
 }
