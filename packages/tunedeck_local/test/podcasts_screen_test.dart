@@ -92,6 +92,18 @@ void main() {
     expect(find.text('Show at https://n.example/rss'), findsOneWidget);
   });
 
+  testWidgets('a 4K window gets more covers, not wider ones', (tester) async {
+    tester.view
+      ..physicalSize = const Size(3840, 2160)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await b.rssSubscribe('https://a.example/rss');
+    await pumpScreen(tester, screen());
+    await tester.pumpAndSettle();
+    final tile = tester.getSize(find.byType(FeedTile).first);
+    expect(tile.width, inInclusiveRange(200, 280));
+  });
+
   testWidgets('feed artwork falls back to an icon', (tester) async {
     await pumpScreen(tester, const FeedArtwork(url: 'https://x.invalid/a'));
     await tester.pumpAndSettle();

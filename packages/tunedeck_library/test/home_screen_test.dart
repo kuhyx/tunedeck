@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
+import 'package:tunedeck_library/src/home_tile.dart';
 import 'package:tunedeck_library/tunedeck_library.dart';
 
 import 'support/harness.dart';
@@ -44,6 +45,16 @@ void main() {
     await tester.tap(find.text('Fake song 3'));
     expect(index, 2);
     expect(queue, hasLength(5));
+  });
+
+  testWidgets('a 4K window gets more covers, not wider ones', (tester) async {
+    tester.view
+      ..physicalSize = const Size(3840, 2160)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await pumpHome(tester, FlakyBackend());
+    final tile = tester.getSize(find.byType(HomeTile).first);
+    expect(tile.width, inInclusiveRange(200, 280));
   });
 
   testWidgets('pull to refresh reloads', (tester) async {
