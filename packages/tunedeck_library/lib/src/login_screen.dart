@@ -102,7 +102,7 @@ class _LoginScreenState extends State<LoginScreen> {
     return ColoredBox(
       color: scheme.surface,
       child: switch (_phase) {
-        _Phase.saving => const Center(child: CircularProgressIndicator()),
+        _Phase.saving => const Center(child: AppProgress()),
         _Phase.success => _panel(
           Icons.check_circle,
           scheme.primary,

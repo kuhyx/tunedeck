@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
@@ -112,7 +113,7 @@ void main() {
     await h.pump(tester);
     h.navigate(Uri.parse('https://music.youtube.com/'));
     await tester.pump();
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(AppProgress), findsOneWidget);
     h.cookies.gate!.complete();
     await tester.pump();
     await tester.pump();

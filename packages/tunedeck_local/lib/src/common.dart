@@ -72,7 +72,7 @@ class AsyncBody<T> extends StatelessWidget {
       // screen to a spinner; only the first load (or a retry) spins.
       final waiting = snap.connectionState != ConnectionState.done;
       if (waiting && !snap.hasData) {
-        return const Center(child: CircularProgressIndicator());
+        return const Center(child: AppProgress());
       }
       if (!waiting && snap.hasError) {
         final error = snap.error!;

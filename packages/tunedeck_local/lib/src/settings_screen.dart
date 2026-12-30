@@ -141,7 +141,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return Scaffold(
       appBar: AppBar(),
       body: !known
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: AppProgress())
           // Not a lazy ListView: the sections own state (a pending update
           // retry, the version poll) that must survive being scrolled away.
           : SingleChildScrollView(

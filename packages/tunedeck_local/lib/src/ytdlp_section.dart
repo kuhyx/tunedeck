@@ -152,12 +152,9 @@ class _YtdlpSectionState extends State<YtdlpSection> {
           : busy
           ? const Align(
               alignment: Alignment.centerLeft,
-              child: SizedBox.square(
-                dimension: AppSpacing.lg,
-                child: CircularProgressIndicator(
-                  key: Key('ytdlp-busy'),
-                  semanticsLabel: 'Downloading newest master',
-                ),
+              child: AppProgress.small(
+                key: Key('ytdlp-busy'),
+                semanticsLabel: 'Downloading newest master',
               ),
             )
           : Align(
@@ -228,10 +225,7 @@ class _YtdlpSectionState extends State<YtdlpSection> {
               ),
               if (_updating) ...[
                 const SizedBox(width: AppSpacing.md),
-                const SizedBox.square(
-                  dimension: AppSpacing.lg,
-                  child: CircularProgressIndicator(),
-                ),
+                const AppProgress.small(),
               ],
             ],
           ),

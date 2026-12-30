@@ -54,12 +54,7 @@ class _RecheckDownloadsTileState extends State<RecheckDownloadsTile> {
       Icons.fact_check_outlined,
       semanticLabel: 'Re-check downloads',
     ),
-    trailing: _running
-        ? const SizedBox.square(
-            dimension: AppSpacing.lg,
-            child: CircularProgressIndicator(),
-          )
-        : null,
+    trailing: _running ? const AppProgress.small() : null,
     onTap: _running ? null : () => unawaited(_run()),
   );
 }

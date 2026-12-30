@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
@@ -104,7 +105,7 @@ void main() {
       await tester.tap(button);
       await tester.pump();
       expect(find.text('Re-checking downloads…'), findsOneWidget);
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(AppProgress), findsOneWidget);
       gate.complete();
       await tester.pump();
       await tester.pump();
@@ -116,7 +117,7 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.byType(AppProgress), findsNothing);
     });
 
     testWidgets('an old core (unknown method) shows an error', (tester) async {

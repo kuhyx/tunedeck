@@ -42,7 +42,7 @@ class OptionMenu<T> extends StatelessWidget {
     return Padding(
       key: ValueKey('option-menu-$semanticLabel'),
       padding: const EdgeInsets.only(right: AppSpacing.sm),
-      child: AppMenuField<int>.small(
+      child: AppMenuField<int>(
         // textgate: the one-word setting name ("Sort") as the tooltip; the
         // field paints the current choice, never this word.
         tooltip: semanticLabel,

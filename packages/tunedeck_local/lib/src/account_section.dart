@@ -95,10 +95,7 @@ class _AccountSectionState extends State<AccountSection> {
         leading: Icon(Icons.account_circle),
         title: Align(
           alignment: Alignment.centerLeft,
-          child: SizedBox.square(
-            dimension: 20,
-            child: CircularProgressIndicator(strokeWidth: 2),
-          ),
+          child: AppProgress.small(),
         ),
       );
     }

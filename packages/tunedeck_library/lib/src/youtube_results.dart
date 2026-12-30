@@ -4,6 +4,7 @@ library;
 
 import 'dart:async';
 
+import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
 import 'package:tunedeck_library/src/callbacks.dart';
@@ -191,7 +192,7 @@ class _YoutubeResultsState extends State<YoutubeResults> {
         );
       }
       if (_busy || _next != null) {
-        return const Center(child: CircularProgressIndicator());
+        return const Center(child: AppProgress());
       }
       return const IconState(
         icon: Icons.search_off,

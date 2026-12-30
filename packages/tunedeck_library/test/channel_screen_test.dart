@@ -1,3 +1,4 @@
+import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
@@ -43,7 +44,7 @@ void main() {
     expect(channelCalls(b), ['channel:$_id/videos/0', 'channel:$_id/videos/1']);
     expect(find.text('Fake Channel'), findsOneWidget); // title from page 0
     expect(find.byType(TrackTile), findsNWidgets(5));
-    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byType(AppProgress), findsNothing);
     await tester.tap(find.text('Fake song 4'));
     expect((played.single.$2, played.single.$1.length), (3, 5));
   });
@@ -59,7 +60,7 @@ void main() {
     await pumpChannel(tester, b, settle: false);
     await tester.pump();
     expect(channelCalls(b), ['channel:$_id/videos/0']);
-    expect(find.byType(CircularProgressIndicator), findsNothing); // offscreen
+    expect(find.byType(AppProgress), findsNothing); // offscreen
     await tester.drag(find.byType(ListView), const Offset(0, -2000));
     await tester.pump();
     await tester.pump();

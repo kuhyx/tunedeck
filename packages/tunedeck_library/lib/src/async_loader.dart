@@ -3,6 +3,7 @@ library;
 
 import 'dart:async';
 
+import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tunedeck_library/src/error_views.dart';
 import 'package:tunedeck_library/src/icon_state.dart';
@@ -91,7 +92,7 @@ class _AsyncLoaderState<T> extends State<AsyncLoader<T>> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(child: AppProgress());
     }
     final error = _error;
     if (error != null) {

@@ -22,7 +22,7 @@ void main() {
 
   testWidgets('shows a spinner, then the empty state', (tester) async {
     await tester.pumpWidget(wrap(screen()));
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(AppProgress), findsOneWidget);
     await tester.pump();
     await tester.pump();
     expect(find.byType(EmptyIcon), findsOneWidget);

@@ -63,6 +63,6 @@ Widget? pagingFooter({
   }
   return const Padding(
     padding: EdgeInsets.all(AppSpacing.md),
-    child: Center(child: CircularProgressIndicator()),
+    child: Center(child: AppProgress()),
   );
 }

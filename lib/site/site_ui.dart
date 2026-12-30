@@ -157,10 +157,7 @@ class _HomeState extends State<_Home> {
       if (_adding)
         const Padding(
           padding: EdgeInsets.all(AppSpacing.md),
-          child: SizedBox.square(
-            dimension: AppSpacing.lg,
-            child: CircularProgressIndicator(semanticsLabel: 'Adding files'),
-          ),
+          child: AppProgress.small(semanticsLabel: 'Adding files'),
         ),
       IconButton(
         tooltip: 'Add files',
