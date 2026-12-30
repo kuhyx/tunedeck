@@ -55,7 +55,7 @@ void main() {
         ]
         ..youtubeGates[1] = gate.future;
       await youtubeFor(tester, 'Fake', backend: b, size: const Size(800, 600));
-      await pick(tester, 'Sort: Relevance', 'View count');
+      await pick(tester, 'Sort: Relevance', 'Views');
     }
 
     testWidgets('after scrolling, page 1 lands without moving it', (

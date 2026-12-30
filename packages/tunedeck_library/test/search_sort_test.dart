@@ -26,9 +26,9 @@ void main() {
 
   testWidgets('server sort and filters reload the search', (tester) async {
     final b = await youtubeFor(tester, 'Fake');
-    await pick(tester, 'Sort: Relevance', 'View count');
+    await pick(tester, 'Sort: Relevance', 'Views');
     expect(titles(tester).first, 'Fake song 5');
-    await pick(tester, 'Uploaded: Any', 'This week');
+    await pick(tester, 'Uploaded: Any', 'Week');
     await pick(tester, 'Length: Any', 'Over 20 min');
     expect(b.calls.where((c) => c.startsWith('searchYoutube:')), [
       'searchYoutube:Fake/videos',
@@ -100,7 +100,7 @@ void main() {
         Listing(items: [r('c', 3200000), r('b', 1600000), r('d', 900)]),
       ];
     await youtubeFor(tester, 'Fake', backend: b);
-    await pick(tester, 'Sort: Relevance', 'View count');
+    await pick(tester, 'Sort: Relevance', 'Views');
     // A short first page still pages in on its own (no "Load more" stop).
     expect(b.calls, contains('searchYoutube:Fake/videos/p1/sort=viewCount'));
     expect(titles(tester), ['c', 'a', 'b', 'd', 'none']);
@@ -140,7 +140,7 @@ void main() {
         Listing(items: [r('week', at.add(const Duration(days: 7)))]),
       ];
     await youtubeFor(tester, 'Fake', backend: b);
-    await pick(tester, 'Sort: Relevance', 'Upload date');
+    await pick(tester, 'Sort: Relevance', 'Newest');
     expect(b.calls, contains('searchYoutube:Fake/videos/p1/sort=uploadDate'));
     expect(b.calls, contains('videoDetails:fake-1'));
     expect(titles(tester), ['day', 'week', 'fake-1', 'six-months', 'undated']);
