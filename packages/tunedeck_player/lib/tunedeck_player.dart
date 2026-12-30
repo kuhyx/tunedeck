@@ -24,6 +24,6 @@ export 'src/widgets/mini_player.dart';
 export 'src/widgets/now_playing_actions.dart'
     show NowPlayingActions, SaveQueue, StartRadioFrom;
 export 'src/widgets/now_playing_screen.dart';
-export 'src/widgets/segment_marks.dart';
+export 'src/widgets/segment_colors.dart';
 export 'src/widgets/sponsor_snackbars.dart';
 export 'src/widgets/track_heading.dart';

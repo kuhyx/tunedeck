@@ -7,7 +7,7 @@ import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
 import 'package:tunedeck_player/src/player_controller.dart';
-import 'package:tunedeck_player/src/widgets/segment_marks.dart';
+import 'package:tunedeck_player/src/widgets/segment_colors.dart';
 
 /// Under the seek bar on Now Playing; empty when there is nothing to show.
 class SponsorRow extends StatelessWidget {

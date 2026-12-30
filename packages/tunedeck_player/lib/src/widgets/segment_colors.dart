@@ -1,4 +1,4 @@
-/// Coloured SponsorBlock marks in the seek bar's track.
+/// SponsorBlock's category colours.
 library;
 
 import 'package:design_system/design_system.dart';
@@ -20,23 +20,3 @@ Color? segmentColor(SponsorCategory c) => switch (c) {
   SponsorCategory.poiHighlight => const Color(0xFFFF1684),
   SponsorCategory.chapter => null,
 };
-
-/// The marks of [segments] for an [AppSlider], each at its share of [total].
-List<AppSliderMark> segmentMarks(
-  List<SponsorSegment> segments,
-  Duration total,
-) {
-  final ms = total.inMilliseconds;
-  double share(Duration d) => (d.inMilliseconds / ms).clamp(0, 1);
-  return [
-    if (ms > 0)
-      for (final s in segments)
-        if (segmentColor(s.category) case final Color color)
-          (
-            start: share(s.start),
-            // A point has no length: the slider keeps it in sight.
-            end: share(s.action == SegmentAction.poi ? s.start : s.end),
-            color: color,
-          ),
-  ];
-}

@@ -45,32 +45,17 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('marks on the seek bar, highlight button, chapter label', (
-    tester,
-  ) async {
+  testWidgets('highlight button and chapter label', (tester) async {
     await open(tester, [_chapter, _sponsor, _highlight]);
-    // The chapter is a label; the highlight is a point.
-    expect(tester.widget<AppSlider>(find.byType(AppSlider)).marks, [
-      (
-        start: 10 / 180,
-        end: 40 / 180,
-        color: segmentColor(SponsorCategory.sponsor)!,
-      ),
-      (
-        start: 0.5,
-        end: 0.5,
-        color: segmentColor(SponsorCategory.poiHighlight)!,
-      ),
-    ]);
     expect(find.text('Chapter'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('sponsor-jump-highlight')));
     await tester.pump();
     expect(rig.engine.seeks.last, const Duration(seconds: 90));
   });
 
-  testWidgets('no segments: no marks, no highlight button', (tester) async {
+  testWidgets('no segments: no highlight button', (tester) async {
     await open(tester, const []);
-    expect(tester.widget<AppSlider>(find.byType(AppSlider)).marks, isEmpty);
+    expect(find.byType(Slider), findsOneWidget);
     expect(find.byKey(const ValueKey('sponsor-jump-highlight')), findsNothing);
   });
 

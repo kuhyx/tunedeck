@@ -7,7 +7,7 @@ import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tunedeck_player/src/player_controller.dart';
 import 'package:tunedeck_player/src/sponsor_skipper.dart';
-import 'package:tunedeck_player/src/widgets/segment_marks.dart';
+import 'package:tunedeck_player/src/widgets/segment_colors.dart';
 
 /// Shows a snackbar per skip on the nearest [ScaffoldMessenger]. Put it in
 /// `MaterialApp.builder` so it works on every route.

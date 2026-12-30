@@ -4,7 +4,6 @@ library;
 import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tunedeck_player/src/player_controller.dart';
-import 'package:tunedeck_player/src/widgets/segment_marks.dart';
 
 /// `m:ss` / `h:mm:ss`.
 String formatDuration(Duration d) {
@@ -28,16 +27,14 @@ class SeekBar extends StatelessWidget {
     final muted = Theme.of(context).textTheme.labelMedium
         ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
     return ListenableBuilder(
-      // Segments arrive after the item starts: rebuild for them too.
-      listenable: Listenable.merge([controller.position, controller.sponsor]),
+      listenable: controller.position,
       builder: (context, _) {
         final pos = controller.position.value;
         final live = controller.current?.live ?? false;
         final total = controller.duration ?? Duration.zero;
         final max = total.inMilliseconds.toDouble();
         final value = pos.inMilliseconds.clamp(0, max).toDouble();
-        final slider = AppSlider(
-          marks: segmentMarks(controller.sponsor.segments, total),
+        final slider = Slider(
           value: max == 0 ? 0 : value,
           max: max == 0 ? 1 : max,
           label: formatDuration(pos),
