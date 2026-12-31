@@ -63,7 +63,7 @@ class SponsorBlockSettings extends StatelessWidget {
         children: [
           // Icon-only master switch (textgate): the scissors cut sponsored
           // segments out of YouTube Music and YouTube playback.
-          SwitchListTile(
+          CheckboxListTile(
             secondary: const Tooltip(
               message: 'SponsorBlock',
               child: Icon(
@@ -77,7 +77,7 @@ class SponsorBlockSettings extends StatelessWidget {
             ),
           ),
           for (final c in SponsorCategory.values)
-            SwitchListTile(
+            CheckboxListTile(
               secondary: _what(c),
               title: Text(c.label),
               value: s.categories[c] ?? true,
@@ -85,7 +85,7 @@ class SponsorBlockSettings extends StatelessWidget {
                   ? (on) => unawaited(
                       _save(
                         context,
-                        () => settings.update(categories: {c: on}),
+                        () => settings.update(categories: {c: on!}),
                       ),
                     )
                   : null,
@@ -107,7 +107,7 @@ class AutoDownloadTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: settings,
-    builder: (context, _) => SwitchListTile(
+    builder: (context, _) => CheckboxListTile(
       // Icon-only (textgate): on means every play is also downloaded.
       secondary: const Tooltip(
         message: 'Auto-download',

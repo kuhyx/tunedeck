@@ -32,13 +32,13 @@ void main() {
           (w is Text && w.data == title) ||
           (w is Icon && w.semanticLabel == title),
     ),
-    matching: find.byType(SwitchListTile),
+    matching: find.byType(CheckboxListTile),
   );
 
   const master = 'Skip sponsored segments, via SponsorBlock';
 
   bool isOn(WidgetTester t, String title) =>
-      t.widget<SwitchListTile>(switchTile(title)).value;
+      t.widget<CheckboxListTile>(switchTile(title)).value!;
 
   testWidgets('SponsorBlock section: master and per-category switches', (
     tester,
@@ -64,7 +64,7 @@ void main() {
     await tester.tap(switchTile(master));
     await tester.pump();
     expect((await b.settings()).sponsorblock, isFalse);
-    final intro = tester.widget<SwitchListTile>(switchTile('Outro'));
+    final intro = tester.widget<CheckboxListTile>(switchTile('Outro'));
     expect(intro.onChanged, isNull); // greyed out under the master switch
   });
 
