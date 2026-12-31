@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The headphones of assets/icon/icon_monochrome.svg without its wide margin:
+     20 of 24 dp. Android draws a small icon in one colour, so it needs a
+     transparent background; the launcher icon turns into a plain square. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="662.4"
+    android:viewportHeight="662.4">
+    <group
+        android:scaleX="1.07467"
+        android:scaleY="1.07467"
+        android:translateX="-219.0314"
+        android:translateY="-231.2813">
+        <path
+            android:pathData="M296,560A216,216 0 0 1 728,560"
+            android:strokeWidth="66.9973"
+            android:strokeColor="#FFFFFF"
+            android:strokeLineCap="round" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M296,520h32a40,40 0 0 1 40,40v136a40,40 0 0 1 -40,40h-32a40,40 0 0 1 -40,-40v-136a40,40 0 0 1 40,-40z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M696,520h32a40,40 0 0 1 40,40v136a40,40 0 0 1 -40,40h-32a40,40 0 0 1 -40,-40v-136a40,40 0 0 1 40,-40z" />
+    </group>
+</vector>

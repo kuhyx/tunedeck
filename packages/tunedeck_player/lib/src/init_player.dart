@@ -27,10 +27,14 @@ typedef AudioServiceInit = Future<TunedeckAudioHandler> Function({
 /// later resume from the notification or headset throw
 /// ForegroundServiceStartNotAllowedException. `ongoing` stays false
 /// (audio_service only allows `ongoing: true` with stop-on-pause).
+///
+/// Android draws the small icon in one colour: the default, the launcher
+/// icon, has a background and so shows as a plain square.
 const AudioServiceConfig kTunedeckAudioConfig = AudioServiceConfig(
   androidNotificationChannelId: 'com.kuhy.tunedeck.playback',
   androidNotificationChannelName: 'Playback',
   androidNotificationChannelDescription: 'Now playing controls',
+  androidNotificationIcon: 'drawable/ic_notification',
   androidStopForegroundOnPause: false,
 );
 

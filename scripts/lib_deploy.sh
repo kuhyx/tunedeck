@@ -99,7 +99,7 @@ run_health() {
 # publish builds and serves in one go, so the rule that keeps the notification
 # icons is checked in the source before it.
 icons_kept() {
-    grep -q 'tools:keep="@drawable/audio_service_\*"' "${DEPLOY_KEEP_XML:-$ROOT/android/app/src/main/res/raw/keep.xml}" \
+    grep -q 'tools:keep="@drawable/audio_service_\*[",]' "${DEPLOY_KEEP_XML:-$ROOT/android/app/src/main/res/raw/keep.xml}" \
         || die 50 "keep.xml no longer keeps drawable/audio_service_*: not publishing (exit 50)"
     log "icons-kept ok"
 }
