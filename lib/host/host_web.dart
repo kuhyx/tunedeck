@@ -3,6 +3,9 @@ import 'package:tunedeck/host/http_transport.dart';
 import 'package:tunedeck/host/web_token.dart';
 import 'package:web/web.dart' as web;
 
+/// The browser loads images itself; nothing to prepare.
+void prepareNetwork() {}
+
 /// Web (desktop wrapper): take the `#token=` fragment before the router can
 /// read it as a route, keep it in sessionStorage (survives reload), strip it
 /// from the address bar, then talk HTTP to the same origin.

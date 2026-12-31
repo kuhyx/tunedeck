@@ -9,6 +9,9 @@ back sinkholed (or not at all) this process connects to a front-end address
 instead. TLS still verifies the real hostname: nothing else changes, and no
 other app on the phone is affected.
 
+The cover images that Flutter loads itself take the same route in Dart:
+lib/host/front_end_http.dart.
+
 googlevideo.com is left alone: stream hosts (rrN---sn-....googlevideo.com)
 live on their own caches, not the front ends, and they resolve today.
 """
@@ -29,6 +32,7 @@ YOUTUBE_DOMAINS = (
     "youtube.googleapis.com",
     "ytimg.com",
     "ggpht.com",
+    "yt3.googleusercontent.com",
 )
 # Hosts that resolve to a Google front end today, tried in order.
 FRONT_ENDS = ("music.youtube.com", "www.google.com", "www.googleapis.com")

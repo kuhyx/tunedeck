@@ -33,14 +33,28 @@ def _resolver(table: dict[str, str | None]) -> gfe_dns.Resolver:
 
 @pytest.mark.parametrize(
     "host",
-    ["www.youtube.com", "youtube.com", "youtubei.googleapis.com", "i.ytimg.com", "YT3.GGPHT.COM."],
+    [
+        "www.youtube.com",
+        "youtube.com",
+        "youtubei.googleapis.com",
+        "i.ytimg.com",
+        "YT3.GGPHT.COM.",
+        "yt3.googleusercontent.com",
+    ],
 )
 def test_youtube_hosts(host: str) -> None:
     assert gfe_dns.is_youtube_host(host)
 
 
 @pytest.mark.parametrize(
-    "host", ["rr1---sn-x.googlevideo.com", "notyoutube.com", "www.google.com", "github.com"]
+    "host",
+    [
+        "rr1---sn-x.googlevideo.com",
+        "lh3.googleusercontent.com",
+        "notyoutube.com",
+        "www.google.com",
+        "github.com",
+    ],
 )
 def test_other_hosts(host: str) -> None:
     assert not gfe_dns.is_youtube_host(host)

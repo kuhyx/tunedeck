@@ -15,6 +15,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized(); // coverage:ignore-line
   // coverage:ignore-line -- the public browser build has no host at all
   if (siteApp) return runApp(await startSite());
+  prepareNetwork(); // coverage:ignore-line
   final host = createHost(); // coverage:ignore-line
   final diagnostics = await startDiagnostics(host); // coverage:ignore-line
   installErrorHooks(diagnostics); // coverage:ignore-line

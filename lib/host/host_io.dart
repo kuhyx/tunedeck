@@ -1,11 +1,16 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:tunedeck/diagnostics/app_diagnostics.dart';
 import 'package:tunedeck/diagnostics/network_blocked_watch.dart';
 import 'package:tunedeck/host/channel_cookie_reader.dart';
 import 'package:tunedeck/host/channel_latency.dart';
+import 'package:tunedeck/host/front_end_http.dart';
 import 'package:tunedeck/host/host.dart';
 import 'package:tunedeck/host/method_channel_transport.dart';
+
+/// Lets cover images load where the home DNS sinkholes their hosts.
+void prepareNetwork() => HttpOverrides.global = FrontEndHttpOverrides();
 
 /// Android: the Chaquopy core over the MethodChannel; files play from their
 /// app-private path; cookies come from CookieManager; diagnostics keep a
