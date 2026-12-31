@@ -113,7 +113,7 @@ def test_client_is_cached_until_cookie_changes(world: World) -> None:
 def test_library_reads(world: World) -> None:
     a = world.ytm.answers
     a["search"] = [SONG, {"browseId": "MPRE", "title": "Alb"}]
-    a["get_home"] = [{"title": "Mix", "contents": [SONG, {"browseId": "x"}]}]
+    a["get_home"] = [{"title": "Mix", "contents": [SONG, {"browseId": "x"}, {"playlistId": "MPSP"}]}]
     a["get_liked_songs"] = {"tracks": [SONG]}  # real API omits likeStatus here
     a["get_library_playlists"] = [{"playlistId": "PL", "title": "P", "count": "2"}]
     a["get_playlist"] = {"id": "PL", "title": "P", "trackCount": 1, "tracks": [SONG]}
@@ -126,7 +126,10 @@ def test_library_reads(world: World) -> None:
     assert ([t["video_id"] for t in songs["items"]], songs["collections"]) == (["v1"], [])
     home = api.call("home", {})["sections"][0]
     assert home["items"][0]["video_id"] == "v1"
-    assert [c["browse_id"] for c in home["collections"]] == ["x"]
+    assert [(c["browse_id"], c["kind"]) for c in home["collections"]] == [
+        ("x", "playlist"),
+        ("MPSP", "podcast"),
+    ]
     assert api.call("liked_songs", {"limit": 5})["items"][0]["liked"] is True
     assert world.ytm.calls[-1] == ("get_liked_songs", (), {"limit": 5})
     assert api.call("library_playlists", {})["items"][0]["count"] == 2

@@ -144,9 +144,16 @@ def playlist(item: Mapping[str, Any]) -> JsonDict:
     }
 
 
+def is_podcast(browse_id: str) -> bool:
+    """Whether an id opens a podcast show (home rows list shows among playlists)."""
+    return browse_id.removeprefix("VL").startswith("MPSP")
+
+
 def _home_kind(item: Mapping[str, Any]) -> str:
-    """Kind of a home row item that is no song: album, artist or (else) playlist / mix."""
+    """Kind of a home row item that is no song: album, artist, podcast, else playlist / mix."""
     browse_id = str(item.get("browseId") or "")
+    if is_podcast(browse_id or str(item.get("playlistId") or "")):
+        return "podcast"
     if browse_id.startswith("MPRE"):
         return "album"
     if browse_id.startswith("UC") and not item.get("playlistId"):

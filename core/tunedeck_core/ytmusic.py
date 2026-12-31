@@ -33,6 +33,7 @@ SEARCH_LIMIT = 20
 # Personal rows (Listen again, Mixed for you, Your mixes...) come after the first six.
 HOME_ROWS = 20
 PLAYLIST_LIMIT = 200
+NEW_EPISODES = "RDPN"  # the auto-made playlist of followed podcasts
 HTTP_OK_MIN, HTTP_OK_MAX = 200, 300
 # ytmusicapi's KeyError for an account menu without its account header.
 NO_ACCOUNT_HEADER = "Unable to find 'header' using path"
@@ -126,8 +127,20 @@ def _artist(client: Any, browse_id: str) -> tuple[str, list[JsonDict]]:
     return artist.get("name") or "", shapes.tracks(songs)
 
 
+def _playlist_page(client: Any, playlist_id: str, limit: int | None) -> JsonDict:
+    """get_playlist, also for the podcast pages it raises KeyError on."""
+    bare = playlist_id.removeprefix("VL")
+    if shapes.is_podcast(bare):
+        page = client.get_podcast(bare, limit=limit)
+    elif bare == NEW_EPISODES:
+        page = client.get_episodes_playlist(bare)
+    else:
+        return dict(client.get_playlist(playlist_id, limit=limit))
+    return {**page, "tracks": page.get("episodes") or []}
+
+
 def _playlist(client: Any, browse_id: str) -> tuple[str, list[JsonDict]]:
-    result = client.get_playlist(browse_id, limit=None)
+    result = _playlist_page(client, browse_id, None)
     return result.get("title") or "", shapes.tracks(result.get("tracks") or [])
 
 
@@ -182,7 +195,7 @@ def playlist(core: Core, params: p.Params) -> JsonDict:
     limit = p.opt_int(params, "limit", PLAYLIST_LIMIT)
     playlist_id = p.req_str(params, "id")
     with _sign_in_page_is_logged_out():
-        result = core.client().get_playlist(playlist_id, limit=limit)
+        result = _playlist_page(core.client(), playlist_id, limit)
     header = shapes.playlist(result)
     return {
         "playlist": {**header, "id": header["id"] or playlist_id},

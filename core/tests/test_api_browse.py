@@ -31,6 +31,17 @@ def test_browse_each_kind(world: World) -> None:
     assert world.ytm.calls[-1] == ("get_playlist", ("VLPL",), {"limit": None})
     pod = api.call("browse", {"browse_id": "MPSP1", "kind": "podcast"})
     assert (pod["title"], pod["items"][0]["duration_s"]) == ("Pod", 1500)
+    # A show or "New Episodes" labelled as a playlist: get_playlist cannot read them.
+    a["get_playlist"] = KeyError("Unable to find 'contents'")
+    a["get_episodes_playlist"] = {"title": "New Episodes", "episodes": [{"videoId": "e2"}]}
+    for call, key in (("browse", "browse_id"), ("playlist", "id")):
+        for show in ("MPSP1", "VLMPSP1"):
+            opened = api.call(call, {key: show, "kind": "playlist"})
+            assert [t["video_id"] for t in opened["items"]] == ["e1"]
+            assert world.ytm.calls[-1][:2] == ("get_podcast", ("MPSP1",))
+        new = api.call(call, {key: "RDPN", "kind": "playlist"})
+        assert [t["video_id"] for t in new["items"]] == ["e2"]
+    assert new["playlist"]["title"] == "New Episodes"
     a["get_artist"] = {"name": "Quiet"}
     assert api.call("browse", {"browse_id": "UC2", "kind": "artist"}) == {
         "title": "Quiet",
