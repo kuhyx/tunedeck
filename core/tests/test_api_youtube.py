@@ -77,6 +77,27 @@ def test_auth_status_changed_account_header_is_still_an_error(world: World) -> N
     assert api.call("auth_status", {})["error"]["code"] == "internal"
 
 
+@pytest.mark.parametrize(
+    ("button", "code"),
+    [({"signInEndpoint": {"hack": True}}, "not_logged_in"), ({"other": {}}, "internal")],
+)
+def test_liked_songs_sign_in_page(world: World, button: dict[str, object], code: str) -> None:
+    # Dead cookies: HTTP 200 with a one-column "Sign in" page.
+    page = {"contents": {"singleColumnBrowseResultsRenderer": {"navigationEndpoint": button}}}
+    client = YTMusic()
+    with (
+        mock.patch.object(client, "_check_auth"),
+        mock.patch.object(client, "_send_request", return_value=page),
+        pytest.raises(KeyError) as caught,
+    ):
+        client.get_liked_songs()
+    world.ytm.answers["get_liked_songs"] = caught.value
+    world.configure()
+    world.ytm.answers["get_playlist"] = caught.value
+    assert api.call("liked_songs", {})["error"]["code"] == code
+    assert api.call("playlist", {"id": "LM"})["error"]["code"] == code
+
+
 def test_client_is_cached_until_cookie_changes(world: World) -> None:
     world.ytm.answers["get_home"] = [{"title": "Mix", "contents": [SONG]}]
     world.configure()

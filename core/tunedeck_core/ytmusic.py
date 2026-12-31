@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from typing import Any
 
 from ytmusicapi.exceptions import YTMusicServerError
@@ -41,6 +43,21 @@ def _authed(core: Core) -> Any:
         msg = "log in to YouTube Music first"
         raise NotLoggedIn(msg)
     return core.client()
+
+
+@contextmanager
+def _sign_in_page_is_logged_out() -> Iterator[None]:
+    """Dead cookies: YouTube answers "Liked music" with a Sign in page.
+
+    ytmusicapi raises KeyError on it and quotes the page in the message.
+    """
+    try:
+        yield
+    except KeyError as exc:
+        if "'signInEndpoint'" not in str(exc.args):
+            raise
+        msg = "YouTube Music asks to sign in again"
+        raise NotLoggedIn(msg) from exc
 
 
 def _check_status(result: object, what: str) -> None:
@@ -142,7 +159,8 @@ def home(core: Core, _params: p.Params) -> JsonDict:
 def liked_songs(core: Core, params: p.Params) -> JsonDict:
     """List the "Liked music" playlist."""
     limit = p.opt_int(params, "limit", 100)
-    result = _authed(core).get_liked_songs(limit=limit)
+    with _sign_in_page_is_logged_out():
+        result = _authed(core).get_liked_songs(limit=limit)
     # Everything here is liked by definition; the API often omits likeStatus.
     items = shapes.tracks(result.get("tracks") or [])
     return {"items": [{**t, "liked": True} for t in items]}
@@ -163,7 +181,8 @@ def playlist(core: Core, params: p.Params) -> JsonDict:
     """
     limit = p.opt_int(params, "limit", PLAYLIST_LIMIT)
     playlist_id = p.req_str(params, "id")
-    result = core.client().get_playlist(playlist_id, limit=limit)
+    with _sign_in_page_is_logged_out():
+        result = core.client().get_playlist(playlist_id, limit=limit)
     header = shapes.playlist(result)
     return {
         "playlist": {**header, "id": header["id"] or playlist_id},
