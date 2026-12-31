@@ -11,7 +11,8 @@ IconData _icon(DownloadKind k) => switch (k) {
   DownloadKind.local => Icons.audio_file_outlined,
 };
 
-/// A finished file: kind glyph and title; a check over it when selected.
+/// A finished file: cover (or kind glyph) and title; a check over it when
+/// selected.
 class DownloadTile extends StatelessWidget {
   /// Creates the tile.
   const new({
@@ -39,15 +40,25 @@ class DownloadTile extends StatelessWidget {
   final VoidCallback onLongPress;
 
   @override
-  Widget build(BuildContext context) => CoverTile(
-    cover: iconCover(context, _icon(kindOf(track))),
-    title: track.title,
-    labelHeight: coverLabelHeight(context),
-    selected: selected,
-    badge: badge,
-    onTap: onTap,
-    onLongPress: onLongPress,
-  );
+  Widget build(BuildContext context) {
+    final fallback = iconCover(context, _icon(kindOf(track)));
+    return CoverTile(
+      cover: switch (track.thumbnail) {
+        final String url => Image.network(
+          url,
+          fit: BoxFit.cover,
+          errorBuilder: (_, _, _) => fallback,
+        ),
+        null => fallback,
+      },
+      title: track.title,
+      labelHeight: coverLabelHeight(context),
+      selected: selected,
+      badge: badge,
+      onTap: onTap,
+      onLongPress: onLongPress,
+    );
+  }
 }
 
 /// Artist · length · size · date of [track], with a delete button.

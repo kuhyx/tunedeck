@@ -151,7 +151,7 @@ final class LocalItem extends QueueItem {
   String? get album => track.album;
 
   @override
-  String? get artwork => null;
+  String? get artwork => track.thumbnail;
 
   @override
   Duration? get duration => _seconds(track.durationS);

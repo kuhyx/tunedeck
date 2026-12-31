@@ -59,6 +59,13 @@ class LocalTrack {
     sizeBytes: j['size_bytes'] as int?,
   );
 
+  /// Cover image URL of a YouTube download; null for other files. The one
+  /// size every video has that carries no black bars.
+  String? get thumbnail => switch (videoId) {
+    final String id => 'https://i.ytimg.com/vi/$id/mqdefault.jpg',
+    null => null,
+  };
+
   /// Absolute file path.
   final String path;
 

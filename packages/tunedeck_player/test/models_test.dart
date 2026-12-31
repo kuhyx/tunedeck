@@ -45,7 +45,22 @@ void main() {
     expect(withFeed.toMediaItem().artUri.toString(), 'https://i.invalid/s');
   });
 
-  test('LocalItem has no artwork and uses tags', () {
+  test('a downloaded YouTube song shows its video cover', () {
+    const item = LocalItem(
+      LocalTrack(
+        path: '/m/x.m4a',
+        title: 'X',
+        source: TrackSource.youtube,
+        videoId: 'abc',
+      ),
+    );
+    expect(
+      item.toMediaItem().artUri.toString(),
+      'https://i.ytimg.com/vi/abc/mqdefault.jpg',
+    );
+  });
+
+  test('LocalItem without a video id has no artwork and uses tags', () {
     const item = LocalItem(
       LocalTrack(
         path: '/m/x.m4a',
