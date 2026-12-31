@@ -167,8 +167,12 @@ class TrackListView extends StatelessWidget {
     this.initiallyLiked,
     this.onRemove,
     this.onLogin,
+    this.header,
     super.key,
   });
+
+  /// Scrolls above the first row.
+  final Widget? header;
 
   /// Backend for per-row actions.
   final Backend backend;
@@ -190,8 +194,10 @@ class TrackListView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListView.builder(
-    itemCount: tracks.length,
-    itemBuilder: (context, i) {
+    itemCount: tracks.length + (header == null ? 0 : 1),
+    itemBuilder: (context, row) {
+      if (row == 0 && header != null) return header!;
+      final i = header == null ? row : row - 1;
       final t = tracks[i];
       final remove = onRemove;
       // Keyed by id (+ repeat count) so a removal keeps sibling like state.

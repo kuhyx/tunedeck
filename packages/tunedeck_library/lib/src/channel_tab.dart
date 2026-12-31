@@ -25,6 +25,7 @@ class ChannelTabView extends StatefulWidget {
     required this.onPlayTracks,
     this.onTitle,
     this.onLogin,
+    this.header,
     super.key,
   });
 
@@ -33,6 +34,9 @@ class ChannelTabView extends StatefulWidget {
 
   /// The channel.
   final String channelId;
+
+  /// Scrolls above the first row.
+  final Widget? header;
 
   /// Which tab.
   final ChannelTab tab;
@@ -163,6 +167,7 @@ class _ChannelTabViewState extends State<ChannelTabView> {
       onNotification: _onScroll,
       child: ListingView(
         controller: _scroll,
+        header: widget.header,
         footer: _footer(),
         rows: ListingRows(
           backend: widget.backend,

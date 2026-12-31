@@ -88,18 +88,16 @@ class NowPlayingScreen extends StatelessWidget {
       },
       child: FocusScope(
         autofocus: true,
-        child: Scaffold(
-          // textgate: no title; the artwork and controls say where you are.
-          appBar: AppBar(
-            actions: [
-              ...extraActions,
-              NowPlayingActions(
-                controller: controller,
-                onStartRadio: onStartRadio,
-                onSaveQueue: onSaveQueue,
-              ),
-            ],
-          ),
+        child: AppPage(
+          name: 'Now playing',
+          actions: [
+            ...extraActions,
+            NowPlayingActions(
+              controller: controller,
+              onStartRadio: onStartRadio,
+              onSaveQueue: onSaveQueue,
+            ),
+          ],
           body: ListenableBuilder(
             listenable: controller,
             builder: (context, _) => LayoutBuilder(
@@ -141,6 +139,7 @@ class NowPlayingScreen extends StatelessWidget {
       ),
       _queueHeader(),
       QueueSliver(controller: controller),
+      const SliverPadding(padding: AppPage.room),
     ],
   );
 
@@ -160,6 +159,7 @@ class NowPlayingScreen extends StatelessWidget {
           slivers: [
             _queueHeader(),
             QueueSliver(controller: controller),
+            const SliverPadding(padding: AppPage.room),
           ],
         ),
       ),

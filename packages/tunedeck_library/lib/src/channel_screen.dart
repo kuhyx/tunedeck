@@ -1,10 +1,12 @@
 /// A YouTube channel: Videos / Live / Playlists tabs, newest first.
 library;
 
+import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
 import 'package:tunedeck_library/src/callbacks.dart';
 import 'package:tunedeck_library/src/channel_tab.dart';
+import 'package:tunedeck_library/src/page_heading.dart';
 import 'package:tunedeck_library/src/search_parts.dart';
 
 /// Three paged tabs over `backend.channel(...)`.
@@ -50,15 +52,13 @@ class _ChannelScreenState extends State<ChannelScreen> {
   @override
   Widget build(BuildContext context) => DefaultTabController(
     length: ChannelTab.values.length,
-    child: Scaffold(
-      appBar: AppBar(
-        title: Text(_title),
-        bottom: TabBar(
-          tabs: [
-            for (final t in ChannelTab.values)
-              Tab(text: t.name[0].toUpperCase() + t.name.substring(1)),
-          ],
-        ),
+    child: AppPage(
+      name: _title,
+      tabs: TabBar(
+        tabs: [
+          for (final t in ChannelTab.values)
+            Tab(text: t.name[0].toUpperCase() + t.name.substring(1)),
+        ],
       ),
       body: TabBarView(
         children: [
@@ -68,6 +68,7 @@ class _ChannelScreenState extends State<ChannelScreen> {
                 backend: widget.backend,
                 channelId: widget.channelId,
                 tab: t,
+                header: PageHeading(_title),
                 onTitle: _named,
                 onPlayTracks: widget.onPlayTracks,
                 onLogin: widget.onLogin,

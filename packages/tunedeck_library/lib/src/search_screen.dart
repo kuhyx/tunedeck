@@ -3,6 +3,7 @@ library;
 
 import 'dart:async';
 
+import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
 import 'package:tunedeck_library/src/async_loader.dart';
@@ -171,48 +172,56 @@ class _SearchScreenState extends State<SearchScreen> {
   @override
   Widget build(BuildContext context) {
     if (!_youtubeAvailable) {
-      return Scaffold(appBar: AppBar(), body: const YoutubeUnavailableView());
+      return const AppPage(name: 'Search', body: YoutubeUnavailableView());
     }
     return DefaultTabController(
       length: 2,
-      child: Scaffold(
-        appBar: AppBar(
-          title: TextField(
-            controller: _controller,
-            textInputAction: TextInputAction.search,
-            decoration: const InputDecoration(
-              prefixIcon: Icon(Icons.search, semanticLabel: 'Search'),
+      child: AppPage(
+        name: 'Search',
+        tabs: const TabBar(
+          tabs: [
+            // Icon-only tabs: the one-word tooltip names each source.
+            Tab(
+              icon: Tooltip(
+                message: 'Music',
+                child: Icon(Icons.music_note, semanticLabel: 'Music'),
+              ),
             ),
-            onChanged: _onChanged,
-            onSubmitted: _commit,
-          ),
-          bottom: const TabBar(
-            tabs: [
-              // Icon-only tabs: the one-word tooltip names each source.
-              Tab(
-                icon: Tooltip(
-                  message: 'Music',
-                  child: Icon(Icons.music_note, semanticLabel: 'Music'),
-                ),
+            Tab(
+              icon: Tooltip(
+                message: 'YouTube',
+                child: Icon(Icons.smart_display, semanticLabel: 'YouTube'),
               ),
-              Tab(
-                icon: Tooltip(
-                  message: 'YouTube',
-                  child: Icon(Icons.smart_display, semanticLabel: 'YouTube'),
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
-        body: TabBarView(
+        body: Column(
           children: [
-            TabKeepAlive(child: _musicTab()),
-            TabKeepAlive(
-              child: YoutubeSearchTab(
-                backend: widget.backend,
-                query: _query,
-                onPlayTracks: widget.onPlayTracks,
-                onLogin: widget.onLogin,
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+              child: TextField(
+                controller: _controller,
+                textInputAction: TextInputAction.search,
+                decoration: const InputDecoration(
+                  prefixIcon: Icon(Icons.search, semanticLabel: 'Search'),
+                ),
+                onChanged: _onChanged,
+                onSubmitted: _commit,
+              ),
+            ),
+            Expanded(
+              child: TabBarView(
+                children: [
+                  TabKeepAlive(child: _musicTab()),
+                  TabKeepAlive(
+                    child: YoutubeSearchTab(
+                      backend: widget.backend,
+                      query: _query,
+                      onPlayTracks: widget.onPlayTracks,
+                      onLogin: widget.onLogin,
+                    ),
+                  ),
+                ],
               ),
             ),
           ],

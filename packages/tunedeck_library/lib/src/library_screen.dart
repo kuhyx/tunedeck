@@ -36,8 +36,8 @@ class LibraryScreen extends StatelessWidget {
           .push(MaterialPageRoute<void>(builder: (_) => screen));
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(),
+  Widget build(BuildContext context) => AppPage(
+    name: 'Library',
     body: AsyncLoader<List<Playlist>>(
       load: backend.libraryPlaylists,
       onLogin: onLogin,

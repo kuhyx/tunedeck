@@ -90,7 +90,7 @@ void main() {
         .onLogin!();
     await tester.pumpAndSettle();
     expect(find.byType(LoginScreen), findsOneWidget);
-    await tester.pageBack();
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
 
     await tester.tap(find.byIcon(Icons.podcasts));

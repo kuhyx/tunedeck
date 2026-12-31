@@ -170,10 +170,8 @@ class _LoginScreenState extends State<LoginScreen> {
   );
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: const Icon(Icons.login, semanticLabel: 'Log in to YouTube Music'),
-    ),
+  Widget build(BuildContext context) => AppPage(
+    name: 'Log in to YouTube Music',
     body: _unavailable
         ? const YoutubeUnavailableView()
         : Stack(

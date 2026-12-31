@@ -139,8 +139,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final caps = _caps;
     final known = caps != null || _capsError != null;
     final yt = caps?.youtubeAvailable ?? true;
-    return Scaffold(
-      appBar: AppBar(),
+    return AppPage(
+      name: 'Settings',
       body: !known
           ? const Center(child: AppProgress())
           // Not a lazy ListView: the sections own state (a pending update

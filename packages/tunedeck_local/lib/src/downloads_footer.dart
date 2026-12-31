@@ -10,13 +10,21 @@ import 'package:tunedeck_local/src/query_values.dart';
 /// `12 files · 345 MB` for the filtered list.
 class DownloadsFooter extends StatelessWidget {
   /// Creates the footer.
-  const new({required this.count, required this.bytes, super.key});
+  const new({
+    required this.count,
+    required this.bytes,
+    this.actions = const [],
+    super.key,
+  });
 
   /// Files shown.
   final int count;
 
   /// Their total size on disk.
   final int bytes;
+
+  /// Buttons for the whole page, at the end of the row.
+  final List<Widget> actions;
 
   @override
   Widget build(BuildContext context) => AppPanel(
@@ -31,6 +39,8 @@ class DownloadsFooter extends StatelessWidget {
             '${fileCount(count)} · ${formatBytes(bytes)}',
             style: Theme.of(context).textTheme.labelLarge,
           ),
+          const Spacer(),
+          ...actions,
         ],
       ),
     ),

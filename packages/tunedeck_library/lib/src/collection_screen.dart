@@ -2,11 +2,13 @@
 /// browse page behind the browsable ones.
 library;
 
+import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
 import 'package:tunedeck_library/src/artist_links.dart';
 import 'package:tunedeck_library/src/async_loader.dart';
 import 'package:tunedeck_library/src/callbacks.dart';
+import 'package:tunedeck_library/src/page_heading.dart';
 import 'package:tunedeck_library/src/track_tile.dart';
 
 IconData _iconFor(CollectionKind kind) => switch (kind) {
@@ -125,8 +127,8 @@ class CollectionScreen extends StatelessWidget {
   final VoidCallback? onLogin;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(collection.title)),
+  Widget build(BuildContext context) => AppPage(
+    name: collection.title,
     body: AsyncLoader<(String, List<Track>)>(
       load: () => backend.browse(collection.browseId, collection.kind),
       onLogin: onLogin,
@@ -134,6 +136,7 @@ class CollectionScreen extends StatelessWidget {
       emptyIcon: _iconFor(collection.kind),
       emptySemantics: 'Nothing to play here',
       builder: (_, data, _, _) => TrackListView(
+        header: PageHeading(collection.title),
         backend: backend,
         tracks: data.$2,
         onPlayTracks: onPlayTracks,

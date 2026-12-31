@@ -3,6 +3,7 @@ library;
 
 import 'dart:async';
 
+import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
 import 'package:tunedeck_local/src/common.dart';
@@ -202,6 +203,19 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
     return SelectionBar.over(toolbar, bar);
   }
 
+  /// The page's buttons, in its footer: the grid never scrolls, so nothing
+  /// may float over it.
+  List<Widget> _actions() => [
+    ...widget.extraActions,
+    if (widget.settings case final settings?)
+      AutoDownloadAction(settings: settings),
+    IconButton(
+      tooltip: 'Refresh',
+      icon: const Icon(Icons.refresh, semanticLabel: 'Refresh downloads'),
+      onPressed: _reload,
+    ),
+  ];
+
   Widget _list(List<LocalTrack> files) {
     final jobs = widget.downloads.jobs.any((e) => e.job.state != JobState.done);
     final settings = widget.settings;
@@ -210,11 +224,11 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
         Icons.download_outlined,
         semanticLabel: 'No downloads yet',
       );
-      if (settings == null) return empty;
       return Column(
         children: [
-          AutoDownloadTile(settings: settings),
+          if (settings != null) AutoDownloadTile(settings: settings),
           const Expanded(child: empty),
+          DownloadsFooter(count: 0, bytes: 0, actions: _actions()),
         ],
       );
     }
@@ -235,25 +249,18 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
                   tile: (i) => _tile(shown, i),
                 ),
         ),
-        DownloadsFooter(count: shown.length, bytes: totalBytes(shown)),
+        DownloadsFooter(
+          count: shown.length,
+          bytes: totalBytes(shown),
+          actions: _actions(),
+        ),
       ],
     );
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      actions: [
-        ...widget.extraActions,
-        if (widget.settings case final settings?)
-          AutoDownloadAction(settings: settings),
-        IconButton(
-          tooltip: 'Refresh',
-          icon: const Icon(Icons.refresh, semanticLabel: 'Refresh downloads'),
-          onPressed: _reload,
-        ),
-      ],
-    ),
+  Widget build(BuildContext context) => AppPage(
+    name: 'Downloads',
     body: AsyncBody<List<LocalTrack>>(
       future: _files,
       onRetry: _reload,

@@ -103,31 +103,47 @@ class _PodcastsScreenState extends State<PodcastsScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      actions: [
-        IconButton(
-          tooltip: 'Add',
-          icon: const Icon(Icons.add, semanticLabel: 'Add podcast'),
-          onPressed: () => unawaited(_add()),
+  Widget build(BuildContext context) => AppPage(
+    name: 'Podcasts',
+    // The grid never scrolls, so the buttons take the row under it instead
+    // of floating over a tile.
+    body: Column(
+      children: [
+        Expanded(
+          child: AsyncBody<List<Feed>>(
+            future: _subs,
+            onRetry: _reload,
+            where: 'podcasts',
+            builder: (context, feeds) => fitRefresh(
+              onRefresh: _refreshAll,
+              child: feeds.isEmpty
+                  ? const EmptyIcon(
+                      Icons.podcasts,
+                      semanticLabel: 'No podcasts yet',
+                    )
+                  : _grid(context, feeds),
+            ),
+          ),
         ),
-        IconButton(
-          tooltip: 'Refresh',
-          icon: const Icon(Icons.refresh, semanticLabel: 'Refresh all feeds'),
-          onPressed: () => unawaited(_refreshAll()),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            IconButton(
+              tooltip: 'Add',
+              icon: const Icon(Icons.add, semanticLabel: 'Add podcast'),
+              onPressed: () => unawaited(_add()),
+            ),
+            IconButton(
+              tooltip: 'Refresh',
+              icon: const Icon(
+                Icons.refresh,
+                semanticLabel: 'Refresh all feeds',
+              ),
+              onPressed: () => unawaited(_refreshAll()),
+            ),
+          ],
         ),
       ],
-    ),
-    body: AsyncBody<List<Feed>>(
-      future: _subs,
-      onRetry: _reload,
-      where: 'podcasts',
-      builder: (context, feeds) => fitRefresh(
-        onRefresh: _refreshAll,
-        child: feeds.isEmpty
-            ? const EmptyIcon(Icons.podcasts, semanticLabel: 'No podcasts yet')
-            : _grid(context, feeds),
-      ),
     ),
   );
 

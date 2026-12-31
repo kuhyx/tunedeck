@@ -65,14 +65,18 @@ class ListingView extends StatelessWidget {
     this.footer,
     this.controller,
     this.anchor,
+    this.header,
     super.key,
-  });
+  }) : assert(header == null || anchor == null, 'an anchored list has no top');
 
   /// The forward sliver of an anchored list (the scroll view's center).
   static const Key _center = ValueKey('anchor');
 
   /// The rows.
   final ListingRows rows;
+
+  /// Scrolls above the first row.
+  final Widget? header;
 
   /// Shown after the last row.
   final Widget? footer;
@@ -91,10 +95,16 @@ class ListingView extends StatelessWidget {
     final footer = this.footer;
     final anchor = this.anchor;
     if (anchor == null) {
+      final header = this.header;
+      final top = header == null ? 0 : 1;
       return ListView.builder(
         controller: controller,
-        itemCount: rows.length + (footer == null ? 0 : 1),
-        itemBuilder: (_, i) => i < rows.length ? rows.build(i) : footer!,
+        itemCount: top + rows.length + (footer == null ? 0 : 1),
+        itemBuilder: (_, i) => i < top
+            ? header!
+            : i - top < rows.length
+            ? rows.build(i - top)
+            : footer!,
       );
     }
     final split = anchor.clamp(0, rows.length);

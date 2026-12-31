@@ -134,29 +134,41 @@ class _FeedScreenState extends State<FeedScreen> {
   );
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: Text(widget.feed.title),
-      actions: [
-        IconButton(
-          tooltip: 'Refresh',
-          icon: const Icon(Icons.refresh, semanticLabel: 'Refresh feed'),
-          onPressed: () => _reload(refresh: true),
-        ),
-        IconButton(
-          tooltip: 'Unsubscribe',
-          icon: const Icon(Icons.delete_outline, semanticLabel: 'Unsubscribe'),
-          onPressed: () => unawaited(_unsubscribe()),
-        ),
-      ],
-    ),
+  Widget build(BuildContext context) => AppPage(
+    name: widget.feed.title,
+    actions: [
+      IconButton(
+        tooltip: 'Refresh',
+        icon: const Icon(Icons.refresh, semanticLabel: 'Refresh feed'),
+        onPressed: () => _reload(refresh: true),
+      ),
+      // Here, not beside the title: a feed that fails to load must still
+      // be removable.
+      IconButton(
+        tooltip: 'Unsubscribe',
+        icon: const Icon(Icons.delete_outline, semanticLabel: 'Unsubscribe'),
+        onPressed: () => unawaited(_unsubscribe()),
+      ),
+    ],
     body: AsyncBody<List<Episode>>(
       future: _episodes,
       onRetry: _reload,
       where: 'podcast_feed',
-      builder: (context, eps) => eps.isEmpty
-          ? const EmptyIcon(Icons.podcasts, semanticLabel: 'No episodes')
-          : ListView(children: [for (final e in eps) _tile(e)]),
+      builder: (context, eps) => ListView(
+        padding: AppPage.room,
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            child: Text(
+              widget.feed.title,
+              style: Theme.of(context).textTheme.headlineSmall,
+            ),
+          ),
+          if (eps.isEmpty)
+            const EmptyIcon(Icons.podcasts, semanticLabel: 'No episodes'),
+          for (final e in eps) _tile(e),
+        ],
+      ),
     ),
   );
 }

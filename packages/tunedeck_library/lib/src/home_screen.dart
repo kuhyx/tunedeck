@@ -1,6 +1,7 @@
 /// Home feed: a chip per section, the chosen one as a grid of covers.
 library;
 
+import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
 import 'package:tunedeck_library/src/async_loader.dart';
@@ -27,7 +28,8 @@ class HomeScreen extends StatelessWidget {
   final VoidCallback? onLogin;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => AppPage(
+    name: 'Home',
     body: AsyncLoader<List<Section>>(
       load: backend.home,
       onLogin: onLogin,

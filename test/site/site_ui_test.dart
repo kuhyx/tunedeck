@@ -62,7 +62,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(library.playlists.last.name, 'Road');
 
-    await tester.pageBack();
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.queue_music).last);
     await tester.pumpAndSettle();

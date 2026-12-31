@@ -33,15 +33,15 @@ class ArtistScreen extends StatelessWidget {
   /// Start playback.
   final PlayTracks onPlayTracks;
 
-  /// Known name, for the app bar.
+  /// Known name, spoken while the page loads.
   final String? name;
 
   /// Open the login screen.
   final VoidCallback? onLogin;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(name ?? 'Artist')),
+  Widget build(BuildContext context) => AppPage(
+    name: name ?? 'Artist',
     body: AsyncLoader<ArtistPage?>(
       load: () => _load(context),
       onLogin: onLogin,
