@@ -7,8 +7,11 @@ import shutil
 import stat
 from pathlib import Path
 from typing import Any
+from unittest import mock
 
+import pytest
 import requests
+from ytmusicapi import YTMusic
 from ytmusicapi.exceptions import YTMusicServerError
 from ytmusicapi.models.content.enums import LikeStatus
 
@@ -44,6 +47,34 @@ def test_auth_status_incomplete_cookie_and_expired(world: World) -> None:
     assert api.call("auth_status", {}) == {"logged_in": False, "account_name": None}
     world.ytm.answers["get_account_info"] = YTMusicServerError("401 Unauthorized")
     assert api.call("auth_status", {}) == {"logged_in": False, "account_name": None}
+
+
+def _account_error(renderer: dict[str, object]) -> KeyError:
+    """What the real get_account_info raises for this account menu."""
+    menu = {"actions": [{"openPopupAction": {"popup": {"multiPageMenuRenderer": renderer}}}]}
+    client = YTMusic()
+    with (
+        mock.patch.object(client, "_check_auth"),
+        mock.patch.object(client, "_send_request", return_value=menu),
+        pytest.raises(KeyError) as caught,
+    ):
+        client.get_account_info()
+    return caught.value
+
+
+def test_auth_status_signed_out_menu_is_logged_out(world: World) -> None:
+    # Dead cookies: HTTP 200 with a menu that has no account header.
+    world.ytm.answers["get_account_info"] = _account_error({"sections": []})
+    world.configure()
+    logged_out = {"logged_in": False, "account_name": None}
+    assert api.call("auth_status", {}) == logged_out
+    assert api.call("auth_set_cookies", {"cookies": COOKIE}) == logged_out
+
+
+def test_auth_status_changed_account_header_is_still_an_error(world: World) -> None:
+    world.ytm.answers["get_account_info"] = _account_error({"header": {"newRenderer": {}}})
+    world.configure()
+    assert api.call("auth_status", {})["error"]["code"] == "internal"
 
 
 def test_client_is_cached_until_cookie_changes(world: World) -> None:

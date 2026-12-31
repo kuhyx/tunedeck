@@ -32,6 +32,8 @@ SEARCH_LIMIT = 20
 HOME_ROWS = 20
 PLAYLIST_LIMIT = 200
 HTTP_OK_MIN, HTTP_OK_MAX = 200, 300
+# ytmusicapi's KeyError for an account menu without its account header.
+NO_ACCOUNT_HEADER = "Unable to find 'header' using path"
 
 
 def _authed(core: Core) -> Any:
@@ -49,7 +51,11 @@ def _check_status(result: object, what: str) -> None:
 
 
 def auth_status(core: Core, _params: p.Params) -> JsonDict:
-    """Report login: cookies present AND YouTube accepts them (account lookup)."""
+    """Report login: cookies present AND YouTube accepts them (account lookup).
+
+    Dead cookies get no 401 here: YouTube answers 200 with the signed-out menu,
+    which has no account header. Any other missing key is a real break.
+    """
     out: JsonDict = {"logged_in": False, "account_name": None}
     if core.cookie is None:
         return out
@@ -57,6 +63,10 @@ def auth_status(core: Core, _params: p.Params) -> JsonDict:
         info = core.client().get_account_info()
     except NotLoggedIn, YTMusicServerError:
         return out
+    except KeyError as exc:
+        if exc.args and str(exc.args[0]).startswith(NO_ACCOUNT_HEADER):
+            return out
+        raise
     return {"logged_in": True, "account_name": info.get("accountName")}
 
 
