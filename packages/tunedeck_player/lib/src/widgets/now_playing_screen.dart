@@ -189,10 +189,7 @@ class _NowPlayingPanel extends StatelessWidget {
         children: [
           ArtworkSeekGestures(
             controller: controller,
-            child: Artwork(
-              url: item?.artwork,
-              size: short ? _artSmall : _artLarge,
-            ),
+            child: Artwork(item: item, size: short ? _artSmall : _artLarge),
           ),
           const SizedBox(height: AppSpacing.lg),
           Row(

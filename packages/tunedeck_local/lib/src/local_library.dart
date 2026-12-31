@@ -4,10 +4,12 @@ library;
 import 'dart:async';
 
 import 'package:tunedeck_backend/tunedeck_backend.dart';
+import 'package:tunedeck_covers/tunedeck_covers.dart';
 import 'package:tunedeck_local/src/downloads_controller.dart';
 
 /// Index of `downloads_list` by `video_id` and `guid`, reloaded whenever a
-/// download finishes. Local only (no network), so it works offline.
+/// download finishes. Local only (no network), so it works offline. Also
+/// tells [localCovers] which videos have a file.
 class LocalLibrary {
   /// Loads now and follows [downloads].
   new(this.backend, this.downloads) : _seen = downloads.finished {
@@ -48,6 +50,9 @@ class LocalLibrary {
     _byGuid = {
       for (final f in files)
         if (f.guid case final String g) g: f,
+    };
+    localCovers.value = {
+      for (final MapEntry(:key, :value) in _byVideo.entries) key: value.path,
     };
     _loaded = true;
   }

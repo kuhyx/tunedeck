@@ -35,7 +35,7 @@ mixin _Opening on _Resume {
     _lastCheckpoint = start ?? Duration.zero;
     trace?.opened(at: start);
     _dubs.opened(shown, src);
-    if (length != null) mediaItem.add(shown.toMediaItem(duration: length));
+    if (length != null) _show(shown, duration: length);
     _failStreak = 0;
     if (play) unawaited(_engine.play());
     _prefetchNext();

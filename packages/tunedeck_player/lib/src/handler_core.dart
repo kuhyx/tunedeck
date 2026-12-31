@@ -73,6 +73,9 @@ abstract class _HandlerCore extends BaseAudioHandler {
   int _failStreak = 0;
   EngineState _engineState = EngineState.idle;
 
+  /// The current item's cover from its downloaded file, once written.
+  Uri? _cover;
+
   /// Where the current load opens (null = the start), while it resolves.
   Duration? _startAt;
 
@@ -142,7 +145,9 @@ abstract class _HandlerCore extends BaseAudioHandler {
       _history.start(item.videoId);
       _dubs.start();
     }
-    mediaItem.add(item.toMediaItem());
+    _cover = null;
+    _show(item);
+    unawaited(_findCover(item, token));
     _loading = true;
     _broadcast();
     try {

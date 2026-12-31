@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
+import 'package:tunedeck_covers/tunedeck_covers.dart';
 import 'package:tunedeck_local/src/common.dart';
 import 'package:tunedeck_local/src/cover_tile.dart';
 import 'package:tunedeck_local/src/query_values.dart';
@@ -41,16 +42,12 @@ class DownloadTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fallback = iconCover(context, _icon(kindOf(track)));
     return CoverTile(
-      cover: switch (track.thumbnail) {
-        final String url => Image.network(
-          url,
-          fit: BoxFit.cover,
-          errorBuilder: (_, _, _) => fallback,
-        ),
-        null => fallback,
-      },
+      cover: CoverImage(
+        path: track.path,
+        url: track.thumbnail,
+        fallback: iconCover(context, _icon(kindOf(track))),
+      ),
       title: track.title,
       labelHeight: coverLabelHeight(context),
       selected: selected,

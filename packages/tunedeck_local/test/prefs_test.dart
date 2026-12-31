@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
+import 'package:tunedeck_covers/tunedeck_covers.dart';
 import 'package:tunedeck_local/tunedeck_local.dart';
 
 import 'helpers.dart';
@@ -93,6 +94,7 @@ void main() {
       expect(await lib.copyFor(), isNull);
       expect(lib.hasVideo('v1'), isTrue);
       expect(lib.hasEpisode('g2'), isFalse);
+      expect(localCovers.value, {'v1': _yt.path}); // for the covers offline
     });
 
     testWidgets('reloads when a download finishes', (tester) async {

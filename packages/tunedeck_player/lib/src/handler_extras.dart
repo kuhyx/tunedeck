@@ -40,7 +40,7 @@ extension on _HandlerCore {
     if (named == null) return item;
     _items[i] = named;
     _publishQueue();
-    mediaItem.add(named.toMediaItem());
+    _show(named);
     return named;
   }
 

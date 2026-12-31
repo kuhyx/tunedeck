@@ -3,6 +3,7 @@ library;
 
 import 'package:audio_service/audio_service.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
+import 'package:tunedeck_covers/tunedeck_covers.dart';
 
 /// One playable queue entry. Sealed so every source is handled explicitly.
 sealed class QueueItem {
@@ -22,6 +23,9 @@ sealed class QueueItem {
 
   /// Artwork URL.
   String? get artwork;
+
+  /// The downloaded file whose own cover can stand in for [artwork] offline.
+  String? get coverPath => null;
 
   /// Length, when known before loading.
   Duration? get duration;
@@ -91,6 +95,9 @@ final class YoutubeItem extends QueueItem {
   String? get artwork => track.thumbnail;
 
   @override
+  String? get coverPath => localCovers.value[videoId];
+
+  @override
   Duration? get duration => _seconds(track.durationS);
 
   @override
@@ -152,6 +159,9 @@ final class LocalItem extends QueueItem {
 
   @override
   String? get artwork => track.thumbnail;
+
+  @override
+  String get coverPath => track.path;
 
   @override
   Duration? get duration => _seconds(track.durationS);

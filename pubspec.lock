@@ -668,6 +668,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  tunedeck_covers:
+    dependency: transitive
+    description:
+      path: "packages/tunedeck_covers"
+      relative: true
+    source: path
+    version: "0.1.0"
   tunedeck_library:
     dependency: "direct main"
     description:

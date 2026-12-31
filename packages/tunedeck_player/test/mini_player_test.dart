@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tunedeck_backend/tunedeck_backend.dart';
 import 'package:tunedeck_player/tunedeck_player.dart';
 
 import 'support/harness.dart';
@@ -93,7 +94,18 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      app(const Artwork(url: 'https://i.invalid/x.jpg', size: 48)),
+      app(
+        const Artwork(
+          item: YoutubeItem(
+            Track(
+              videoId: 'v',
+              title: 'T',
+              thumbnail: 'https://i.invalid/x.jpg',
+            ),
+          ),
+          size: 48,
+        ),
+      ),
     );
     expect(find.byType(Image), findsOneWidget);
     await tester.pumpAndSettle();

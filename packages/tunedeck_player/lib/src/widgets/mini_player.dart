@@ -53,7 +53,7 @@ class MiniPlayer extends StatelessWidget {
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.sm,
               ),
-              leading: Artwork(url: item.artwork, size: AppSpacing.xxl),
+              leading: Artwork(item: item, size: AppSpacing.xxl),
               // A stable handle for device checks: the title text changes
               // (row title -> resolved original title).
               title: Semantics(

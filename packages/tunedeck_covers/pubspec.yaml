@@ -1,0 +1,19 @@
+name: tunedeck_covers
+description: >-
+  Covers of downloaded songs, read from the file itself, so they also show
+  offline: in the app and in the media notification.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.13.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  # SDK-coupled lint set: caret allowed, floor checked by the freshness gate.
+  very_good_analysis: ^11.1.0

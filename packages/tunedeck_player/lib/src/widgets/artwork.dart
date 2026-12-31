@@ -3,37 +3,42 @@ library;
 
 import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:tunedeck_covers/tunedeck_covers.dart';
+import 'package:tunedeck_player/src/queue_item.dart';
 
-/// Rounded cover art; falls back to a music-note tile.
+/// Rounded cover art of a queue item, also offline when it is downloaded;
+/// falls back to a music-note tile.
 class Artwork extends StatelessWidget {
-  /// Shows [url] at [size] (or filling the parent when `null`).
-  const new({required this.url, this.size, super.key});
+  /// Shows the cover of [item] at [size] (or filling the parent when `null`).
+  const new({required this.item, this.size, super.key});
 
-  /// Image URL.
-  final String? url;
+  /// Whose cover.
+  final QueueItem? item;
 
   /// Edge length.
   final double? size;
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final placeholder = ColoredBox(
-      color: scheme.surfaceContainerHighest,
-      child: Center(
-        child: Icon(Icons.music_note, color: scheme.onSurfaceVariant),
-      ),
-    );
-    final url = this.url;
+    final item = this.item;
     return AppPhoto(
       child: SizedBox.square(
         dimension: size,
-        child: url == null
-            ? placeholder
-            : Image.network(
-                url,
-                fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => placeholder,
+        // The download index may load after the first frame.
+        child: ListenableBuilder(
+          listenable: localCovers,
+          builder: (_, _) => CoverImage(
+            url: item?.artwork,
+            path: item?.coverPath,
+            webOnTop: item is! LocalItem,
+            fallback: ColoredBox(
+              color: scheme.surfaceContainerHighest,
+              child: Center(
+                child: Icon(Icons.music_note, color: scheme.onSurfaceVariant),
               ),
+            ),
+          ),
+        ),
       ),
     );
   }

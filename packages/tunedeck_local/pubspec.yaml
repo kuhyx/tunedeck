@@ -25,6 +25,8 @@ dependencies:
   material_ui: 1.14.0
   tunedeck_backend:
     path: ../tunedeck_backend
+  tunedeck_covers:
+    path: ../tunedeck_covers
 
 dev_dependencies:
   flutter_test:
