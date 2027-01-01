@@ -3,12 +3,22 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kuhy_credit/kuhy_credit.dart';
 import 'package:tunedeck/app/app.dart';
 import 'package:tunedeck/app/shell.dart';
+import 'package:tunedeck/host/wrapper_sign_in.dart';
 import 'package:tunedeck_backend/tunedeck_backend.dart';
 import 'package:tunedeck_library/tunedeck_library.dart';
 import 'package:tunedeck_local/tunedeck_local.dart';
 import 'package:tunedeck_player/tunedeck_player.dart';
 
 import '../support/rig.dart';
+
+class _FakeWrapper implements Transport {
+  new(this.answer);
+
+  final Json Function(String method) answer;
+
+  @override
+  Future<Json> call(String method, Json params) async => answer(method);
+}
 
 void main() {
   late FakeBackend backend;
@@ -19,6 +29,7 @@ void main() {
     WidgetTester tester, {
     bool youtube = true,
     CookieReader? cookies,
+    WindowSignIn? signIn,
   }) async {
     backend = FakeBackend(youtubeAvailable: youtube, loggedIn: false);
     player = fakePlayer(backend, youtube: youtube);
@@ -36,6 +47,7 @@ void main() {
           downloads: downloads,
           youtubeAvailable: youtube,
           cookieReader: cookies,
+          signIn: signIn,
           loginWebView: fakeLoginWebView,
         ),
       ),
@@ -122,6 +134,30 @@ void main() {
     await login;
     expect(find.byType(LoginScreen), findsNothing);
     expect(backend.loggedIn, isTrue);
+  });
+
+  testWidgets('login on the PC: the sign-in window, then a reload', (
+    tester,
+  ) async {
+    final calls = <String>[];
+    await pumpShell(
+      tester,
+      signIn: WrapperSignIn(
+        _FakeWrapper((method) {
+          calls.add(method);
+          return {if (method == 'login_poll') 'logged_in': true};
+        }),
+      ),
+    );
+    final login = tester
+        .widget<SettingsScreen>(
+          find.byType(SettingsScreen, skipOffstage: false),
+        )
+        .onLogin();
+    await tester.pumpAndSettle();
+    await login;
+    expect(calls, ['login_open', 'login_poll']);
+    expect(find.byType(WindowLoginScreen), findsNothing);
   });
 
   testWidgets('Settings: Diagnostics has log upload and copy diagnostics', (

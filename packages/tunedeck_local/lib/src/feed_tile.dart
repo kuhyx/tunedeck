@@ -44,7 +44,7 @@ class FeedTile extends StatelessWidget {
       cover: art == null
           ? fallback
           : Image.network(
-              art,
+              coverRoute(art),
               fit: BoxFit.cover,
               errorBuilder: (_, _, _) => fallback,
             ),

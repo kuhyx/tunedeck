@@ -2,6 +2,8 @@
 /// must read it before the router sees the fragment (pure, so VM-testable).
 library;
 
+import 'package:tunedeck/host/cover_domains.dart';
+
 /// sessionStorage key the token survives reloads under.
 const String tokenStorageKey = 'tunedeck.token';
 
@@ -23,3 +25,13 @@ String? tokenFromFragment(String fragment) {
 /// URL of a local file served by the wrapper (`/media?path=&token=`).
 Uri mediaUrl(String path, String token) =>
     Uri(path: '/media', queryParameters: {'path': path, 'token': token});
+
+/// Where the page loads the cover at [url] from: through the wrapper
+/// (`/cover?url=&token=`) for YouTube's image hosts, which the PC blocks for
+/// the page; any other address is loaded directly.
+String wrapperCover(String url, String token) {
+  final host = Uri.tryParse(url)?.host.toLowerCase() ?? '';
+  return coverDomains.any((d) => host == d || host.endsWith('.$d'))
+      ? '${Uri(path: '/cover', queryParameters: {'url': url, 'token': token})}'
+      : url;
+}

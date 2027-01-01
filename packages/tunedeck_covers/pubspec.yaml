@@ -11,6 +11,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  tunedeck_backend:
+    path: ../tunedeck_backend
 
 dev_dependencies:
   flutter_test:

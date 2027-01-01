@@ -190,7 +190,7 @@ class _Cover extends StatelessWidget {
       child: u == null
           ? fallback
           : Image.network(
-              u,
+              coverRoute(u),
               fit: BoxFit.cover,
               errorBuilder: (_, _, _) => fallback,
             ),

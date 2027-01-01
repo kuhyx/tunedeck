@@ -18,6 +18,7 @@ class AppShell extends StatefulWidget {
     required this.youtubeAvailable,
     this.settings,
     this.cookieReader,
+    this.signIn,
     this.loginWebView = googleWebView,
     super.key,
   });
@@ -40,8 +41,11 @@ class AppShell extends StatefulWidget {
   /// Whether the YouTube tabs exist on this host.
   final bool youtubeAvailable;
 
-  /// Login cookie source (Android); login is offered only when set.
+  /// Login cookie source (Android); login needs this or [signIn].
   final CookieReader? cookieReader;
+
+  /// Login in a window of its own (the PC).
+  final WindowSignIn? signIn;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -64,19 +68,26 @@ class _AppShellState extends State<AppShell> {
       _player.playItems([for (final t in queue) LocalItem(t)], start: index);
 
   Future<void> _login() async {
-    final reader = widget.cookieReader;
-    if (reader == null) return;
-    final loggedIn = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
-        builder: (context) => LoginScreen(
-          backend: widget.backend,
-          cookieReader: reader,
-          webViewBuilder: widget.loginWebView,
-          onLoggedIn: (_) => Navigator.of(context).pop(true),
-        ),
-      ),
-    );
+    final page = _loginPage();
+    if (page == null) return;
+    final loggedIn = await Navigator.of(context)
+        .push<bool>(MaterialPageRoute(builder: page));
     if ((loggedIn ?? false) && mounted) setState(() => _generation++);
+  }
+
+  /// This host's login screen; null where there is no way to log in.
+  WidgetBuilder? _loginPage() {
+    if (widget.signIn case final signIn?) {
+      return (_) => WindowLoginScreen(signIn: signIn);
+    }
+    final reader = widget.cookieReader;
+    if (reader == null) return null;
+    return (context) => LoginScreen(
+      backend: widget.backend,
+      cookieReader: reader,
+      webViewBuilder: widget.loginWebView,
+      onLoggedIn: (_) => Navigator.of(context).pop(true),
+    );
   }
 
   // Pushed with the now-playing context: the artist page (or the picker
@@ -104,7 +115,7 @@ class _AppShellState extends State<AppShell> {
         backend: widget.backend,
         videoIds: ids,
         skipped: items.length - ids.length,
-        onLogin: widget.cookieReader == null ? null : () => unawaited(_login()),
+        onLogin: _loginPage() == null ? null : () => unawaited(_login()),
       ),
     );
   }

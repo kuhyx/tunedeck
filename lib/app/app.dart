@@ -19,6 +19,7 @@ class TunedeckApp extends StatelessWidget {
     required this.youtubeAvailable,
     this.settings,
     this.cookieReader,
+    this.signIn,
     this.navigatorKey,
     super.key,
   });
@@ -43,6 +44,9 @@ class TunedeckApp extends StatelessWidget {
 
   /// Reads the login WebView's cookies; null where there is no login.
   final CookieReader? cookieReader;
+
+  /// Login in a window of its own (the PC); null where there is none.
+  final WindowSignIn? signIn;
 
   Future<DownloadJob> _download(Track track) async =>
       (await downloads.startTrack(track.videoId, title: track.title)).job;
@@ -94,6 +98,7 @@ class TunedeckApp extends StatelessWidget {
       settings: settings,
       youtubeAvailable: youtubeAvailable,
       cookieReader: cookieReader,
+      signIn: signIn,
     ),
   );
 }

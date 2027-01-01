@@ -7,7 +7,7 @@
 # Runs the real launcher with a scratch HOME (its own state dir, Chrome
 # profile and media root, so kuhy's desktop install is untouched), then:
 #   - the wrapper answers POST /api/call capabilities with the launch token
-#     (youtube_available false only where /etc/hosts blocks YouTube, Q16);
+#     (youtube_available true: this process alone passes the block, Q16);
 #   - a request without the token is refused;
 #   - the app window renders: screenshot saved for inspection.
 #
@@ -73,10 +73,8 @@ main() {
     BASE="${url%%/#*}"
     answer="$(api "$token" capabilities)"
     [[ "$answer" == *" 200" ]] || fail "capabilities: $answer"
-    local want=true
-    if getent ahosts www.youtube.com | grep -qE '^(0\.0\.0\.0|::) '; then want=false; fi
-    jq -e --argjson want "$want" '.youtube_available == $want' >/dev/null <<<"${answer% *}" \
-        || fail "youtube_available must be $want here: $answer"
+    jq -e '.youtube_available == true' >/dev/null <<<"${answer% *}" \
+        || fail "desktop must report youtube_available true: $answer"
     answer="$(api "" capabilities)"
     [[ "$answer" != *" 200" ]] || fail "API answered without the token"
     sleep "$RENDER_WAIT_S"

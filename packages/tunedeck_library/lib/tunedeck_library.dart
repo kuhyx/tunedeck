@@ -34,4 +34,5 @@ export 'src/shown_track.dart' show ShownTrack, TrackShown, TrackShownScope;
 export 'src/track_actions.dart' show downloadWithFeedback, showTrackActions;
 export 'src/track_downloader.dart';
 export 'src/track_tile.dart';
+export 'src/window_login_screen.dart';
 export 'src/youtube_search_tab.dart';

@@ -195,4 +195,18 @@ void main() {
     );
     expect(host.localUrlFor(track), Uri.file('/data/x.m4a'));
   });
+
+  test('only the blocked image hosts go through the wrapper', () {
+    const cover = 'https://i.ytimg.com/vi/a/mq.jpg';
+    final routed = Uri.parse(wrapperCover(cover, 't&k'));
+    expect(routed.path, '/cover');
+    expect(routed.queryParameters, {'url': cover, 'token': 't&k'});
+    for (final url in [
+      'https://lh3.googleusercontent.com/a',
+      'https://evilytimg.com/a.jpg',
+      ':bad',
+    ]) {
+      expect(wrapperCover(url, 't'), url);
+    }
+  });
 }

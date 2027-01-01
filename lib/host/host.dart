@@ -10,6 +10,7 @@ class Host {
     required this.transport,
     required this.localUrlFor,
     this.cookieReader,
+    this.signIn,
     this.latency,
     this.diagnostics,
   });
@@ -20,8 +21,11 @@ class Host {
   /// Playable URI of a downloaded / local file.
   final LocalUrlFor localUrlFor;
 
-  /// Null where in-app login does not exist (web: YouTube is unavailable).
+  /// Android: reads the login WebView's cookies.
   final CookieReader? cookieReader;
+
+  /// Web: login in a browser window the desktop wrapper opens.
+  final WindowSignIn? signIn;
 
   /// Where tap-to-audible records go (Android: logcat + a capped file).
   final LatencySink? latency;

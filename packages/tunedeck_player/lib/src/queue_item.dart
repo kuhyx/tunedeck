@@ -51,7 +51,7 @@ sealed class QueueItem {
     artist: artists.isEmpty ? null : artists.join(', '),
     album: album,
     artUri: switch (artwork) {
-      final String a => Uri.tryParse(a),
+      final String a => Uri.tryParse(coverRoute(a)),
       _ => null,
     },
     duration: duration ?? this.duration,

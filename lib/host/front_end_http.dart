@@ -3,9 +3,7 @@ library;
 
 import 'dart:io';
 
-/// Image hosts (and their subdomains) re-routed when DNS refuses them; the
-/// Dart half of `core/tunedeck_core/gfe_dns.py`, which explains the trick.
-const coverDomains = ['ytimg.com', 'ggpht.com', 'yt3.googleusercontent.com'];
+import 'package:tunedeck/host/cover_domains.dart';
 
 /// Names that resolve to a Google front end today, tried in order.
 const googleFrontEnds = [
@@ -17,7 +15,8 @@ const googleFrontEnds = [
 /// Signature of [InternetAddress.lookup], injectable for tests.
 typedef Lookup = Future<List<InternetAddress>> Function(String host);
 
-/// Gives every [HttpClient] of the app (cover images, the notification's
+/// The Dart half of `core/tunedeck_core/gfe_dns.py`, which explains the trick:
+/// gives every [HttpClient] of the app (cover images, the notification's
 /// artwork) the front-end fallback: a sinkholed cover host is reached at a
 /// front-end address, with TLS still verifying the real hostname. All other
 /// hosts, and cover hosts that resolve, connect as before.

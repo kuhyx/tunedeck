@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:tunedeck_backend/tunedeck_backend.dart';
 import 'package:tunedeck_library/src/home_tile.dart';
 
 /// Cover with a two-line title; tap opens, long-press shows [count].
@@ -121,7 +122,7 @@ class LibraryTile extends StatelessWidget {
         child: url == null
             ? fallback
             : Image.network(
-                url,
+                coverRoute(url),
                 fit: BoxFit.cover,
                 errorBuilder: (_, _, _) => fallback,
               ),

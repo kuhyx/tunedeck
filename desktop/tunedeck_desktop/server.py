@@ -6,9 +6,11 @@ from dataclasses import dataclass
 from http.server import ThreadingHTTPServer
 from typing import TYPE_CHECKING
 
+from tunedeck_desktop.covers import fetch_cover
 from tunedeck_desktop.handler import Handler
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from pathlib import Path
 
     from tunedeck_desktop.core_bridge import CoreCall
@@ -24,6 +26,7 @@ class AppConfig:
     media_root: Path
     token: str
     core_call: CoreCall
+    cover: Callable[[str], tuple[str, bytes] | None] = fetch_cover
 
 
 class TunedeckServer(ThreadingHTTPServer):

@@ -232,7 +232,7 @@ class FeedArtwork extends StatelessWidget {
     if (src == null) return fallback;
     return AppPhoto(
       child: Image.network(
-        src,
+        coverRoute(src),
         width: _size,
         height: _size,
         fit: BoxFit.cover,

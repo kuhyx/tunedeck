@@ -33,7 +33,7 @@ class TrackThumb extends StatelessWidget {
       child: u == null
           ? fallback
           : Image.network(
-              u,
+              coverRoute(u),
               width: _thumbSize,
               height: _thumbSize,
               fit: BoxFit.cover,

@@ -139,7 +139,9 @@ class _ArtistHeader extends StatelessWidget {
         children: [
           CircleAvatar(
             radius: _avatarRadius,
-            foregroundImage: thumb == null ? null : NetworkImage(thumb),
+            foregroundImage: thumb == null
+                ? null
+                : NetworkImage(coverRoute(thumb)),
             onForegroundImageError: thumb == null ? null : (_, _) {},
             child: const Icon(Icons.person, size: _avatarRadius),
           ),

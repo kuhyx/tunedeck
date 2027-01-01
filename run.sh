@@ -6,7 +6,7 @@
 # double as the everyday launcher. Per-user, except for missing system packages
 # (Arch only), which pacman installs through sudo.
 #
-# YouTube is on unless this PC blocks it in /etc/hosts (DOCS-spec.md).
+# YouTube works in tunedeck alone where /etc/hosts blocks it (DOCS-spec.md).
 #
 # Usage: ./run.sh [--install-only]     (or any name in NAMES, from anywhere)
 set -euo pipefail

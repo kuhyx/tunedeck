@@ -2,6 +2,7 @@
 library;
 
 import 'package:flutter/widgets.dart';
+import 'package:tunedeck_backend/tunedeck_backend.dart';
 import 'package:tunedeck_covers/src/file_cover.dart';
 
 /// Fills its parent with the cover inside the file at [path], the one at
@@ -32,7 +33,7 @@ class CoverImage extends StatelessWidget {
   Widget _web(String? url, Widget failed) => url == null
       ? failed
       : Image.network(
-          url,
+          coverRoute(url),
           fit: BoxFit.cover,
           errorBuilder: (_, _, _) => failed,
         );

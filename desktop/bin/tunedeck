@@ -83,6 +83,7 @@ main() {
     [[ -x "$PYTHON" ]] || die "no venv python at $PYTHON; run $DESKTOP_DIR/install.sh"
     local browser
     browser="$(find_browser)"
+    export TUNEDECK_BROWSER="$browser" # the server opens the sign-in window
     mkdir -p "$STATE_DIR"
     chmod 0700 "$STATE_DIR"
     server_running || start_server

@@ -1,4 +1,4 @@
-"""Request routing: static web build, /api/call, /media."""
+"""Request routing: static web build, /api/call, /media, /cover."""
 
 from __future__ import annotations
 
@@ -70,6 +70,8 @@ class Handler(BaseHTTPRequestHandler):
             self._error(HTTPStatus.METHOD_NOT_ALLOWED, "use POST")
         elif url.path == "/media":
             self._media(url, send_body=send_body)
+        elif url.path == "/cover":
+            self._cover(url, send_body=send_body)
         else:
             rel = unquote(url.path).lstrip("/") or "index.html"
             self._serve(resolve_under(self.config.web_root, rel), send_body=send_body)
@@ -93,6 +95,25 @@ class Handler(BaseHTTPRequestHandler):
         self._serve(
             resolve_under(self.config.media_root, paths[0]), send_body=send_body
         )
+
+    def _cover(self, url: SplitResult, *, send_body: bool) -> None:
+        query = parse_qs(url.query)
+        if not self._token_ok(query.get("token", [None])[0]):
+            self._error(HTTPStatus.UNAUTHORIZED, "unauthorized")
+            return
+        found = self.config.cover(query.get("url", [""])[0])
+        if found is None:
+            self._error(HTTPStatus.NOT_FOUND, "no cover")
+            return
+        kind, body = found
+        self.send_response(HTTPStatus.OK)
+        self.send_header("Content-Type", kind)
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "private, max-age=86400")
+        self.end_headers()
+        if send_body:
+            self.wfile.write(body)
 
     def _serve(self, target: Path | None, *, send_body: bool) -> None:
         if target is None:

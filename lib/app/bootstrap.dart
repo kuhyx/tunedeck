@@ -84,6 +84,7 @@ Future<Widget> bootstrap(
     settings: settings,
     youtubeAvailable: youtube,
     cookieReader: cookieReader,
+    signIn: youtube ? host.signIn : null,
   );
 }
 

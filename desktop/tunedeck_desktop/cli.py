@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING
 
 from tunedeck_desktop import statefile
 from tunedeck_desktop.core_bridge import CoreCall, load_core_call
+from tunedeck_desktop.login import with_login
 from tunedeck_desktop.server import LOOPBACK, AppConfig, TunedeckServer, bind
 
 if TYPE_CHECKING:
@@ -55,7 +56,11 @@ def main(
     args.media_root.mkdir(parents=True, exist_ok=True)
     state = statefile.state_dir(env)
     token = secrets.token_urlsafe(32)
-    core_call = core_loader(state, args.media_root)
+    core_call = with_login(
+        core_loader(state, args.media_root),
+        state / "chrome-profile",
+        env.get("TUNEDECK_BROWSER"),
+    )
     config = AppConfig(args.web_root, args.media_root, token, core_call)
     server = bind(config, statefile.read_last_port(state))
     port = int(server.server_address[1])

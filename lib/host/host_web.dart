@@ -1,9 +1,11 @@
 import 'package:tunedeck/host/host.dart';
 import 'package:tunedeck/host/http_transport.dart';
 import 'package:tunedeck/host/web_token.dart';
+import 'package:tunedeck/host/wrapper_sign_in.dart';
+import 'package:tunedeck_backend/tunedeck_backend.dart';
 import 'package:web/web.dart' as web;
 
-/// The browser loads images itself; nothing to prepare.
+/// The browser loads images itself; [createHost] routes the blocked ones.
 void prepareNetwork() {}
 
 /// Web (desktop wrapper): take the `#token=` fragment before the router can
@@ -17,11 +19,14 @@ Host createHost() {
     web.window.history.replaceState(null, '', '${loc.pathname}${loc.search}');
   }
   final token = web.window.sessionStorage.getItem(tokenStorageKey) ?? '';
+  coverRoute = (url) => wrapperCover(url, token);
+  final transport = HttpTransport(
+    endpoint: Uri.base.resolve('/api/call'),
+    token: token,
+  );
   return Host(
-    transport: HttpTransport(
-      endpoint: Uri.base.resolve('/api/call'),
-      token: token,
-    ),
+    transport: transport,
+    signIn: WrapperSignIn(transport),
     localUrlFor: (track) => mediaUrl(track.path, token),
   );
 }

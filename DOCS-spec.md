@@ -17,7 +17,7 @@ Living document. Agreed with kuhy 2026-10-16 (Q1–Q15, then `override`).
   5. An RSS episode (feed added via URL or iTunes search) plays.
   6. Settings → yt-dlp version == `gh api repos/yt-dlp/yt-dlp-master-builds/releases/latest --jq .tag_name`.
 - **Desktop:** the PC must pass check 5. It plays a local file.
-  The PC plays YouTube if nothing blocks it.
+  The PC plays YouTube too.
 - **Interim judge:** emulator-5584 (x86_64, Android 16) has YouTube network
   access; every networked flow is verified there first.
 
@@ -91,17 +91,18 @@ flutter build apk --debug                 # Android (watch the 60 s action cap)
 - ✅ always: tests first, emulator verification, focus-owner allowlist entry
   for `com.kuhy.tunedeck` (Metrolist tiers, NOT lockdown) in phone-focus-mode.
 - ⚠️ ask: anything touching hosts-blocker / Rethink / workout mode.
-- 🚫 never: commit cookies, bypass the YouTube network blocks, uninstall or
-  wipe app data on the Pixel.
+- 🚫 never commit cookies.
+- 🚫 never break the YouTube blocks. Only tunedeck may pass them.
+- 🚫 never take the app off the Pixel or wipe its data.
 
 ## Open questions
 
 - The PC app plays YouTube too. Kuhy made this choice on 2027-01-01.
   The file `/etc/hosts` can block YouTube on a PC.
-  The app must keep that block. It must never break the block.
-  The app checks the block when it starts.
-  The app hides its YouTube tabs if it finds the block.
-  The PC app does not have a sign in page for YouTube.
+  Only tunedeck may pass that block. The phone app does the same.
+  The app must keep that block for all other apps.
+  The app must never change that file.
+  The PC app shows the Google page to sign in.
 
 ## Findings
 
