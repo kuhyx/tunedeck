@@ -53,44 +53,45 @@ class HomeTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ShownTrack(
     track: track,
-    child: Semantics(
-      label: track.title,
-      button: true,
-      excludeSemantics: true,
-      onTap: onPlay,
-      onLongPress: onActions,
-      child: LayoutBuilder(
-        builder: (context, box) {
-          final cover = math.min(box.maxWidth, box.maxHeight - labelHeight);
-          return Align(
-            alignment: Alignment.topCenter,
-            child: SizedBox(
-              width: cover,
-              height: box.maxHeight,
-              child: Stack(
-                children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      SizedBox.square(
-                        dimension: cover,
-                        child: _Cover(track.thumbnail),
+    child: MergeSemantics(
+      child: Semantics(
+        label: track.title,
+        button: true,
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final cover = math.min(box.maxWidth, box.maxHeight - labelHeight);
+            return Align(
+              alignment: Alignment.topCenter,
+              child: SizedBox(
+                width: cover,
+                height: box.maxHeight,
+                child: Stack(
+                  children: [
+                    ExcludeSemantics(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          SizedBox.square(
+                            dimension: cover,
+                            child: _Cover(track.thumbnail),
+                          ),
+                          Expanded(child: _label(context)),
+                        ],
                       ),
-                      Expanded(child: _label(context)),
-                    ],
-                  ),
-                  Positioned.fill(
-                    child: AppTap(
-                      onTap: onPlay,
-                      onLongPress: onActions,
-                      child: const SizedBox.expand(),
                     ),
-                  ),
-                ],
+                    Positioned.fill(
+                      child: AppTap(
+                        onTap: onPlay,
+                        onLongPress: onActions,
+                        child: const SizedBox.expand(),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     ),
   );
@@ -134,42 +135,44 @@ class HomeCollectionTile extends StatelessWidget {
   final double labelHeight;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    label: collection.title,
-    button: true,
-    excludeSemantics: true,
-    onTap: onOpen,
-    child: LayoutBuilder(
-      builder: (context, box) {
-        final cover = math.min(box.maxWidth, box.maxHeight - labelHeight);
-        return Align(
-          alignment: Alignment.topCenter,
-          child: SizedBox(
-            width: cover,
-            child: AppTap(
-              onTap: onOpen,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  SizedBox.square(
-                    dimension: cover,
-                    child: _Cover(collection.thumbnail),
+  Widget build(BuildContext context) => MergeSemantics(
+    child: Semantics(
+      label: collection.title,
+      button: true,
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final cover = math.min(box.maxWidth, box.maxHeight - labelHeight);
+          return Align(
+            alignment: Alignment.topCenter,
+            child: SizedBox(
+              width: cover,
+              child: AppTap(
+                onTap: onOpen,
+                child: ExcludeSemantics(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SizedBox.square(
+                        dimension: cover,
+                        child: _Cover(collection.thumbnail),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.only(top: AppSpacing.xs),
+                        child: Text(
+                          collection.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: homeTitleStyle(context),
+                        ),
+                      ),
+                    ],
                   ),
-                  Padding(
-                    padding: const EdgeInsets.only(top: AppSpacing.xs),
-                    child: Text(
-                      collection.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: homeTitleStyle(context),
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     ),
   );
 }

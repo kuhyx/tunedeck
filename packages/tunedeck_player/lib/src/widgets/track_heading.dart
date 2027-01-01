@@ -56,14 +56,24 @@ class TrackHeading extends StatelessWidget {
           ],
         ),
         if (onArtist case final open?)
-          Semantics(
-            button: true,
-            label: artistSemanticLabel,
-            excludeSemantics: true,
-            child: AppTap(
-              key: const ValueKey('now-playing-artist'),
-              onTap: open,
-              child: line,
+          MergeSemantics(
+            child: Semantics(
+              button: true,
+              label: artistSemanticLabel,
+              child: AppTap(
+                key: const ValueKey('now-playing-artist'),
+                onTap: open,
+                // A full-size target round one line of text.
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 44),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    widthFactor: 1,
+                    heightFactor: 1,
+                    child: ExcludeSemantics(child: line),
+                  ),
+                ),
+              ),
             ),
           )
         else

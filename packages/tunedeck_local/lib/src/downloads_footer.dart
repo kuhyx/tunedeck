@@ -33,15 +33,20 @@ class DownloadsFooter extends StatelessWidget {
         horizontal: AppSpacing.md,
         vertical: AppSpacing.sm,
       ),
-      child: Row(
-        children: [
-          Text(
-            '${fileCount(count)} · ${formatBytes(bytes)}',
-            style: Theme.of(context).textTheme.labelLarge,
-          ),
-          const Spacer(),
-          ...actions,
-        ],
+      // At 200% text the actions take their own line.
+      child: SizedBox(
+        width: double.infinity,
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(
+              '${fileCount(count)} · ${formatBytes(bytes)}',
+              style: Theme.of(context).textTheme.labelLarge,
+            ),
+            Wrap(children: actions),
+          ],
+        ),
       ),
     ),
   );

@@ -32,16 +32,19 @@ Future<bool> deleteDownloads(
     context,
     icon: Icons.delete_forever,
     semanticLabel: 'Delete ${fileCount(files.length)}',
-    content: Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Text(
-          '${files.length}',
-          style: Theme.of(context).textTheme.headlineMedium,
-        ),
-        const SizedBox(width: AppSpacing.md),
-        Text(formatBytes(totalBytes(files))),
-      ],
+    // Read in the dialog's own context: the style follows its theme.
+    content: Builder(
+      builder: (context) => Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(
+            '${files.length}',
+            style: Theme.of(context).textTheme.headlineMedium,
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Text(formatBytes(totalBytes(files))),
+        ],
+      ),
     ),
   );
   if (!ok || !context.mounted) return false;

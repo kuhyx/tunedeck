@@ -61,54 +61,62 @@ class CoverTile extends StatelessWidget {
   final bool selected;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    label: title,
-    button: true,
-    selected: selected,
-    excludeSemantics: true,
-    onTap: onTap,
-    onLongPress: onLongPress,
-    child: LayoutBuilder(
-      builder: (context, box) {
-        final side = math.min(box.maxWidth, box.maxHeight - labelHeight);
-        return Stack(
-          children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Center(
-                  child: SizedBox.square(
-                    dimension: side,
-                    child: _cover(context),
-                  ),
+  Widget build(BuildContext context) => MergeSemantics(
+    child: Semantics(
+      label: title,
+      button: true,
+      selected: selected,
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final side = math.min(box.maxWidth, box.maxHeight - labelHeight);
+          return Stack(
+            children: [
+              ExcludeSemantics(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(
+                      child: SizedBox.square(
+                        dimension: side,
+                        child: _cover(context),
+                      ),
+                    ),
+                    Expanded(child: _label(context)),
+                  ],
                 ),
-                Expanded(child: _label(context)),
-              ],
-            ),
-            Positioned.fill(
-              child: AppTap(
-                onTap: onTap,
-                onLongPress: onLongPress,
-                child: const SizedBox.expand(),
               ),
-            ),
-          ],
-        );
-      },
+              Positioned.fill(
+                child: AppTap(
+                  onTap: onTap,
+                  onLongPress: onLongPress,
+                  child: const SizedBox.expand(),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
     ),
   );
 
   Widget _cover(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return AppPhoto(
+    final art = AppPhoto(child: cover);
+    if (!selected) return art;
+    // A badge on its own fill: a tint over the art lost the icon.
+    return AppCard(
+      selected: true,
+      padding: EdgeInsets.zero,
       child: Stack(
         fit: StackFit.expand,
         children: [
-          cover,
-          if (selected) ...[
-            ColoredBox(color: scheme.primary.withValues(alpha: 0.4)),
-            Center(child: Icon(Icons.check_circle, color: scheme.onPrimary)),
-          ],
+          art,
+          Center(
+            child: AppCard(
+              padding: const EdgeInsets.all(AppSpacing.xs),
+              child: Icon(Icons.check_circle, color: scheme.primary),
+            ),
+          ),
         ],
       ),
     );

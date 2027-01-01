@@ -137,6 +137,8 @@ class _ArtworkSeekGesturesState extends State<ArtworkSeekGestures>
       children: [
         GestureDetector(
           behavior: HitTestBehavior.opaque,
+          // Shortcuts for a finger; the seek bar does the same for all.
+          excludeFromSemantics: true,
           onDoubleTapDown: on ? (d) => _tapX = d.localPosition.dx : null,
           onDoubleTap: on ? _onDoubleTap : null,
           onLongPressStart: on ? _onHoldStart : null,

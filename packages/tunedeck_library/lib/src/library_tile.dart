@@ -69,44 +69,45 @@ class LibraryTile extends StatelessWidget {
   );
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    label: spoken ?? title,
-    button: true,
-    excludeSemantics: true,
-    onTap: onOpen,
-    onLongPress: () => _details(context),
-    child: LayoutBuilder(
-      builder: (context, box) {
-        final side = math.min(box.maxWidth, box.maxHeight - labelHeight);
-        return Stack(
-          children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Center(
-                  child: SizedBox.square(dimension: side, child: _cover()),
+  Widget build(BuildContext context) => MergeSemantics(
+    child: Semantics(
+      label: spoken ?? title,
+      button: true,
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final side = math.min(box.maxWidth, box.maxHeight - labelHeight);
+          return Stack(
+            children: [
+              ExcludeSemantics(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(
+                      child: SizedBox.square(dimension: side, child: _cover()),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(top: AppSpacing.xs),
+                      child: Text(
+                        title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: homeTitleStyle(context),
+                      ),
+                    ),
+                  ],
                 ),
-                Padding(
-                  padding: const EdgeInsets.only(top: AppSpacing.xs),
-                  child: Text(
-                    title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: homeTitleStyle(context),
-                  ),
-                ),
-              ],
-            ),
-            Positioned.fill(
-              child: AppTap(
-                onTap: onOpen,
-                onLongPress: () => _details(context),
-                child: const SizedBox.expand(),
               ),
-            ),
-          ],
-        );
-      },
+              Positioned.fill(
+                child: AppTap(
+                  onTap: onOpen,
+                  onLongPress: () => _details(context),
+                  child: const SizedBox.expand(),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
     ),
   );
 
