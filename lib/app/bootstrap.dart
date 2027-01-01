@@ -46,26 +46,26 @@ Future<Widget> bootstrap(
   await settings.load();
   final downloads = DownloadsController(backend);
   final library = LocalLibrary(backend, downloads);
+  // Lives as long as the app (one player, one downloads controller).
+  final auto = AutoDownloader(
+    downloads: downloads,
+    library: library,
+    settings: settings,
+    youtubeAvailable: youtube,
+  );
   final queue = BackendQueueStore(backend);
   final player = await startPlayer(
     backend,
     localUrlFor: host.localUrlFor,
     youtubeAvailable: youtube,
     localCopyFor: localCopyFor(library),
-    downloadAhead: youtube ? downloadAhead(downloads, library, settings) : null,
+    downloadAhead: youtube ? auto.ahead : null,
     sponsorPrefs: () => settings.value,
     latency: host.latency,
     store: queue,
   );
   await restoreSavedQueue(player, backend, queue, youtube: youtube);
-  // Lives as long as the app (one player, one downloads controller).
-  AutoDownloader(
-    player: player,
-    downloads: downloads,
-    library: library,
-    settings: settings,
-    youtubeAvailable: youtube,
-  );
+  auto.follow(player);
   final navigatorKey = GlobalKey<NavigatorState>();
   final cookieReader = youtube ? host.cookieReader : null;
   if (selfTest) {

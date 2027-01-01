@@ -140,12 +140,15 @@ core gets one new visitor per minute at most.
 The player had a bug too. A slow song could push out the song you tapped next.
 Now the player keeps the song you tapped last.
 
-- **ExoPlayer, not the network, was the floor.** The default load control
-  waits for 2.5 s of audio before it starts; 250 ms (`JustAudioEngine.fastStart`)
-  cut the open from ~1.4 s to ~0.5 s. Prefetched streams are additionally
-  opened in up to three paused players (`JustAudioEngine.preload`); a tap
-  swaps one in. A pre-connect from Kotlin to the stream host (shared
-  HttpURLConnection pool) did not help and was dropped.
+- The player caused the wait, not the network. The player used to load 2.5
+  seconds of sound. Now the player loads 0.25 seconds
+  (`JustAudioEngine.fastStart`). That cut the wait from 1.4 to 0.5 seconds.
+- The app loads the next song before you need it (`JustAudioEngine.preload`).
+  Until 2027-01-01 it did that for songs on the screen too. This did not help: 48
+  taps took 0.5 seconds with it and without it. Each song on the screen cost a
+  lot of data.
+- We tried to call the stream host before the tap from `Kotlin`. It did not help,
+  so we took it out.
 - **Result, emulator-5584, debug APK, auto_download off** (5 cold / 6
   prefetched / 5 local taps): cold p50 600 ms (p90 635), prefetched p50 1 ms
   (rows visible >= 3 s before the tap; sooner, the tap waits for the paused

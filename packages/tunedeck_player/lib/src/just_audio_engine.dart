@@ -18,8 +18,8 @@ EngineState _map(ProcessingState s) => switch (s) {
 /// A paused player that is already opening (or has opened) a source.
 typedef _Prepared = ({AudioPlayer player, Future<Duration?> loaded});
 
-/// Adapter over just_audio. Besides the playing [AudioPlayer] it keeps a few
-/// *prepared* players (prefetched streams, opened and buffered while paused):
+/// Adapter over just_audio. Besides the playing [AudioPlayer] it keeps a
+/// *prepared* one (the next stream, opened and buffered while paused):
 /// [setSource] of such a URI swaps the prepared player in instead of opening
 /// the network connection, parsing the header and filling the buffer then.
 class JustAudioEngine implements AudioEngine {
@@ -28,7 +28,7 @@ class JustAudioEngine implements AudioEngine {
   /// `useProxyForRequestHeaders: false` makes ExoPlayer send yt-dlp's headers
   /// itself, so Android needs no cleartext-to-localhost exception. Web cannot
   /// send custom headers at all; YouTube is hidden there (desktop host).
-  /// [newPlayer] builds the prepared ones (tests inject their own).
+  /// [newPlayer] builds the prepared one (tests inject their own).
   /// `interruptions` default to the app's audio session; just_audio's own
   /// interruption handling is off, the handler reacts to them instead.
   new({
@@ -41,7 +41,7 @@ class JustAudioEngine implements AudioEngine {
   }
 
   /// Prepared players kept at once (each holds a decoder and a buffer).
-  static const int maxPrepared = 3;
+  static const int maxPrepared = 1;
 
   /// Buffering of what plays now or next: a song is loaded in one go, a long
   /// episode in blocks of about 9 minutes, so that the phone's radio can sleep
@@ -51,17 +51,6 @@ class JustAudioEngine implements AudioEngine {
     androidLoadControl: AndroidLoadControl(
       minBufferDuration: _reserve,
       maxBufferDuration: Duration(minutes: 10),
-      bufferForPlaybackDuration: _start,
-      bufferForPlaybackAfterRebufferDuration: _restart,
-    ),
-  );
-
-  /// Buffering of a row that may be tapped: little is lost when it is not. A
-  /// player keeps its buffering for good, so this is also how it then plays.
-  static const AudioLoadConfiguration guess = AudioLoadConfiguration(
-    androidLoadControl: AndroidLoadControl(
-      minBufferDuration: _reserve,
-      maxBufferDuration: Duration(minutes: 2),
       bufferForPlaybackDuration: _start,
       bufferForPlaybackAfterRebufferDuration: _restart,
     ),
@@ -146,14 +135,10 @@ class JustAudioEngine implements AudioEngine {
       AudioSource.uri(uri, headers: headers.isEmpty ? null : headers);
 
   @override
-  void preload(
-    Uri uri, {
-    Map<String, String> headers = const {},
-    bool isNext = false,
-  }) {
+  void preload(Uri uri, {Map<String, String> headers = const {}}) {
     final key = '$uri';
     if (_prepared.containsKey(key)) return;
-    final player = _newPlayer(isNext ? wholeSong : guess);
+    final player = _newPlayer(wholeSong);
     final loaded = player.setAudioSource(_source(uri, headers));
     _prepared[key] = (player: player, loaded: loaded);
     while (_prepared.length > maxPrepared) {

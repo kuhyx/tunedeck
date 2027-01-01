@@ -45,7 +45,6 @@ void main() {
     await handler.setItems(yt(2));
     await pumpEventQueue();
     expect(engine.preloads.map((u) => u.path), [endsWith('fake-2.m4a')]);
-    expect(engine.wholePreloads, engine.preloads);
   });
 
   test('a shown row is warmed (fast path), a downloaded one is not', () async {
@@ -71,8 +70,8 @@ void main() {
     expect(backend.extracted, ['fake-1']);
     expect(backend.extractModes, [ExtractMode.fast]);
     await pumpEventQueue();
-    expect(shown.preloads, hasLength(1));
-    expect(shown.wholePreloads, isEmpty);
+    // Only its address: the audio of a row that may never be tapped is not.
+    expect(shown.preloads, isEmpty);
   });
 
   test('a prefetched stream the engine rejects is extracted again', () async {

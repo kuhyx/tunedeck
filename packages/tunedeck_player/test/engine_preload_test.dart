@@ -86,22 +86,16 @@ void main() {
     expect(prepared.calls, isNot(contains('play')));
   });
 
-  test(
-    'what plays is loaded whole, a row that is only a guess is not',
-    () async {
-      engine = JustAudioEngine(newPlayer: make);
-      await engine.setSource(uri('now'));
-      engine.preload(uri('next'), isNext: true);
-      await pumpEventQueue();
-      engine.preload(uri('row'));
-      await pumpEventQueue();
-      expect(platform.maxBuffers, const [
-        Duration(minutes: 10),
-        Duration(minutes: 10),
-        Duration(minutes: 2),
-      ]);
-    },
-  );
+  test('what plays and what plays next are loaded whole', () async {
+    engine = JustAudioEngine(newPlayer: make);
+    await engine.setSource(uri('now'));
+    engine.preload(uri('next'));
+    await pumpEventQueue();
+    expect(platform.maxBuffers, const [
+      Duration(minutes: 10),
+      Duration(minutes: 10),
+    ]);
+  });
 
   test('a source that was not preloaded opens as before', () async {
     engine.preload(uri('a'));

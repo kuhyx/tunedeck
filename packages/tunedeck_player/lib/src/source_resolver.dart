@@ -51,12 +51,8 @@ class PlayerError {
   String toString() => 'PlayerError(${item?.title}): $message';
 }
 
-/// Prepares a stream in the engine; `isNext` when the queue plays it next.
-typedef Preload = void Function(
-  Uri uri,
-  Map<String, String> headers, {
-  required bool isNext,
-});
+/// Prepares the stream that the queue plays next in the engine.
+typedef Preload = void Function(Uri uri, Map<String, String> headers);
 
 /// Resolves sources right before each play, from a small prefetch cache.
 ///
@@ -81,12 +77,13 @@ class SourceResolver {
       (track) async => await _localCopyFor?.call(YoutubeItem(track)) != null,
       now: now,
       debounce: debounce,
-      // A prefetched stream is also prepared in the engine, paused, so a tap
-      // on it swaps in a player that already holds the first seconds.
+      // The next track is also prepared in the engine, paused. A row that is
+      // only on screen is not: on the phone its tap was no faster for it (0.5 s
+      // either way), and each row cost a song's worth of mobile data.
       onReady: (info, {required hint}) {
-        if (info.live) return;
-        if (_next case final next? when !hint && _fetchAhead(next)) return;
-        preload?.call(Uri.parse(info.url), info.headers, isNext: !hint);
+        if (info.live || hint) return;
+        if (_next case final next? when _fetchAhead(next)) return;
+        preload?.call(Uri.parse(info.url), info.headers);
       },
     );
   }

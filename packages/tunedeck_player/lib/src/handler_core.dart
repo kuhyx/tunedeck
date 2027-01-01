@@ -25,8 +25,7 @@ abstract class _HandlerCore extends BaseAudioHandler {
          localUrlFor,
          localCopyFor: localCopyFor,
          downloadAhead: downloadAhead,
-         preload: (uri, headers, {required isNext}) =>
-             engine.preload(uri, headers: headers, isNext: isNext),
+         preload: (uri, headers) => engine.preload(uri, headers: headers),
        ),
        _q = QueueModel(random: random) {
     _history = HistoryTracker(_reportHistory, threshold: historyThreshold);

@@ -28,24 +28,24 @@ void main() {
     downloads = DownloadsController(backend);
     library = LocalLibrary(backend, downloads);
     settings = SettingsController(backend);
+    auto = AutoDownloader(
+      downloads: downloads,
+      library: library,
+      settings: settings,
+      youtubeAvailable: youtube,
+    );
     player = PlayerController(
       TunedeckAudioHandler(
         backend,
         engine,
         localUrlFor: (t) => Uri.file(t.path),
         localCopyFor: localCopyFor(library),
-        downloadAhead: downloadAhead(downloads, library, settings),
+        downloadAhead: auto.ahead,
       ),
       backend,
       youtubeAvailable: youtube,
     );
-    auto = AutoDownloader(
-      player: player,
-      downloads: downloads,
-      library: library,
-      settings: settings,
-      youtubeAvailable: youtube,
-    );
+    auto.follow(player);
     addTearDown(() async {
       auto.dispose();
       library.dispose();
@@ -55,7 +55,10 @@ void main() {
     });
   }
 
+  /// The song plays on until it counts as kept, and its downloads are done.
   Future<void> settle(WidgetTester tester) async {
+    await tester.pump();
+    await tester.pump(AutoDownloader.kept);
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     await tester.pump();
@@ -77,6 +80,49 @@ void main() {
     await player.handler.skipToNext();
     await settle(tester);
     expect(player.handler.resolvedUri(YoutubeItem(second))?.scheme, 'file');
+    expect(downloads.jobs, hasLength(2));
+  });
+
+  testWidgets('a song skipped at once costs no download, nor does its next', (
+    tester,
+  ) async {
+    await rig(tester);
+    final [a, b, c, d, ...] = backend.tracks;
+    await player.playItems([YoutubeItem(a), YoutubeItem(b)]);
+    await tester.pump(AutoDownloader.kept - const Duration(seconds: 1));
+    expect(downloads.jobs, isEmpty);
+    await player.playItems([YoutubeItem(c), YoutubeItem(d)]);
+    await tester.pump(AutoDownloader.kept - const Duration(seconds: 1));
+    expect(downloads.jobs, isEmpty);
+    await settle(tester);
+    expect(
+      {for (final entry in downloads.jobs) entry.title},
+      {c.title, d.title},
+    );
+  });
+
+  testWidgets('switched off while a song is tasted: nothing is downloaded', (
+    tester,
+  ) async {
+    await rig(tester);
+    final [a, b, ...] = backend.tracks;
+    await player.playItems([YoutubeItem(a), YoutubeItem(b)]);
+    await tester.pump(const Duration(seconds: 1));
+    await settings.update(autoDownload: false);
+    await settle(tester);
+    expect(downloads.jobs, isEmpty);
+  });
+
+  testWidgets('a next track that comes later is fetched at once', (
+    tester,
+  ) async {
+    await rig(tester);
+    final [a, b, ...] = backend.tracks;
+    await player.playItems([YoutubeItem(a)]);
+    await settle(tester);
+    await player.enqueue([YoutubeItem(b)]);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
     expect(downloads.jobs, hasLength(2));
   });
 
