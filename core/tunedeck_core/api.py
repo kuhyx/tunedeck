@@ -75,6 +75,9 @@ def _local(handler: Handler) -> Method:
     return Method(handler, needs_youtube=False)
 
 
+# YouTube refuses the login itself (ytmusicapi quotes the status in its message).
+REFUSED_LOGIN = "HTTP 401"
+
 METHODS: dict[str, Method] = {
     "capabilities": _local(h.capabilities),
     "ytdlp_version": _local(h.ytdlp_version),
@@ -158,6 +161,8 @@ def _translate(exc: Exception) -> CoreError:
         return exc
     if isinstance(exc, YTMusicUserError):
         return BadParams(str(exc))
+    if isinstance(exc, YTMusicServerError) and REFUSED_LOGIN in str(exc):
+        return NotLoggedIn("YouTube Music asks to sign in again")
     if isinstance(exc, YTMusicServerError | requests.RequestException):
         return NetworkError(str(exc))
     if isinstance(exc, YTMusicError):

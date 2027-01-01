@@ -5,6 +5,7 @@ yt-dlp is in no manifest (SPEC); the host fetches it. Tests pass a fake module.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -19,6 +20,8 @@ from tunedeck_core.ytdlp_loader import module_version
 from tunedeck_core.ytdlp_select import TrackSelector
 
 # Flat listings select no stream; streams and downloads use TrackSelector.
+# "Sign in to confirm you're not a bot" (either apostrophe); never the age check.
+BOT_CHECK = re.compile("not a bot", re.IGNORECASE)
 LISTING_FORMAT = "bestaudio/best"
 WATCH_URL = "https://www.youtube.com/watch?v="
 HLS_MIME = "application/x-mpegURL"  # live: yt-dlp falls back to muxed HLS
@@ -110,13 +113,25 @@ class YtdlpRuntime:
         return module_version(self._module)
 
     def _run(self, url: str, opts: dict[str, Any], *, download: bool) -> dict[str, Any]:
+        # yt-dlp saves its jar to `cookiefile` on close, so with a file
+        # configured the file is the source and we never inject (no
+        # plaintext copy of the in-memory cookie lands on disk).
+        cookie = None if self._config.cookiefile else self._cookie
+        try:
+            return self._ask(url, opts, cookie, download=download)
+        except ExtractFailed as exc:
+            # A login YouTube no longer takes can bring its bot check: ask as nobody.
+            if cookie is None or not BOT_CHECK.search(str(exc)):
+                raise
+        return self._ask(url, opts, None, download=download)
+
+    def _ask(
+        self, url: str, opts: dict[str, Any], cookie: str | None, *, download: bool
+    ) -> dict[str, Any]:
         try:
             with self._module.YoutubeDL(opts) as ydl:
-                # yt-dlp saves its jar to `cookiefile` on close, so with a file
-                # configured the file is the source and we never inject (no
-                # plaintext copy of the in-memory cookie lands on disk).
-                if self._cookie and not self._config.cookiefile:
-                    inject_cookies(ydl.cookiejar, self._cookie)
+                if cookie:
+                    inject_cookies(ydl.cookiejar, cookie)
                 info: dict[str, Any] = ydl.extract_info(url, download=download)
         except self._error as exc:
             raise classify(exc) from exc

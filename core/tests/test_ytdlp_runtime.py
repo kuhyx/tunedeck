@@ -128,6 +128,36 @@ def test_extract_audio_maps_stream_info() -> None:
     assert jar["__Secure-3PAPISID"] == "sapi/sid-1"
 
 
+@pytest.mark.parametrize(
+    ("message", "cookie", "asked"),
+    [
+        ("Sign in to confirm you\u2019re not a bot", "SAPISID=dead", [1, 0]),
+        ("Sign in to confirm you\u2019re not a bot", None, [0]),
+        ("Sign in to confirm your age", "SAPISID=dead", [1]),
+    ],
+)
+def test_a_bot_check_is_asked_again_without_the_login(
+    message: str, cookie: str | None, asked: list[int]
+) -> None:
+    def extractor(_ydl: object, _url: str, _download: bool) -> dict[str, object]:
+        raise FakeYtdlpError(message)
+
+    state = YdlState(extractor=extractor)
+    with pytest.raises(ExtractFailed, match="Sign in"):
+        _runtime(state, cookie=cookie).extract_audio("v")
+    assert [int(len(list(ydl.cookiejar)) > 0) for ydl in state.instances] == asked
+
+
+def test_a_bot_check_for_the_login_only_still_gives_the_song() -> None:
+    def extractor(ydl: FakeYDL, _url: str, _download: bool) -> dict[str, object]:
+        if list(ydl.cookiejar):
+            raise FakeYtdlpError("Sign in to confirm you\u2019re not a bot")
+        return {"url": "u"}
+
+    state = YdlState(extractor=extractor)
+    assert _runtime(state, cookie="SAPISID=dead").extract_audio("v")["url"] == "u"
+
+
 def test_extract_audio_sparse_info_and_no_cookie() -> None:
     state = YdlState(extractor=lambda _y, _u, _d: {"url": "u", "ext": "weird"})
     info = _runtime(state, cookie=None).extract_audio("v")

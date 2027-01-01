@@ -169,7 +169,8 @@ def test_rss_works_when_youtube_unavailable(world: World) -> None:
     ("exc", "code"),
     [
         (YTMusicUserError("bad"), "bad_params"),
-        (YTMusicServerError("401"), "network"),
+        (YTMusicServerError("Server returned HTTP 503: Unavailable.\n"), "network"),
+        (YTMusicServerError("Server returned HTTP 401: Unauthorized.\n"), "not_logged_in"),
         (YTMusicError("odd"), "extract_failed"),
         (requests.ConnectionError("down"), "network"),
         (ValueError("boom"), "internal"),

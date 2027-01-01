@@ -50,5 +50,6 @@ def test_ytdlp_bot_check_stops_the_pass(world: World) -> None:
     world.ydl.extractor = bot
     assert api.call("audit_downloads", {"once": True}) == _counts(checked=2)
     assert lib.outcomes() == ["failed", "failed"]
-    assert len(world.ydl.calls) == 1
+    # The first track only (with the login, then without it), never the second.
+    assert {url for url, _ in world.ydl.calls} == {"https://www.youtube.com/watch?v=vid"}
     assert not (world.tmp / "state" / MARKER).exists()

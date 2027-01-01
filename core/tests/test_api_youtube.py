@@ -113,7 +113,9 @@ def test_client_is_cached_until_cookie_changes(world: World) -> None:
 def test_library_reads(world: World) -> None:
     a = world.ytm.answers
     a["search"] = [SONG, {"browseId": "MPRE", "title": "Alb"}]
-    a["get_home"] = [{"title": "Mix", "contents": [SONG, {"browseId": "x"}, {"playlistId": "MPSP"}]}]
+    a["get_home"] = [
+        {"title": "Mix", "contents": [SONG, {"browseId": "x"}, {"playlistId": "MPSP"}]}
+    ]
     a["get_liked_songs"] = {"tracks": [SONG]}  # real API omits likeStatus here
     a["get_library_playlists"] = [{"playlistId": "PL", "title": "P", "count": "2"}]
     a["get_playlist"] = {"id": "PL", "title": "P", "trackCount": 1, "tracks": [SONG]}
