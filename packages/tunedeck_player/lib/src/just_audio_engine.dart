@@ -3,6 +3,7 @@ library;
 
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:just_audio/just_audio.dart';
 import 'package:tunedeck_player/src/audio_engine.dart';
 import 'package:tunedeck_player/src/session_interruptions.dart';
@@ -31,10 +32,14 @@ class JustAudioEngine implements AudioEngine {
   /// [newPlayer] builds the prepared one (tests inject their own).
   /// `interruptions` default to the app's audio session; just_audio's own
   /// interruption handling is off, the handler reacts to them instead.
+  /// [freshPlayers] opens every source after the first on a new player:
+  /// just_audio_web (0.4.16) caches a player's first playlist by its id, which
+  /// never changes, so a reused player would play its first source for ever.
   new({
     AudioPlayer? player,
     AudioPlayer Function(AudioLoadConfiguration load)? newPlayer,
     this._interruptions,
+    this.freshPlayers = kIsWeb,
   }) : _newPlayer = newPlayer ?? _fastPlayer,
        _player = player ?? (newPlayer ?? _fastPlayer)(wholeSong) {
     _bind();
@@ -71,6 +76,9 @@ class JustAudioEngine implements AudioEngine {
   );
 
   final AudioPlayer Function(AudioLoadConfiguration load) _newPlayer;
+
+  /// Whether a player opens one source only (see the constructor).
+  final bool freshPlayers;
   Stream<Interruption>? _interruptions;
   AudioPlayer _player;
   List<StreamSubscription<Object?>> _subs = const [];
@@ -178,6 +186,10 @@ class JustAudioEngine implements AudioEngine {
         // unless another source was asked for meanwhile.
         if (opening != _opening) return null;
       }
+    }
+    if (freshPlayers && _player.audioSources.isNotEmpty) {
+      await _swapTo(_newPlayer(wholeSong));
+      if (opening != _opening) return null;
     }
     return await _player.setAudioSource(
       _source(uri, headers),
