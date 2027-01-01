@@ -89,6 +89,18 @@ def test_launches_app_window_and_stops_server(tmp_path: Path) -> None:
     )
 
 
+@pytest.mark.parametrize("nouveau", [True, False])
+def test_gpu_is_off_only_on_nouveau(tmp_path: Path, *, nouveau: bool) -> None:
+    driver = tmp_path / "nouveau"
+    if nouveau:
+        driver.mkdir()
+    proc = _run(_env(tmp_path, TUNEDECK_NOUVEAU=str(driver)))
+    assert proc.returncode == 0, proc.stderr
+    args = (tmp_path / "browser.log").read_text().splitlines()
+    assert ("--disable-gpu" in args) is nouveau
+    assert "" not in args  # no empty argument: Chrome would open it as a page
+
+
 def test_second_launch_reuses_running_server(tmp_path: Path) -> None:
     env_a = _env(tmp_path, FAKE_HANDOFF="1", FAKE_HOLD="4")
     first = subprocess.Popen([str(LAUNCHER)], env=env_a, stderr=subprocess.PIPE)

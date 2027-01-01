@@ -5,7 +5,8 @@
 # Flutter web build in a Chromium-family --app window, and stops the server
 # once no browser process uses the tunedeck profile any more.
 #
-# Env overrides: TUNEDECK_BROWSER, TUNEDECK_PYTHON, TUNEDECK_WEB_ROOT.
+# Env overrides: TUNEDECK_BROWSER, TUNEDECK_PYTHON, TUNEDECK_WEB_ROOT,
+# TUNEDECK_NOUVEAU (the path that exists while the nouveau driver is loaded).
 set -euo pipefail
 
 DESKTOP_DIR="$(dirname "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")")"
@@ -16,6 +17,7 @@ readonly WEB_ROOT="${TUNEDECK_WEB_ROOT:-$DESKTOP_DIR/../build/web}"
 # Fixed on purpose: IndexedDB and localStorage live in this profile. Moving
 # it silently hides all of the app's browser-side data.
 readonly PROFILE_DIR="$STATE_DIR/chrome-profile"
+readonly NOUVEAU="${TUNEDECK_NOUVEAU:-/sys/module/nouveau}"
 readonly START_TIMEOUT_TICKS=100 # x 0.1 s
 readonly POLL_SECONDS=1
 
@@ -79,6 +81,13 @@ profile_in_use() {
     pgrep -f -- "--user-data-dir=$PROFILE_DIR" >/dev/null
 }
 
+# Chromium's GPU process crashes on nouveau (3 times in 8 s on 2027-01-01, just
+# after the sign-in). The Flutter canvas loses its WebGL context with it and the
+# window freezes, so there the page is drawn by the processor from the start.
+gpu_flags() {
+    if [[ -e "$NOUVEAU" ]]; then echo "--disable-gpu"; fi
+}
+
 main() {
     [[ -x "$PYTHON" ]] || die "no venv python at $PYTHON; run $DESKTOP_DIR/install.sh"
     local browser
@@ -87,9 +96,11 @@ main() {
     mkdir -p "$STATE_DIR"
     chmod 0700 "$STATE_DIR"
     server_running || start_server
+    local flags
+    mapfile -t flags < <(gpu_flags)
     "$browser" --app="$(<"$STATE_DIR/url")" --user-data-dir="$PROFILE_DIR" \
         --class=tunedeck --no-first-run --no-default-browser-check \
-        --password-store=basic || echo "tunedeck: browser exited with $?" >&2
+        --password-store=basic "${flags[@]}" || echo "tunedeck: browser exited with $?" >&2
     # Only the launcher that started the server waits for and stops it.
     if [[ -n "$SERVER_PID" ]]; then
         while profile_in_use; do
