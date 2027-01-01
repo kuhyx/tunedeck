@@ -5,6 +5,7 @@ from __future__ import annotations
 import sys
 import zipfile
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -235,3 +236,15 @@ def test_cookiefile_wins_over_in_memory_cookie() -> None:
     runtime.extract_audio("v")
     assert list(state.instances[0].cookiejar) == []
     assert state.instances[0].params["cookiefile"] == "/c.txt"
+
+
+@pytest.mark.parametrize(("opens", "wait"), [(106, 6.0), (90, 0.0), (999, 15.0), (None, 0.0)])
+def test_extract_audio_answers_once_the_stream_is_open(
+    monkeypatch: pytest.MonkeyPatch, opens: int | None, wait: float
+) -> None:
+    slept: list[float] = []
+    clock = SimpleNamespace(time=lambda: 100.0, sleep=slept.append)
+    monkeypatch.setattr("tunedeck_core.ytdlp_runtime.time", clock)
+    state = YdlState(extractor=lambda _y, _u, _d: {"url": "u", "available_at": opens})
+    assert _runtime(state).extract_audio("v")["url"] == "u"
+    assert slept == [wait]

@@ -6,6 +6,7 @@ yt-dlp is in no manifest (SPEC); the host fetches it. Tests pass a fake module.
 from __future__ import annotations
 
 import re
+import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -99,6 +100,16 @@ def original_language(info: Mapping[str, Any]) -> str | None:
     return None
 
 
+# Longest wait for a stream to open; yt-dlp asks for about 6 s.
+MAX_WAIT_S = 15.0
+
+
+def _closed_for(info: Mapping[str, Any], now: float) -> float:
+    """Seconds until YouTube serves the stream: it answers 403 before `available_at`."""
+    opens = info.get("available_at")
+    return min(MAX_WAIT_S, max(0.0, float(opens) - now)) if opens else 0.0
+
+
 class YtdlpRuntime:
     """Thin, typed wrapper around one loaded yt_dlp module."""
 
@@ -152,6 +163,7 @@ class YtdlpRuntime:
         if not info.get("url"):
             msg = f"no stream url for {video_id}"
             raise ExtractFailed(msg)
+        time.sleep(_closed_for(info, time.time()))
         duration = info.get("duration")
         return {
             "url": info["url"],
