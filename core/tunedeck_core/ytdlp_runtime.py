@@ -12,6 +12,7 @@ from pathlib import Path
 from types import ModuleType
 from typing import Any
 
+from tunedeck_core import ytdlp_player_cache
 from tunedeck_core.audiotrack import Choice
 from tunedeck_core.cookies import inject_cookies
 from tunedeck_core.errors import ExtractFailed, YtdlpNetworkError
@@ -128,6 +129,8 @@ class YtdlpRuntime:
     def _ask(
         self, url: str, opts: dict[str, Any], cookie: str | None, *, download: bool
     ) -> dict[str, Any]:
+        if self._config.cachedir and ytdlp_player_cache.switch_on():
+            ytdlp_player_cache.prune(self._config.cachedir, self.version())
         try:
             with self._module.YoutubeDL(opts) as ydl:
                 if cookie:
