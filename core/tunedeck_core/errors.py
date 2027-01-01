@@ -12,7 +12,7 @@ class CoreError(Exception):
 
 
 class YoutubeUnavailable(CoreError):
-    """The host said YouTube is unreachable (desktop by design, Q16)."""
+    """The host said YouTube is unreachable (a PC that blocks it, Q16)."""
 
     code = "youtube_unavailable"
 

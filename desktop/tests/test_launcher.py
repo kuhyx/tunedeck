@@ -11,6 +11,11 @@ from pathlib import Path
 
 import pytest
 
+from tunedeck_desktop.core_bridge import youtube_blocked
+
+# The launcher starts the real host: YouTube is on unless this machine blocks it.
+YOUTUBE = "false" if youtube_blocked() else "true"
+
 DESKTOP = Path(__file__).resolve().parent.parent
 LAUNCHER = DESKTOP / "bin" / "tunedeck"
 
@@ -80,12 +85,14 @@ def test_launches_app_window_and_stops_server(tmp_path: Path) -> None:
     assert f"--user-data-dir={state / 'chrome-profile'}" in args
     assert "--class=tunedeck" in args
     assert (tmp_path / "browser.log.index").read_text() == "<p>hi</p>"
-    assert '"youtube_available": false' in (tmp_path / "browser.log.api").read_text()
+    assert (
+        f'"youtube_available": {YOUTUBE}' in (tmp_path / "browser.log.api").read_text()
+    )
     assert not (state / "url").exists()  # server shut down and cleaned up
     assert not (state / "pid").exists()
     # The real core answered (its capabilities shape, not a fake echo).
     assert (tmp_path / "browser.log.api").read_text() == (
-        '{"youtube_available": false, "ytdlp_version": null}'
+        f'{{"youtube_available": {YOUTUBE}, "ytdlp_version": null}}'
     )
 
 
@@ -103,7 +110,7 @@ def test_second_launch_reuses_running_server(tmp_path: Path) -> None:
     assert second.returncode == 0, second.stderr
     app_a = log_a.read_text().splitlines()[0]
     assert (tmp_path / "b.log").read_text().splitlines()[0] == app_a
-    assert '"youtube_available": false' in (tmp_path / "b.log.api").read_text()
+    assert f'"youtube_available": {YOUTUBE}' in (tmp_path / "b.log.api").read_text()
     assert (state / "pid").exists()  # B did not stop A's server
     assert first.wait(timeout=20) == 0
     assert not (state / "pid").exists()

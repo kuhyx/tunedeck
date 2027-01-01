@@ -6,8 +6,7 @@
 # double as the everyday launcher. Per-user, except for missing system packages
 # (Arch only), which pacman installs through sudo.
 #
-# Desktop plays podcasts (RSS) and local files only: YouTube stays off here on
-# purpose (DOCS-spec.md, Q16 = a).
+# YouTube is on unless this PC blocks it in /etc/hosts (DOCS-spec.md).
 #
 # Usage: ./run.sh [--install-only]     (or any name in NAMES, from anywhere)
 set -euo pipefail

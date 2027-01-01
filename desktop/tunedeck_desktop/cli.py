@@ -55,7 +55,6 @@ def main(
     args.media_root.mkdir(parents=True, exist_ok=True)
     state = statefile.state_dir(env)
     token = secrets.token_urlsafe(32)
-    # Core is configured with youtube_available=False (SPEC Q16 = a).
     core_call = core_loader(state, args.media_root)
     config = AppConfig(args.web_root, args.media_root, token, core_call)
     server = bind(config, statefile.read_last_port(state))

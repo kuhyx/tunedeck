@@ -16,7 +16,8 @@ Living document. Agreed with kuhy 2026-10-16 (Q1–Q15, then `override`).
   4. A downloaded track plays in airplane mode.
   5. An RSS episode (feed added via URL or iTunes search) plays.
   6. Settings → yt-dlp version == `gh api repos/yt-dlp/yt-dlp-master-builds/releases/latest --jq .tag_name`.
-- **Desktop:** checks 5 + local-file playback only (Q16 = a).
+- **Desktop:** the PC must pass check 5. It plays a local file.
+  The PC plays YouTube if nothing blocks it.
 - **Interim judge:** emulator-5584 (x86_64, Android 16) has YouTube network
   access; every networked flow is verified there first.
 
@@ -95,11 +96,12 @@ flutter build apk --debug                 # Android (watch the 60 s action cap)
 
 ## Open questions
 
-- (resolved Q16 = a, 2026-10-16) Desktop = RSS + local files only. This PC's
-  `/etc/hosts` blocks YouTube; the wrapper must NOT bypass it. YouTube
-  features (search/login/stream/YT download) are hidden on desktop; the
-  wrapper reports `youtube_available: false`. Desktop done = add RSS feed,
-  play episode, download episode, play a local file from `~/data/music/tunedeck/`.
+- The PC app plays YouTube too. Kuhy made this choice on 2027-01-01.
+  The file `/etc/hosts` can block YouTube on a PC.
+  The app must keep that block. It must never break the block.
+  The app checks the block when it starts.
+  The app hides its YouTube tabs if it finds the block.
+  The PC app does not have a sign in page for YouTube.
 
 ## Findings
 

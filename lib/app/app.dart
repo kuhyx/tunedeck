@@ -38,7 +38,7 @@ class TunedeckApp extends StatelessWidget {
   /// App settings (SponsorBlock, auto-download) for Settings / Downloads.
   final SettingsController? settings;
 
-  /// Hides every YouTube surface when false (desktop, Q16 = a).
+  /// Hides every YouTube surface when false (a PC that blocks it).
   final bool youtubeAvailable;
 
   /// Reads the login WebView's cookies; null where there is no login.

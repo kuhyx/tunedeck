@@ -2,7 +2,7 @@
 # Install the tunedeck desktop wrapper into a private venv (desktop/.venv).
 #
 # Per-user only: never run with sudo and never installs anything system-wide.
-# No yt-dlp and no deno: desktop is RSS + local files only (SPEC Q16 = a).
+# No yt-dlp: the wrapper fetches it at launch. It uses deno or node from PATH.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
