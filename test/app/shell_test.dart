@@ -160,6 +160,34 @@ void main() {
     expect(find.byType(WindowLoginScreen), findsNothing);
   });
 
+  testWidgets('the first song on the PC asks for the login, then plays', (
+    tester,
+  ) async {
+    final calls = <String>[];
+    await pumpShell(
+      tester,
+      signIn: WrapperSignIn(
+        _FakeWrapper((method) {
+          calls.add(method);
+          return {if (method == 'login_poll') 'logged_in': true};
+        }),
+      ),
+    );
+    Future<void> play(int index) async {
+      tester
+          .widget<HomeScreen>(find.byType(HomeScreen, skipOffstage: false))
+          .onPlayTracks(backend.tracks, index);
+      await tester.pumpAndSettle();
+    }
+
+    await play(0);
+    expect(calls, ['login_open', 'login_poll']);
+    expect(player.current?.title, backend.tracks[0].title);
+    await play(1);
+    expect(calls, hasLength(2));
+    expect(player.current?.title, backend.tracks[1].title);
+  });
+
   testWidgets('Settings: Diagnostics has log upload and copy diagnostics', (
     tester,
   ) async {

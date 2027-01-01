@@ -55,11 +55,29 @@ class _AppShellState extends State<AppShell> {
   var _index = 0;
   // Bumped after a login so every tab reloads with the new account.
   var _generation = 0;
+  // Known to be logged in (the PC asks before the first song).
+  var _loggedIn = false;
 
   PlayerController get _player => widget.player;
 
-  void _playTracks(List<Track> queue, int index) =>
-      _player.playItems([for (final t in queue) YoutubeItem(t)], start: index);
+  Future<void> _playTracks(List<Track> queue, int index) async {
+    await _loginBeforePlay();
+    await _player.playItems([
+      for (final t in queue) YoutubeItem(t),
+    ], start: index);
+  }
+
+  // YouTube plays nothing on the PC without a login, so the first song asks
+  // for it. Going back from the login still tries the song.
+  Future<void> _loginBeforePlay() async {
+    if (widget.signIn == null || _loggedIn) return;
+    try {
+      _loggedIn = (await widget.backend.authStatus()).loggedIn;
+    } on BackendException {
+      return; // the player reports what is wrong
+    }
+    if (!_loggedIn && mounted) await _login();
+  }
 
   void _playEpisode(Episode episode) =>
       _player.playItems([EpisodeItem(episode)]);
@@ -72,7 +90,12 @@ class _AppShellState extends State<AppShell> {
     if (page == null) return;
     final loggedIn = await Navigator.of(context)
         .push<bool>(MaterialPageRoute(builder: page));
-    if ((loggedIn ?? false) && mounted) setState(() => _generation++);
+    if ((loggedIn ?? false) && mounted) {
+      setState(() {
+        _loggedIn = true;
+        _generation++;
+      });
+    }
   }
 
   /// This host's login screen; null where there is no way to log in.
