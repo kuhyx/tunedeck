@@ -45,7 +45,6 @@ Future<bool> confirmDestructiveIcons(
                 icon: const Icon(Icons.close, semanticLabel: 'Cancel'),
               ),
               IconButton.filled(
-                style: AppButton.filled(AppButtonTone.danger),
                 tooltip: 'Confirm',
                 onPressed: () => Navigator.of(context).pop(true),
                 icon: const Icon(Icons.check, semanticLabel: 'Confirm'),
