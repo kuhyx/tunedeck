@@ -58,6 +58,7 @@ class SiteApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
+    builder: ClearFocus.builder,
     title: 'tunedeck',
     debugShowCheckedModeBanner: false,
     theme: buildLightTheme(),

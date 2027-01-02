@@ -86,8 +86,11 @@ class TunedeckApp extends StatelessWidget {
           player: player,
           downloads: downloads,
           child: youtubeAvailable
-              ? LaunchAudit(backend: backend, child: child!)
-              : child!,
+              ? LaunchAudit(
+                  backend: backend,
+                  child: ClearFocus(child: child!),
+                )
+              : ClearFocus(child: child!),
         ),
       ),
     ),
