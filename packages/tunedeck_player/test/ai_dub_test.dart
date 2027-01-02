@@ -138,15 +138,15 @@ void main() {
       expect(find.byType(AiDubBadge), findsNothing);
     });
 
-    testWidgets('is a shared pill in the warning tone', (tester) async {
+    testWidgets('is a dot in the warning tone', (tester) async {
       await tester.pumpWidget(app(const AiDubBadge()));
-      final pill = tester.widget<AppPill>(
+      final dot = tester.widget<AppDot>(
         find.descendant(
           of: find.byType(AiDubBadge),
-          matching: find.byType(AppPill),
+          matching: find.byType(AppDot),
         ),
       );
-      expect(pill.tone, AppPillTone.warning);
+      expect(dot.tone, AppTone.warning);
     });
   });
 }

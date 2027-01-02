@@ -152,7 +152,14 @@ class LiveBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     return const Padding(
       padding: EdgeInsets.only(right: AppSpacing.sm),
-      child: AppPill('LIVE', tone: AppPillTone.danger),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: AppSpacing.xs,
+        children: [
+          AppDot(tone: AppTone.danger),
+          Flexible(child: Text('LIVE')),
+        ],
+      ),
     );
   }
 }
