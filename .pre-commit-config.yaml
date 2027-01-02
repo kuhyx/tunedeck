@@ -75,9 +75,9 @@ repos:
       # four in stage order: the gate cuts any one step at 60 s (nolimit-gate
       # slow-step ci-mirror), and timed alone they take 2 s, 48 s, 38 s, 30 s.
       # `check_gate_stamp.sh step <id>` runs them one call each, in this order;
-      # `ci_mirror.sh` without --stage still runs all eleven stages in one go.
+      # `ci_mirror.sh` without --stage still runs all stages in one go.
       - id: ci-mirror
-        name: "CI mirror 1/4 (clean, pub get, format)"
+        name: "CI mirror 1/6 (clean, pub get, format)"
         entry: bash scripts/ci_mirror.sh --stage clean pub-get format
         language: system
         pass_filenames: false
@@ -86,8 +86,26 @@ repos:
         stages: [manual]
 
       - id: ci-mirror-test
-        name: "CI mirror 2/4 (flutter test)"
-        entry: bash scripts/ci_mirror.sh --stage test
+        name: "CI mirror 2/6 (flutter test: the app)"
+        entry: bash scripts/ci_mirror.sh --stage test-app
+        language: system
+        pass_filenames: false
+        always_run: true
+        require_serial: true
+        stages: [manual]
+
+      - id: ci-mirror-test-wcag
+        name: "CI mirror 3/6 (flutter test: WCAG 2.2 AAA)"
+        entry: bash scripts/ci_mirror.sh --stage test-wcag
+        language: system
+        pass_filenames: false
+        always_run: true
+        require_serial: true
+        stages: [manual]
+
+      - id: ci-mirror-test-rest
+        name: "CI mirror 4/6 (flutter test: the rest)"
+        entry: bash scripts/ci_mirror.sh --stage test-rest
         language: system
         pass_filenames: false
         always_run: true
@@ -95,7 +113,7 @@ repos:
         stages: [manual]
 
       - id: ci-mirror-apk-dart
-        name: "CI mirror 3/4 (release APK: prep, dart)"
+        name: "CI mirror 5/6 (release APK: prep, dart)"
         entry: bash scripts/ci_mirror.sh --stage apk-prep apk-dart
         language: system
         pass_filenames: false
@@ -104,7 +122,7 @@ repos:
         stages: [manual]
 
       - id: ci-mirror-apk-pack
-        name: "CI mirror 4/4 (release APK: kotlin, r8, native, assets, assemble)"
+        name: "CI mirror 6/6 (release APK: kotlin, r8, native, assets, assemble)"
         entry: bash scripts/ci_mirror.sh --stage apk-kotlin apk-r8 apk-native apk-assets apk-assemble
         language: system
         pass_filenames: false

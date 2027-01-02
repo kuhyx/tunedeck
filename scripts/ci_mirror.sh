@@ -42,7 +42,7 @@ log() { printf '==> %s\n' "$1"; }
 # records nor skips. `--fresh` forgets the ledger, so the next full run starts
 # from `flutter clean` again.
 readonly APK_STAGE_HELPER="${CI_APK_STAGE:-$HOME/.claude/scripts/ci_apk_stage.sh}"
-readonly STAGES=(clean pub-get format test apk-prep apk-dart apk-kotlin apk-r8 apk-native apk-assets apk-assemble)
+readonly STAGES=(clean pub-get format test-app test-wcag test-rest apk-prep apk-dart apk-kotlin apk-r8 apk-native apk-assets apk-assemble)
 
 # Paths no stage reads (extended regex): Markdown, the GitHub workflows, and the
 # PC-side log inbox, which has its own pytest suite. ci.yml skips the same set,
@@ -88,8 +88,16 @@ run_stage() {
         pub-get) flutter pub get ;;
         format) dart format --set-exit-if-changed lib/ test/ ;;
         # One test process at a time: parallel loaders race for the Dart
-        # Development Service under load and abort the run.
-        test) flutter test --concurrency=1 ;;
+        # Development Service under load and abort the run. Three stages, since
+        # the whole suite takes more than 60 s; test-rest is every test file
+        # that the other two do not name, so a new one is never left out.
+        test-app) flutter test --concurrency=1 test/app ;;
+        test-wcag) flutter test --concurrency=1 test/wcag_test.dart ;;
+        test-rest)
+            find test -name '*_test.dart' -not -path 'test/app/*' \
+                -not -path test/wcag_test.dart -print0 |
+                sort -z | xargs -0 flutter test --concurrency=1
+            ;;
         # The release APK, split so each stage fits the 60 s action cap and
         # reuses the warm gradle daemon (ci_apk_stage.sh). No `--flavor`: this
         # repo declares no product flavors. One ABI (arm64) locally; CI builds
