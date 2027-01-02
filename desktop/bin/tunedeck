@@ -88,6 +88,24 @@ gpu_flags() {
     if [[ -e "$NOUVEAU" ]]; then echo "--disable-gpu"; fi
 }
 
+# Arch's Chromium loads the extensions of ~/.config/<browser>-flags.conf in every
+# profile. Claude's opens a Claude.ai sign-in window at each start of this one,
+# so the same list is passed without it; the site blockers in it stay. The last
+# --load-extension wins, and the file's flags come first.
+extension_flags() {
+    local conf="${XDG_CONFIG_HOME:-$HOME/.config}/${1##*/}-flags.conf"
+    local line list="" kept="" path paths
+    [[ -r "$conf" ]] || return 0
+    while read -r line || [[ -n "$line" ]]; do
+        if [[ "$line" == --load-extension=* ]]; then list="${line#*=}"; fi
+    done <"$conf"
+    IFS=, read -ra paths <<<"$list"
+    for path in "${paths[@]}"; do
+        if [[ "$path" != */.claude/* ]]; then kept+="${kept:+,}$path"; fi
+    done
+    if [[ "$kept" != "$list" ]]; then echo "--load-extension=$kept"; fi
+}
+
 main() {
     [[ -x "$PYTHON" ]] || die "no venv python at $PYTHON; run $DESKTOP_DIR/install.sh"
     local browser
@@ -97,7 +115,7 @@ main() {
     chmod 0700 "$STATE_DIR"
     server_running || start_server
     local flags
-    mapfile -t flags < <(gpu_flags)
+    mapfile -t flags < <(gpu_flags && extension_flags "$browser")
     "$browser" --app="$(<"$STATE_DIR/url")" --user-data-dir="$PROFILE_DIR" \
         --class=tunedeck --no-first-run --no-default-browser-check \
         --password-store=basic "${flags[@]}" || echo "tunedeck: browser exited with $?" >&2

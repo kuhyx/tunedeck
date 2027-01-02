@@ -34,6 +34,8 @@ def _answers(kind: str, body: bytes) -> Callable[..., Any]:
     [
         (COVER, True),
         ("https://yt3.ggpht.com/a=s88", True),
+        ("https://www.gstatic.com/youtube/media/ytm/images/pbg/a.png", True),
+        ("https://csi.gstatic.com/a.png", False),
         ("http://i.ytimg.com/vi/abc/0.jpg", False),
         ("https://www.youtube.com/watch?v=abc", False),
         ("https://evilytimg.com/a.jpg", False),

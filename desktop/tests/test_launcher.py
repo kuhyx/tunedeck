@@ -101,6 +101,31 @@ def test_gpu_is_off_only_on_nouveau(tmp_path: Path, *, nouveau: bool) -> None:
     assert "" not in args  # no empty argument: Chrome would open it as a page
 
 
+@pytest.mark.parametrize(
+    ("conf", "passed"),
+    [
+        (
+            "--load-extension=/h/.claude/chrome/extension,/x/ublock,/x/leechblock\n",
+            ["--load-extension=/x/ublock,/x/leechblock"],
+        ),
+        ("--load-extension=/h/.claude/chrome/extension", ["--load-extension="]),
+        ("# none\n--load-extension=/x/ublock\n", []),
+        ("--foo\n", []),
+    ],
+)
+def test_only_claudes_extension_is_left_out(
+    tmp_path: Path, conf: str, passed: list[str]
+) -> None:
+    config = tmp_path / ".config"
+    config.mkdir()
+    (config / "fake-browser-flags.conf").write_text(conf)
+    proc = _run(_env(tmp_path))
+    assert proc.returncode == 0, proc.stderr
+    args = (tmp_path / "browser.log").read_text().splitlines()
+    assert [a for a in args if a.startswith("--load-extension")] == passed
+    assert "" not in args
+
+
 def test_second_launch_reuses_running_server(tmp_path: Path) -> None:
     env_a = _env(tmp_path, FAKE_HANDOFF="1", FAKE_HOLD="4")
     first = subprocess.Popen([str(LAUNCHER)], env=env_a, stderr=subprocess.PIPE)

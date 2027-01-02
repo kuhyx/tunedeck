@@ -15,8 +15,14 @@ from urllib.parse import urlsplit
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-# The same hosts as coverDomains in lib/host/front_end_http.dart.
-COVER_DOMAINS = ("ytimg.com", "ggpht.com", "yt3.googleusercontent.com")
+# The same hosts as coverDomains in lib/host/cover_domains.dart. gstatic (the
+# pictures of "Liked songs" and the like) is not blocked, but lets no page read it.
+COVER_DOMAINS = (
+    "ytimg.com",
+    "ggpht.com",
+    "yt3.googleusercontent.com",
+    "www.gstatic.com",
+)
 MAX_BYTES = 8 * 1024 * 1024
 TIMEOUT_S = 15
 
